@@ -148,3 +148,20 @@ PYTHONPATH=engine /opt/miniconda3/bin/python3 -m tennis_engine profile \
 ```
 
 Lite exports FP16 input, compute and output with folded batch normalization, convolutions, additive skips and fixed nearest-neighbor upsampling. Compute plan JSON reports Core ML's anticipated per-operation device and supported devices on the current hardware. If the operating system lacks access to the runtime API, it records the error. Stage timings can overlap. During the initial decode, the CPU player worker calculates likely stride anchors from court observations. Final court segments, event neighborhoods and adaptive refinement determine which detections are used. The profile's actual inference counts include any speculative work.
+
+## Neural Engine availability
+
+The TrackNet timings above were measured in a sandboxed runner where the Apple Neural Engine compiler could not
+access its cache, so Core ML ran every convolution on the CPU. Outside the sandbox on the same Apple Silicon Mac,
+the stock `tracknet.mlpackage` (1×9×360×640, warm, 10 calls) measured:
+
+| Compute units | ms per window |
+| --- | ---: |
+| `CPU_ONLY` | 155.3 |
+| `CPU_AND_NE` | 37.7 |
+| `ALL` (default) | 37.4 |
+
+A full sequential `analyze` of `pexels-992693` (336 frames, no overlay) took 95.2 s wall with the Neural Engine,
+compared with 148–160 s in the sandboxed runs. Against the CPU-fallback output, 294 of 296 shared observed ball
+frames differed by at most 2 px (median 0.03 px). Two frames next to a bounce selected a different candidate, which
+moved one bounce from frame 121 to 120. The three published speeds were unchanged.
