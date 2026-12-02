@@ -31,7 +31,8 @@ _COARSE_POINTS = np.concatenate((_CORNERS / _SCALE, _COARSE_WORLD.reshape(-1, 2)
 _COARSE_POINTS = np.column_stack((_COARSE_POINTS, np.ones(len(_COARSE_POINTS))))
 
 
-def partial_seeds(matrix: np.ndarray, paint: PaintDistance, surface: np.ndarray, *, with_net: bool):
+def partial_seeds(matrix: np.ndarray, paint: PaintDistance, surface: np.ndarray, *,
+                  with_net: bool, net_seed: bool = False, junction_seed: bool = False):
     """Rank grid assignments with two cross-court lines and an observable service T."""
     bounds = np.array([paint.width, paint.height])
     homogeneous = (matrix @ _COARSE_POINTS.T).transpose(0, 2, 1)
@@ -62,7 +63,10 @@ def partial_seeds(matrix: np.ndarray, paint: PaintDistance, surface: np.ndarray,
     matched = (seen >= 3) & (hits >= .57 * seen)
     sides = matched[:, [4, 5, 11, 12]].any(axis=1)
     transverse = matched[:, [0, 1, 6, 7]].sum(axis=1)
-    pattern = (transverse >= (1 if with_net else 2)) & matched[:, 6:8].any(axis=1) & matched[:, [8, 13]].any(axis=1) & sides
+    service = matched[:, 6:8].any(axis=1) & sides
+    pattern = (transverse >= (1 if with_net else 2)) & service & matched[:, [8, 13]].any(axis=1)
+    if net_seed:
+        pattern |= service
     for kind, indices in (("doubles", _FULL_INDICES), ("singles", _SINGLE_INDICES)):
         useful = np.broadcast_to(np.isin(_FULL_INDICES, indices), matched.shape).copy()
         if with_net:
@@ -75,6 +79,10 @@ def partial_seeds(matrix: np.ndarray, paint: PaintDistance, surface: np.ndarray,
         ally = ((matched[:, [2, 3, 9, 10]] & matched[:, [4, 5, 11, 12]]).any(axis=1)
                 if kind == "doubles" else
                 (matched[:, [4, 11]].any(axis=1) & matched[:, [5, 12]].any(axis=1)))
+        if junction_seed and kind == "doubles":
+            # An alley can be foreshortened into only one or two coarse
+            # samples. The full pass still checks the finite painted arms.
+            ally |= (matched[:, 6:8] & matched[:, [8, 13]] & matched[:, :2]).any(axis=1)
         keep = np.flatnonzero(pattern & ally & (total >= 30) & (recall >= .60))
         scores = recall + .018 * matched[:, indices].sum(axis=1) + .0006 * found
         for i in keep[np.argsort(-scores[keep], kind="stable")[:12]]:
@@ -174,17 +182,23 @@ def _net_mesh(fit: Calibration, paint: PaintDistance) -> np.ndarray | None:
     return cv2.convexHull(np.vstack((top, ground)).astype(np.float32))
 
 
-def _arm(paint: PaintDistance, origin: np.ndarray, toward: np.ndarray, *, painted: bool) -> bool:
+def _arm(paint: PaintDistance, origin: np.ndarray, toward: np.ndarray, *,
+         painted: bool, service_end: bool = False) -> bool:
     length = np.linalg.norm(toward - origin)
     if length < 22.:
         return False
     step = np.clip(max(paint.width, paint.height) / 960, .75, 2.)
-    extent = (5., 25.) if painted else (15., 36.)
+    extent = (5., 25.) if painted else (20., 42.) if service_end else (15., 36.)
     points = origin + np.linspace(*extent, 11)[:, None] * step / length * (toward - origin)
     visible = paint.visible(points)
-    if visible.sum() < 7:
+    if visible.sum() < (3 if service_end else 7):
         return False
-    hits = paint.sample(points[visible])[0] <= max(3.2, .0037 * max(paint.width, paint.height))
+    # Past a service endpoint the adjacent sideline can be close to the
+    # probe, especially from a low oblique camera. Check for a continuation
+    # on the axis of the service stripe itself.
+    tolerance = max(2.5, .0025 * max(paint.width, paint.height)) if service_end else max(
+        3.2, .0037 * max(paint.width, paint.height))
+    hits = paint.sample(points[visible])[0] <= tolerance
     return bool(hits.mean() >= .73 if painted else hits.mean() <= .22)
 
 
@@ -209,40 +223,62 @@ def partial_alignment(fit: Calibration, paint: PaintDistance) -> tuple[Calibrati
                for toward in (*segments[6 + half], centre[1 - half]))
         and _arm(paint, centre[half], 2 * centre[half] - centre[1 - half], painted=False)
     ]
+    def service_end(half: int, side: int, *, with_net: bool) -> bool:
+        cross = segments[6 + half]
+        origin, inside = cross[side], cross[1 - side]
+        inner = segments[4 + side + 7 * half]
+        return (_arm(paint, origin, inside, painted=True)
+                and _arm(paint, origin, 2 * origin - inside, painted=False, service_end=with_net)
+                and _arm(paint, origin, inner[1 - half], painted=True))
+
+    centre_visible = paint.visible(centre)
+    cropped_ends = set()
     if not junctions:
-        return failure
+        if singles:
+            return failure
+        cropped_ends = {(half, side) for half in (0, 1) if not centre_visible[half]
+                        for side in (0, 1) if service_end(half, side, with_net=True)}
+        if not cropped_ends:
+            return failure
     mesh = _net_mesh(fit, paint)
-    stripes = {i: _stripe(paint, segments[i], mesh) for i in indices}
-    # Every substantial visible stretch should have paint. Excluded player
-    # boxes and very short border slivers are not negative evidence.
-    if any(s.span >= .045 * max(bounds) and len(s.hits) >= 16 and s.hits.mean() < .62
-           for s in stripes.values()):
+    if not junctions and mesh is None:
         return failure
+    stripes = {i: _stripe(paint, segments[i], mesh) for i in indices}
     matched = {i for i, s in stripes.items() if s.matched and s.clean.sum() >= 10}
     service_t = [half for half in junctions if 6 + half in matched and 8 + 5 * half in matched]
-    if not service_t:
-        return failure
 
-    # A service line terminates at a singles stripe, while the baseline is
-    # outside the T and crosses the alley. Require a visible service endpoint
-    # on a known side of the centre to fix lateral scale and label.
-    known_side = False
-    for half in service_t:
+    # A service line ends at a singles stripe. When its centre T is cropped
+    # out, a verified net and the termination at a painted alley fix the
+    # longitudinal and lateral labels independently.
+    service_sides = []
+    for half in (0, 1):
+        if 6 + half not in matched or (half not in service_t and (singles or mesh is None)):
+            continue
+        if half not in service_t and centre_visible[half]:
+            continue
         for side in (0, 1):
             outer, inner = 2 + side + 7 * half, 4 + side + 7 * half
             if inner not in matched or (not singles and outer not in matched):
                 continue
-            cross = segments[6 + half]
-            origin = cross[side]
-            # The line order of the service markings follows image labels,
-            # but the endpoint may sit at the boundary of the phone crop.
-            if (_arm(paint, origin, cross[1 - side], painted=True)
-                    and _arm(paint, origin, 2 * origin - cross[1 - side], painted=False)):
-                known_side = True
-    if not known_side or (singles and not ({4, 11} & matched and {5, 12} & matched)):
+            if ((half, side) in cropped_ends
+                    or (junctions and service_end(half, side, with_net=mesh is not None))):
+                service_sides.append(half)
+                break
+    if not service_sides or (singles and not ({4, 11} & matched and {5, 12} & matched)):
         return failure
     if singles and any(_stripe(paint, segments[i], mesh).matched for i in (2, 3, 9, 10)):
         return failure
+
+    # A near-side net fit uses the verified court on that side. Beyond the
+    # mesh, require paint as well wherever a substantial stripe is visible.
+    for index, stripe in stripes.items():
+        if stripe.span < .045 * max(bounds) or len(stripe.hits) < 16:
+            continue
+        # Broad, exposed baselines tightly constrain the plane. A majority
+        # vote can miss a tilted baseline that departs from paint near one end.
+        required = .85 if index < 2 and stripe.span >= .25 * min(bounds) else .62
+        if stripe.hits.mean() < required:
+            return failure
 
     # Verify a true baseline using paint termination or a centre tick. The
     # tick is independent of the long transverse stroke and of the service T.
@@ -278,8 +314,8 @@ def partial_alignment(fit: Calibration, paint: PaintDistance) -> tuple[Calibrati
     if not baseline and len(service_t) < 2 and mesh is None:
         return failure
 
-    if mesh is not None and len(service_t) == 1:
-        half = service_t[0]
+    if mesh is not None and len(service_sides) == 1:
+        half = service_sides[0]
         net = project_points(np.array([[0., NET_Y_M], [DOUBLES_WIDTH_M, NET_Y_M]]), homography)
         direction = net[1] - net[0]
         interior = centre[half] - net[0]

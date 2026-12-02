@@ -21,13 +21,13 @@ from .ball import BallPoint, clean_trajectory, decode_candidates, decode_heatmap
 from .bounce import detect_bounces
 from .camera import CourtCameras
 from .court import NET_Y_M, Calibration, CourtKind, detect_court
-from .court_alignment import PaintDistance, estimate_reprojection, paint_mask, refine_alignment
-from .court_geometric import fit_geometric
+from .court_alignment import PaintDistance, estimate_reprojection, exclusion_mask, paint_mask, refine_alignment
+from .court_geometric import fit_geometric, fit_partial_geometric
 from .coreml import CoreMLHeatmaps, CoreMLWindow, ball_geometry
 from .court_keypoints import CourtFit, fit_keypoints, load_court_model, predict_keypoints
 from .court_propagation import CourtObstacles, propagate_court
 from .court_track import COURT_STRIDE, BackgroundMotion, CameraCuts, CourtKeyframe, CourtSampler, CourtSegment, CourtTrack
-from .court_visibility import court_verdict, validate_court
+from .court_visibility import MIN_CALIBRATED_FRACTION, court_verdict, validate_court
 from .events import EVENT_FORMAT, load_event_model, predict_events
 from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
@@ -787,20 +787,31 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                     if alignment is not None and alignment.automatic:
                         court_candidates.append(learned)
                     local_coverage = 0.
+                    local = None
                     if previous is not None and previous.support_polygon_px is None:
                         updated, quality = refine_alignment(previous, paint, max_update_px=18.)
                         if quality.automatic:
-                            court_candidates.append(updated)
+                            local = updated
                             if quality.within_4px >= .94:
                                 local_coverage = paint.support(updated)
+                    geometric = None
                     if local_coverage < .83:
                         timings.record_inference("court", 1)
                         # Two conventional anchors take precedence for this
                         # scene. A partial search cannot replace that track.
                         allow_partial = sum(fit.support_polygon_px is None for fit in anchors.values()) < 2
                         geometric = fit_geometric(frame, mask, paint, previous=previous, allow_partial=allow_partial)
-                        if geometric is not None:
-                            court_candidates.append(geometric.calibration)
+                    # A refit of an old anchor may follow different markings
+                    # when no anchor has been refreshed through the retry window.
+                    # Prefer independently verified labels when search resumes.
+                    if local is not None and (
+                        geometric is None or geometric.calibration.support_polygon_px is not None
+                        or local.corner_lines == geometric.calibration.corner_lines
+                        or index - next(reversed(anchors)) <= 2 * interval
+                    ):
+                        court_candidates.append(local)
+                    if geometric is not None:
+                        court_candidates.append(geometric.calibration)
                     if court_candidates:
                         anchors[index] = active[first] = max(court_candidates, key=lambda fit: paint.rank(fit, previous))
                     else:
@@ -812,18 +823,20 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 geometry_scenes.add(first)
                 tracking_anchors.update(anchors)
 
+    cached_ball_positions = {frame.frame: frame.position_px for frame in cached.ball or ()} if cached else {}
+
+    def obstacles(index: int) -> CourtObstacles:
+        ball = cached_ball_positions.get(index)
+        if ball is None and index < len(ball_points):
+            point = ball_points[index] or (candidates[index][0] if candidates[index] else None)
+            ball = point.xy if point is not None else None
+        return CourtObstacles(boxed.get(index, ()), ball)
+
     if (propagate or geometry_scenes) and tracking_anchors:
         if detector is not None and not reference and cached_players is None:
             observe(player_anchors)
-        boxes = boxed if manual is None else player_boxes()
-        cached_ball_positions = {frame.frame: frame.position_px for frame in cached.ball or ()} if cached else {}
-
-        def obstacles(index: int) -> CourtObstacles:
-            ball = cached_ball_positions.get(index)
-            if ball is None and index < len(ball_points):
-                point = ball_points[index] or (candidates[index][0] if candidates[index] else None)
-                ball = point.xy if point is not None else None
-            return CourtObstacles(boxes.get(index, ()), ball)
+        if manual is not None:
+            boxed = player_boxes()
 
         def tracking_progress(index: int) -> None:
             if progress is not None and index % 32 == 0:
@@ -844,9 +857,38 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                     segment = source[first]
                     segments.append(segment)
                     first = segment.end_frame + 1
-        if progress is not None:
-            progress("calibrating_court", 1.0)
 
+    recovered_partial = False
+    if (manual is None and camera_motion and config.camera_mode != "fixed" and has_video
+            and sum(s.end_frame - s.start_frame + 1 for s in segments if s.keyframes)
+            < MIN_CALIBRATED_FRACTION * count):
+        # The clip-wide completeness gate belongs to the conventional track.
+        # Recover independently verified stretches when a pan shows only
+        # part of the court and the conventional track cannot be published.
+        max_span = max(1, round((fps or 30.) * .20))
+        step = max(4, max_span)
+        partial_anchors = {i: fit for anchors in scene_anchors.values() for i, fit in anchors.items()
+                           if fit.support_polygon_px is not None}
+        partial_probes = sorted({i for first, stop in scene_bounds
+                                 for i in (*range(first, stop, step), stop - 1)} - partial_anchors.keys())
+        with timings.measure("court"):
+            with timings.video(open_video, config.video, config.fps_override, frame_indices=partial_probes) as (_, frames):
+                for index, frame in zip(partial_probes, frames, strict=True):
+                    timings.record_inference("court", 1)
+                    excluded = exclusion_mask((width, height), boxed.get(index, ()), padding=3)
+                    candidate = fit_partial_geometric(frame, excluded)
+                    if candidate is not None:
+                        partial_anchors[index] = candidate.calibration
+            if partial_anchors:
+                with timings.video(open_video, config.video, config.fps_override) as (_, frames):
+                    partial_track = propagate_court(frames, count, scene_starts, partial_anchors, obstacles,
+                                                    partial_max_span=max_span)
+                if any(s.keyframes for s in partial_track):
+                    segments = partial_track
+                    recovered_partial = True
+
+    if progress is not None:
+        progress("calibrating_court", 1.0)
     report_frames(count, count, finished=True)
     if fps is None:
         warnings.append("Video FPS unavailable. Time and duration fields are unavailable.")
@@ -868,7 +910,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                         if supporting_probes >= min(2, len(probes)):
                             visible_evidence = True
                             break
-        verdict = court_verdict(calibrated, count, visible_evidence)
+        verdict = "visible" if recovered_partial else court_verdict(calibrated, count, visible_evidence)
         visibility = CourtVisibility(verdict=verdict, calibrated_fraction=calibrated / count)
         court_track = CourtTrack(segments if verdict == "visible" or (tracking_gaps and not geometry_scenes) else [
             CourtSegment(segment.start_frame, segment.end_frame, ()) for segment in segments

@@ -37,6 +37,8 @@ def numeric_uncertainty_rules() -> dict[str, str]:
     for prefix in ("/court", key):
         add(prefix, "corners_px/*/* image_to_court/*/* court_to_image/*/*",
             "none: no coverage per homography coefficient or corner. Reprojection is a local error model")
+        add(prefix, "support_polygon_px/*/*",
+            "none: boundary of observed support. No positional coverage calibration for its vertices")
 
     add("/ball/*", "frame", index)
     add("/ball/*", "position_px/* interpolated_position_px/*", "see: position_uncertainty")

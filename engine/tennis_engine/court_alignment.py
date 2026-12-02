@@ -327,14 +327,106 @@ def _restrict_to_support(fit: Calibration, points: np.ndarray, visible: np.ndarr
                             for p in points[visible]]
 
 
-def estimate_reprojection(
-    fit: Calibration, alignment: CourtAlignment, paint: PaintDistance, *,
-    neighbors: Sequence[np.ndarray] = (),
-) -> Calibration:
-    """Attach uncertainty after choosing a geometric hypothesis."""
-    fit = replace(fit, reprojection_rms_px=None, reprojection=None)
-    if not alignment.automatic or fit.support_polygon_px == ():
-        return fit
+def _stripe_profiles(paint: PaintDistance, points: np.ndarray, normals: np.ndarray,
+                     on_net: np.ndarray, *, max_offset: float = 5., scale: float = 1.
+                     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Sample the centre of the nearest isolated stripe along its image normal."""
+    profiles = points[:, None] + scale * _NORMAL_OFFSETS[None, :, None] * normals[:, None]
+    indices = np.rint(profiles).astype(int)
+    col, row = np.clip(indices, 0, [paint.width - 1, paint.height - 1]).transpose(2, 0, 1)
+    inside = np.all((indices >= 0) & (indices < [paint.width, paint.height]), axis=(1, 2))
+    if paint.excluded is not None:
+        inside &= ~np.any(paint.excluded[row, col], axis=1)
+    stripes = paint.paint[row, col] != 0
+    if on_net.any():
+        stripes[on_net] = paint.net_floor[row[on_net], col[on_net]] != 0
+    nearest = np.abs(_NORMAL_OFFSETS) + (~stripes) * 100.
+    peak = nearest.argmin(axis=1)
+    offsets = np.arange(len(_NORMAL_OFFSETS))
+    left = np.max(np.where(~stripes & (offsets < peak[:, None]), offsets, -1), axis=1)
+    right = np.min(np.where(~stripes & (offsets > peak[:, None]), offsets, len(offsets)), axis=1)
+    residual = scale * ((left + right) * .25 + _NORMAL_OFFSETS[0])
+    inlier = (inside & (left >= 0) & (right < len(offsets))
+              & ((right - left) * .5 <= 11.) & (nearest.min(axis=1) <= 4.)
+              & (np.abs(residual) <= max_offset))
+    return inside, inlier, residual
+
+
+def center_singles_alignment(fit: Calibration, paint: PaintDistance) -> Calibration | None:
+    """Fit to stripe centres, where distance to the paint mask alone is flat."""
+    projected = project_points(_SINGLES_SAMPLES, fit.court_to_image)
+    endpoints = projected.reshape(len(_LINES), -1, 2)[:, [0, -1]]
+    tangent = endpoints[:, 1] - endpoints[:, 0]
+    normals = tangent[:, ::-1] * [-1, 1] / np.maximum(1., np.linalg.norm(tangent, axis=1)[:, None])
+    visible = paint.visible(projected) & ~np.isin(_LINE_INDEX, [2, 3])
+    junctions = project_points(np.asarray(COURT_KEYPOINTS), fit.court_to_image)
+    visible &= np.all(np.linalg.norm(projected[:, None] - junctions, axis=2) > 10., axis=1)
+    points, lines = projected[visible], _LINE_INDEX[visible]
+    _, keep, residual = _stripe_profiles(paint, points, normals[lines], np.zeros(len(lines), bool), max_offset=7.)
+    counts = np.bincount(lines[keep], minlength=len(_LINES))
+    keep &= counts[lines] >= 12
+    points, lines, residual = points[keep], lines[keep], residual[keep]
+    center = np.array([paint.width, paint.height]) / 2
+    design = np.einsum("pi,pij->pj", normals[lines], image_warp_jacobian(points, center))
+    return _fit_stripe_centers(fit, center, points, design, residual, 1. / counts[lines],
+                               max_update_px=12., residual_limit_px=1.5)
+
+
+def _fit_stripe_centers(fit, center, points, design, residual, base_weights, *,
+                        max_update_px: float, residual_limit_px: float) -> Calibration | None:
+    weights = base_weights
+    for _ in range(5):
+        root = np.sqrt(weights)
+        delta, _, rank, singular = np.linalg.lstsq(design * root[:, None], residual * root, rcond=None)
+        if rank < 8 or singular[-1] <= 1e-4 * singular[0]:
+            return None
+        error = design @ delta - residual
+        weights = base_weights / (1. + (error / residual_limit_px)**2)
+
+    # The normal fit is only meaningful if the observed stripe centres
+    # agree with one projective grid.
+    if np.quantile(np.abs(error), .90) > residual_limit_px:
+        return None
+    scale = max(center)
+    tx, ty, xx, xy, yx, yy, px, py = delta / scale
+    denormalize = np.array([[scale, 0., center[0]], [0., scale, center[1]], [0., 0., 1.]])
+    warp = denormalize @ np.array([[1 + xx, xy, tx], [yx, 1 + yy, ty], [px, py, 1.]]) @ np.linalg.inv(denormalize)
+    if np.quantile(np.linalg.norm(project_points(points, warp) - points, axis=1), .95) > max_update_px:
+        return None
+    try:
+        return calibrate(project_points(np.asarray(fit.corners_px), warp), fit.corner_lines, source=fit.source)
+    except (ValueError, np.linalg.LinAlgError):
+        return None
+
+
+def _visible_stripe_samples(
+    fit: Calibration, paint: PaintDistance, endpoints: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    points, lines = [], []
+    for index, (start, end) in enumerate(endpoints):
+        if fit.corner_lines == "singles" and index in (2, 3):
+            continue
+        clipped, left, right = cv2.clipLine((0, 0, paint.width, paint.height),
+                                            tuple(np.rint(start).astype(int)), tuple(np.rint(end).astype(int)))
+        direction = end - start
+        length = np.linalg.norm(direction)
+        if not clipped or length < 1.:
+            continue
+        direction /= length
+        distances = (np.array([left, right]) - start) @ direction
+        if np.ptp(distances) < 25.:
+            continue
+        samples = start + np.linspace(*distances, _FRACTIONS.shape[1])[:, None] * direction
+        visible = paint.visible(samples)
+        _restrict_to_support(fit, samples, visible)
+        points.extend(samples[visible])
+        lines.extend([index] * np.count_nonzero(visible))
+    return np.asarray(points).reshape(-1, 2), np.asarray(lines, dtype=int)
+
+
+def _reprojection_stripes(fit: Calibration, alignment: CourtAlignment, paint: PaintDistance, *,
+                          include_world: bool = False):
+    """Measure isolated normal profiles with support along both court axes."""
     singles = fit.corner_lines == "singles"
     world = _SINGLES_SAMPLES if singles else _SAMPLES
     line_index = _LINE_INDEX
@@ -355,36 +447,25 @@ def estimate_reprojection(
     tangent = endpoints[:, 1] - endpoints[:, 0]
     length = np.linalg.norm(tangent, axis=1)
     normals = tangent[:, ::-1] * [-1, 1] / np.maximum(1., length[:, None])
-    # Exclude line ends and junctions, where a crossing stripe can dominate
-    # the normal profile. Use the midpoint of the nearest painted stripe.
-    points, lines = projected[visible], line_index[visible]
+    if fit.support_polygon_px is not None:
+        # Sample clipped segments uniformly in image space. A near sideline
+        # can occupy hundreds of pixels while covering very few world samples.
+        points, lines = _visible_stripe_samples(fit, paint, endpoints)
+        scale = max(1., max(paint.width, paint.height) / 960)
+    else:
+        points, lines = projected[visible], line_index[visible]
+        scale = 1.
+    # Exclude junctions, where a crossing stripe can dominate the normal profile.
     junctions = project_points(np.asarray(COURT_KEYPOINTS), fit.court_to_image)
-    away = np.all(np.linalg.norm(points[:, None] - junctions, axis=2) > 9., axis=1)
+    away = np.all(np.linalg.norm(points[:, None] - junctions, axis=2) > 9. * scale, axis=1)
     points, lines = points[away], lines[away]
-    profiles = points[:, None] + _NORMAL_OFFSETS[None, :, None] * normals[lines, None]
-    indices = np.rint(profiles).astype(int)
-    col, row = np.clip(indices, 0, [paint.width - 1, paint.height - 1]).transpose(2, 0, 1)
-    inside = np.all((indices >= 0) & (indices < [paint.width, paint.height]), axis=(1, 2))
-    if paint.excluded is not None:
-        inside &= ~np.any(paint.excluded[row, col], axis=1)
-    stripes = paint.paint[row, col] != 0
-    on_net = lines == net_index
-    if on_net.any():
-        stripes[on_net] = paint.net_floor[row[on_net], col[on_net]] != 0
-    nearest = np.abs(_NORMAL_OFFSETS) + (~stripes) * 100.
-    peak = nearest.argmin(axis=1)
-    offsets = np.arange(len(_NORMAL_OFFSETS))
-    left = np.max(np.where(~stripes & (offsets < peak[:, None]), offsets, -1), axis=1)
-    right = np.min(np.where(~stripes & (offsets > peak[:, None]), offsets, len(offsets)), axis=1)
-    residual = (left + right) * .25 + _NORMAL_OFFSETS[0]
-    inlier = (inside & (left >= 0) & (right < len(offsets))
-              & ((right - left) * .5 <= 11.) & (nearest.min(axis=1) <= 4.)
-              & (np.abs(residual) <= 5.))
-    considered = np.bincount(lines[inside], minlength=len(_LINES))
-    counts = np.bincount(lines[inlier], minlength=len(_LINES))
+    inside, inlier, residual = _stripe_profiles(
+        paint, points, normals[lines], lines == net_index, max_offset=5. * scale, scale=scale)
+    considered = np.bincount(lines[inside], minlength=len(endpoints))
+    counts = np.bincount(lines[inlier], minlength=len(endpoints))
     supported = (counts >= 12) & (counts >= .50 * considered)
     if supported[horizontal].sum() < 2 or supported[_LONGITUDINAL].sum() < 2:
-        return fit
+        return None
     keep = inlier & supported[lines]
     points, lines, residual = points[keep], lines[keep], residual[keep]
     center = np.array([paint.width, paint.height]) / 2
@@ -394,8 +475,41 @@ def estimate_reprojection(
     # The bottom of a net is less sharply defined than the centre of a
     # painted stripe. Allow twice the localization noise for that evidence.
     weights = np.where(lines == net_index, .25, 1.) / counts[lines]
-    residual_rms = float(np.sqrt(np.average(residual**2, weights=weights)))
     design = np.einsum("pi,pij->pj", normals[lines], image_warp_jacobian(points, center))
+    matched_world = None
+    if include_world:
+        matched_world = (project_points(points, fit.image_to_court) if fit.support_polygon_px is not None
+                         else world[visible][away][keep])
+    return center, points, design, residual, weights, matched_world
+
+
+def center_supported_alignment(
+    fit: Calibration, alignment: CourtAlignment, paint: PaintDistance,
+) -> Calibration | None:
+    """Refit a hypothesis to the centers of its supported stripes."""
+    stripes = _reprojection_stripes(fit, alignment, paint)
+    if stripes is None:
+        return None
+    center, points, design, residual, weights, _ = stripes
+    partial = fit.support_polygon_px is not None
+    scale = max(1., max(paint.width, paint.height) / 960) if partial else 1.
+    return _fit_stripe_centers(fit, center, points, design, residual, weights,
+                               max_update_px=8. if partial else 12., residual_limit_px=1.5 * scale)
+
+
+def estimate_reprojection(
+    fit: Calibration, alignment: CourtAlignment, paint: PaintDistance, *,
+    neighbors: Sequence[np.ndarray] = (),
+) -> Calibration:
+    """Attach uncertainty after choosing a geometric hypothesis."""
+    fit = replace(fit, reprojection_rms_px=None, reprojection=None)
+    if not alignment.automatic or fit.support_polygon_px == ():
+        return fit
+    stripes = _reprojection_stripes(fit, alignment, paint, include_world=bool(neighbors))
+    if stripes is None:
+        return fit
+    center, points, design, residual, weights, matched_world = stripes
+    residual_rms = float(np.sqrt(np.average(residual**2, weights=weights)))
     _, singular, basis = np.linalg.svd(design * np.sqrt(weights[:, None]), full_matrices=False)
     if singular[-1] <= 1e-4 * singular[0]:
         return fit
@@ -404,7 +518,7 @@ def estimate_reprojection(
     factor = basis.T * (np.hypot(_STRIPE_CENTER_NOISE_PX, residual_rms) / singular)
     jitter = 0.
     if neighbors:
-        expected = np.mean([project_points(world[visible][away][keep], matrix) for matrix in neighbors], axis=0)
+        expected = np.mean([project_points(matched_world, matrix) for matrix in neighbors], axis=0)
         motion_error = np.linalg.norm(points - expected, axis=1)
         if not np.isfinite(motion_error).all():
             return fit

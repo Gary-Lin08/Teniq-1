@@ -8,14 +8,17 @@ import numpy as np
 
 from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, Calibration, calibrate, court_lines, project_points
-from .court_alignment import CourtAlignment, PaintDistance, estimate_reprojection, paint_contrast, refine_alignment
+from .court_alignment import (CourtAlignment, PaintDistance, center_singles_alignment, center_supported_alignment,
+                              estimate_reprojection, paint_contrast, refine_alignment)
 
-from .court_partial import partial_masks, partial_seeds
+from .court_partial import partial_alignment, partial_masks, partial_seeds
 
 _LINES = court_lines() / np.array([DOUBLES_WIDTH_M, LENGTH_M], dtype=np.float32)
 _CORNERS = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
 _X_PAIRS = np.array(list(combinations(sorted(set(_LINES[[2, 3, 4, 5, 8], 0, 0])), 2)))
 _Y_PAIRS = np.array(list(combinations(sorted(set(_LINES[[0, 1, 6, 7], 0, 1])), 2)))
+_BASELINE_SERVICE_PAIRS = _LINES[[[0, 6], [7, 1]], 0, 1]
+_SINGLES_CENTRE_PAIRS = _LINES[[[4, 8], [8, 5]], 0, 0]
 _NET_PAIRS = np.array([[float(_LINES[6, 0, 1]), .5], [.5, float(_LINES[7, 0, 1])]])
 _FRACTIONS = np.linspace(.04, .96, 10, dtype=np.float32)[None, :, None]
 _SAMPLES = (_LINES[:, :1] + _FRACTIONS * (_LINES[:, 1:] - _LINES[:, :1])).reshape(-1, 2)
@@ -194,6 +197,33 @@ def _net_grids(lines, centers, weights, dark_lines, dark_centers, dark_weights, 
                 yield np.concatenate((chunk, chunk[:, [3, 2, 1, 0]]))
 
 
+def _junction_grids(lines: np.ndarray, centers: np.ndarray, weights: np.ndarray, size: np.ndarray):
+    """Keep a short service-centre stripe from being crowded out by longer ridges."""
+    minimum = min(size)
+    transverse = np.flatnonzero(weights >= .19 * minimum)[:14]
+    for first, second in combinations(transverse, 2):
+        cross = lines[[first, second]]
+        if (abs(cross[0, :2] @ cross[1, :2]) < .992
+                or abs(cross[0, :2] @ centers[second] + cross[0, 2]) < .11 * minimum):
+            continue
+        along = np.flatnonzero((np.max(np.abs(lines[:, :2] @ cross[:, :2].T), axis=1) < .985)
+                               & (weights >= .036 * minimum))
+        if len(along) < 2:
+            continue
+        pairs = np.array(list(combinations(along, 2)))
+        grids = np.cross(lines[pairs][:, None], cross[:, None, :]).reshape(-1, 4, 3)[:, [0, 1, 3, 2]]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xy = grids[..., :2] / grids[..., 2:]
+        visible = np.all((xy >= -.03 * size) & (xy < 1.03 * size), axis=2)
+        keep = ((visible[:, :2].all(axis=1) | visible[:, 2:].all(axis=1))
+                & (np.linalg.norm(xy[:, 0] - xy[:, 1], axis=1) >= .15 * minimum)
+                & np.all(np.abs(xy - size / 2) < 1.35 * size, axis=(1, 2)))
+        grids = grids[keep]
+        for start in range(0, len(grids), 32):
+            chunk = grids[start:start + 32]
+            yield np.concatenate((chunk, chunk[:, [1, 0, 3, 2]], chunk[:, [3, 2, 1, 0]]))
+
+
 def _score(matrix: np.ndarray, paint: PaintDistance, size: np.ndarray, surface: np.ndarray):
     """Score every template line and check that the interior resembles a playing surface."""
     corners = matrix @ _PROBES[:4].T
@@ -291,9 +321,14 @@ def fit_geometric(
             return fit
     if not allow_partial:
         return None
+    return fit_partial_geometric(frame, distance.excluded)
+
+
+def fit_partial_geometric(frame: np.ndarray, excluded: np.ndarray | None = None) -> GeometricCourt | None:
+    """Find a cropped fit with explicit line labels and a verified support polygon."""
     cropped_paint, dark = partial_masks(frame)
-    cropped_distance = PaintDistance(cropped_paint, distance.excluded, net_floor=dark)
-    return _fit_geometric(frame, cropped_paint, cropped_distance, previous, partial=True)
+    cropped_distance = PaintDistance(cropped_paint, excluded, net_floor=dark)
+    return _fit_geometric(frame, cropped_paint, cropped_distance, None, partial=True)
 
 
 def _fit_geometric(
@@ -341,7 +376,7 @@ def _fit_geometric(
     denormalization = np.diag(np.array([unit, unit, 1.], dtype=np.float32))
     for grids in candidates:
         matrix = denormalization @ _grid_homographies(grids @ normalization, _X_PAIRS, _NET_PAIRS)
-        ranked.extend(partial_seeds(matrix, coarse, surface, with_net=True))
+        ranked.extend(partial_seeds(matrix, coarse, surface, with_net=True, net_seed=True))
     for grids in _grids(lines, pencils, size, weights):
         grids = grids @ normalization
         for order in ((0, 1, 2, 3), (0, 3, 2, 1)):
@@ -352,7 +387,14 @@ def _fit_geometric(
                 else:
                     ranked.extend(_score(matrix, coarse, size, surface))
     if partial:
-        return _fit_partial(ranked, distance, size)
+        for grids in _junction_grids(lines, centers, weights, size):
+            matrix = denormalization @ _grid_homographies(
+                grids @ normalization, _SINGLES_CENTRE_PAIRS, _BASELINE_SERVICE_PAIRS)
+            ranked.extend(partial_seeds(matrix, coarse, surface, with_net=bool(len(dark_lines)), junction_seed=True))
+        court = _fit_partial(ranked, distance, size)
+        if court is not None and _partial_has_surface(court.calibration, surface, size / [width, height]):
+            return court
+        return None
     best = None
     chosen = []
     best_score = (-np.inf, -np.inf)
@@ -392,15 +434,94 @@ def _fit_geometric(
                     best, best_score = GeometricCourt(fit, alignment), score
         if len(chosen) == 48:
             break
+    if best is not None:
+        best = _verify_geometric_scale(best, distance)
     if best is None:
         return None
     return replace(best, calibration=estimate_reprojection(best.calibration, best.alignment, distance))
+
+
+
+def _verify_geometric_scale(court: GeometricCourt, paint: PaintDistance) -> GeometricCourt | None:
+    """Check metric disagreement with stripe centres before publishing a grid."""
+    fit = court.calibration
+    singles = fit.corner_lines == "singles"
+    # Near-saturated doubles coverage can hide motion within broad paint
+    # stripes. With incomplete coverage the chamfer score still resolves it.
+    if not singles and court.alignment.within_4px < .95:
+        return None if _service_center_continues(fit, paint) else court
+    centered = (center_singles_alignment(fit, paint) if singles
+                else center_supported_alignment(fit, court.alignment, paint))
+    if centered is None:
+        return court
+    world = _INTERIOR * [DOUBLES_WIDTH_M, LENGTH_M]
+    pixels = project_points(world, fit.court_to_image)
+    bounds = [paint.width, paint.height]
+    visible = np.all((pixels >= 0) & (pixels < bounds), axis=1)
+    if not visible.any():
+        return None
+    alternative = project_points(pixels[visible], centered.image_to_court)
+    if np.quantile(np.linalg.norm(alternative - world[visible], axis=1), .95) <= .35:
+        return court
+    alignment = paint.measure(centered.court_to_image, singles_only=singles)
+    camera = recover_camera(centered.court_to_image, tuple(bounds))
+    # Retain the conventional doubles pose gate for refits with strong paint.
+    pose_limit = .05 if not singles and alignment.within_4px >= .95 else .026
+    if (not alignment.automatic or not alignment.supported_lines
+            or alignment.within_4px < (.74 if singles else .82)
+            or not (singles or alignment.painted_alley)
+            or camera is None or camera.plane_rms_px > pose_limit * np.hypot(*bounds)):
+        return None
+    return GeometricCourt(centered, alignment)
+
+
+def _service_center_continues(fit: Calibration, paint: PaintDistance) -> bool:
+    """Identify a continuous ridge masquerading as the finite service center stripe."""
+    bounds = np.array([paint.width, paint.height])
+    corners = np.asarray(fit.corners_px)
+    if not np.all((corners >= 4.) & (corners < bounds - 4.)):
+        return False
+    baselines = np.linalg.norm(corners[[1, 2]] - corners[[0, 3]], axis=1)
+    # A strongly foreshortened far baseline is easy to confuse with nearby
+    # transverse clutter. Check the center stripe before trusting that grid.
+    if baselines.max() < 2. * baselines.min():
+        return False
+    ends = project_points(court_lines()[8], fit.court_to_image)
+    direction = ends[1] - ends[0]
+    length = np.linalg.norm(direction)
+    if length < 22.:
+        return False
+    # Use the same outward probe as the partial service-junction validator.
+    # Missing or excluded pixels cannot supply positive continuation evidence.
+    scale = np.clip(max(bounds) / 960, .75, 2.)
+    offsets = direction / length * np.linspace(15., 36., 11)[:, None] * scale
+    probes = np.stack((ends[0] - offsets, ends[1] + offsets)).reshape(-1, 2)
+    visible = paint.visible(probes).reshape(2, -1)
+    hits = paint.sample(probes)[0].reshape(2, -1) <= max(3.2, .0037 * max(bounds))
+    count = visible.sum(axis=1)
+    return bool(np.all((count >= 7) & ((hits & visible).sum(axis=1) > .22 * count)))
+
+
+def _partial_has_surface(fit: Calibration, surface: np.ndarray, scale: np.ndarray) -> bool:
+    """Check the surface inside observed support, where the court plane is measurable."""
+    polygon = (np.asarray(fit.support_polygon_px) * scale).astype(np.float32)
+    left, top = np.ceil(polygon.min(axis=0)).astype(int)
+    right, bottom = np.floor(polygon.max(axis=0)).astype(int)
+    x, y = np.meshgrid(np.linspace(left, right, 30), np.linspace(top, bottom, 30))
+    samples = np.column_stack((x.ravel(), y.ravel()))
+    inside = [cv2.pointPolygonTest(polygon, tuple(point), False) >= 0 for point in samples]
+    cols, rows = samples[inside].astype(int).T
+    # The full-court fitter uses the same smooth-surface fraction for
+    # non-side-cropped grids. A verified net can obscure paint, but neither
+    # a net nor a set of intersecting ridges establishes a playing surface.
+    return bool(len(cols) and surface[rows, cols].mean() >= .54)
 
 
 def _fit_partial(ranked, paint: PaintDistance, size: np.ndarray) -> GeometricCourt | None:
     """Refuse distinct explanations of the same cropped evidence."""
     width, height = paint.width, paint.height
     best = None
+    best_centered = None
     best_support = -np.inf
     seen = set()
     for _, corners, kind in sorted(ranked, key=lambda item: item[0], reverse=True):
@@ -421,20 +542,43 @@ def _fit_partial(ranked, paint: PaintDistance, size: np.ndarray) -> GeometricCou
             updated, quality = refine_alignment(seed, paint, max_update_px=8.)
         except (ValueError, np.linalg.LinAlgError):
             continue
-        if not quality.automatic:
+        candidate = _verify_partial(updated, quality, paint)
+        if candidate is None:
             continue
-        camera = recover_camera(updated.court_to_image, (width, height))
-        if camera is None or camera.plane_rms_px > .026 * np.hypot(width, height):
-            continue
-        updated = estimate_reprojection(updated, quality, paint)
-        if updated.reprojection is None:
-            continue
-        if best is not None and _different_partial_court(best.calibration, updated, (width, height)):
-            return None
+        centered = None
+        if best is not None and _different_partial_court(best.calibration, candidate.calibration, (width, height)):
+            if best.calibration.corner_lines != candidate.calibration.corner_lines:
+                return None
+            # Broad paint admits different fits inside the same stripes. Both
+            # must independently recenter, pass validation and agree.
+            best_centered = best_centered or _center_partial(best, paint)
+            centered = _center_partial(candidate, paint)
+            if (best_centered is None or centered is None
+                    or _different_partial_court(best_centered.calibration, centered.calibration, (width, height))):
+                return None
         support = paint.support(updated)
         if support > best_support:
-            best, best_support = GeometricCourt(updated, quality), support
-    return best
+            best, best_centered, best_support = candidate, centered, support
+    return best_centered or best
+
+
+def _verify_partial(fit: Calibration, quality: CourtAlignment, paint: PaintDistance) -> GeometricCourt | None:
+    if not quality.automatic:
+        return None
+    size = (paint.width, paint.height)
+    camera = recover_camera(fit.court_to_image, size)
+    if camera is None or camera.plane_rms_px > .026 * np.hypot(*size):
+        return None
+    fit = estimate_reprojection(fit, quality, paint)
+    return GeometricCourt(fit, quality) if fit.reprojection is not None else None
+
+
+def _center_partial(court: GeometricCourt, paint: PaintDistance) -> GeometricCourt | None:
+    centered = center_supported_alignment(court.calibration, court.alignment, paint)
+    if centered is None:
+        return None
+    fit, quality = partial_alignment(centered, paint)
+    return _verify_partial(fit, quality, paint)
 
 
 def _different_partial_court(first: Calibration, second: Calibration, size: tuple[int, int]) -> bool:

@@ -8,10 +8,12 @@ from tennis_engine.analysis import _court_info, _segment_info
 from tennis_engine.ball import BallPoint
 from tennis_engine.camera import CourtCameras
 from tennis_engine.court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, court_lines, project_points
-from tennis_engine.court_alignment import PaintDistance, paint_mask
+from tennis_engine.court_alignment import PaintDistance, estimate_reprojection, paint_mask
 from tennis_engine.court_geometric import fit_geometric
-from tennis_engine.court_propagation import CourtObstacles, propagate_court
-from tennis_engine.court_track import CourtTrack
+from tennis_engine.court_propagation import (
+    CourtObstacles, _Motion, _MotionEstimate, _publishable_keys, propagate_court,
+)
+from tennis_engine.court_track import CourtKeyframe, CourtTrack
 from tennis_engine.measurements import measure_bounce
 from tennis_engine.schema import Analysis, Bounce, VideoInfo
 
@@ -79,6 +81,15 @@ def test_partial_court_limits_positions_and_carries_uncertainty():
     fit = result.calibration
     assert fit.support_polygon_px is not None
     assert fit.reprojection is not None
+
+    # Clipping and stripe-profile checks can leave a verified net without
+    # usable normal samples. In that case the missing stripe has zero weight.
+    paint = PaintDistance(mask, net_floor=np.zeros_like(mask))
+    missing_net_samples = estimate_reprojection(fit, replace(result.alignment, net_ground=True), paint)
+    paint_only = estimate_reprojection(fit, replace(result.alignment, net_ground=False), paint)
+    assert missing_net_samples.reprojection is not None and paint_only.reprojection is not None
+    np.testing.assert_array_equal(missing_net_samples.reprojection.warp_factor, paint_only.reprojection.warp_factor)
+
     width = DOUBLES_WIDTH_M
     samples = np.asarray([(x, y) for x in (2., 5., 8.) for y in (2., 5., 8., 15., 21.)])
     expected = project_points(samples, truth)
@@ -128,3 +139,58 @@ def test_partial_court_refuses_ambiguous_markings(markings):
     frame, _ = render_partial(markings)
     mask = paint_mask(frame)
     assert fit_geometric(frame, mask, PaintDistance(mask)) is None
+
+
+def test_sparse_partial_track_limits_motion_span_and_keeps_occlusion_lost(monkeypatch):
+    frame, _ = render_partial()
+    mask = paint_mask(frame)
+    result = fit_geometric(frame, mask, PaintDistance(mask))
+    assert result is not None and result.calibration.support_polygon_px is not None
+    blank = np.full_like(frame, (112, 84, 63))
+    monkeypatch.setattr(_Motion, "update", lambda *_: _MotionEstimate(np.eye(3), 0.))
+    segments = propagate_court([frame, blank, frame, frame, frame, frame], 6, [0, 5],
+                               {0: result.calibration}, lambda _: CourtObstacles(), partial_max_span=3)
+    track = CourtTrack(segments)
+    assert [i for i in range(6) if track.calibration_at(i) is not None] == [0, 2, 3]
+    fit = track.calibration_at(0)
+    small_polygon = tuple(map(tuple, .2 * np.asarray(fit.support_polygon_px)))
+    narrow = replace(fit, support_polygon_px=small_polygon)
+    assert set(_publishable_keys({0: CourtKeyframe(0, fit), 1: CourtKeyframe(1, narrow)}, *SIZE)) == {0}
+    assert all(track.segment_at(i).tracking_gap for i in (1, 4, 5))
+
+
+def test_fence_cropped_singles_fit_agrees_with_metric_grid():
+    # A thin, nearly horizontal fence rail overlaps the far baseline. A fit
+    # displaced inside the thick stripe used to get 100% four-pixel coverage.
+    truth = np.array([[606.48600885, 230.33263688, 2287.1133290],
+                      [-15.047679211, -147.29331385, 4156.8037668],
+                      [.082090287543, .80353590197, 11.651426866]])
+    width = DOUBLES_WIDTH_M
+    frame = np.full((480, 720, 3), (75, 92, 54), np.uint8)
+    perimeter = np.array([[0., 0.], [width, 0.], [width, LENGTH_M], [0., LENGTH_M]])
+    cv2.fillConvexPoly(frame, project_points(perimeter, truth).round().astype(np.int32),
+                       (112, 84, 63), cv2.LINE_AA)
+    lines = court_lines()[[0, 1, 4, 5, 6, 7, 8]]
+    lines[:2, :, 0] = [1.37, width - 1.37]
+    for a, b in project_points(lines.reshape(-1, 2), truth).reshape(-1, 2, 2):
+        cv2.line(frame, tuple(a.round().astype(int)), tuple(b.round().astype(int)),
+                 (224, 233, 235), 3, cv2.LINE_AA)
+    for y in range(12, 110, 17):
+        cv2.line(frame, (0, y), (719, y + 5), (132, 149, 152), 2)
+    for x in range(10, 720, 74):
+        cv2.line(frame, (x, 0), (x + 15, 108), (155, 156, 154), 2)
+    noise = np.random.default_rng(49).integers(-5, 6, size=frame.shape[:2], dtype=np.int16)
+    frame = np.clip(frame.astype(np.int16) + noise[..., None], 0, 255).astype(np.uint8)
+
+    mask = paint_mask(frame)
+    result = fit_geometric(frame, mask, PaintDistance(mask))
+    assert result is not None
+    x, y = np.meshgrid(np.linspace(.1, width - .1, 27), np.linspace(.1, LENGTH_M - .1, 49))
+    grid = np.column_stack((x.ravel(), y.ravel()))
+    pixels = project_points(grid, truth)
+    keep = np.all((pixels >= 0) & (pixels < SIZE), axis=1)
+    estimated = project_points(pixels[keep], result.calibration.image_to_court)
+    world = grid[keep]
+    hypotheses = [world, world * [-1, 1] + [width, 0], world * [1, -1] + [0, LENGTH_M],
+                  [width, LENGTH_M] - world]
+    assert min(np.quantile(np.linalg.norm(estimated - mapped, axis=1), .95) for mapped in hypotheses) <= .50

@@ -190,12 +190,13 @@ class _GeometricTracker:
 def _group_frames(
     start: int, end: int, keys: Mapping[int, CourtKeyframe], anchors: Mapping[int, Calibration],
     motions: Sequence[_MotionEstimate | None], read_paint: Callable[[int], PaintDistance],
+    *, breaks: set[int] | None = None,
 ) -> Iterator[CourtSegment]:
     cursor = start
     while cursor <= end:
         tracked = cursor in keys
         stop = cursor + 1
-        while stop <= end and (stop in keys) == tracked:
+        while stop <= end and (stop in keys) == tracked and (not breaks or stop not in breaks):
             stop += 1
         if tracked:
             keyframes = []
@@ -235,9 +236,83 @@ def _group_frames(
         cursor = stop
 
 
+def _track_partial(
+    sites: Sequence[int], anchors: Mapping[int, Calibration],
+    motions: Sequence[_MotionEstimate | None], start: int, stop: int,
+    read_paint: Callable[[int], PaintDistance], max_span: int,
+) -> dict[int, CourtKeyframe]:
+    """Publish only paint-verified frames within a short motion chain from an anchor."""
+    keys = {}
+    boundaries = [start, *((left + right) // 2 + 1 for left, right in pairwise(sites)), stop]
+    for offset, index in enumerate(sites):
+        paint = read_paint(index)
+        fit, alignment = partial_alignment(anchors[index], paint)
+        fit = estimate_reprojection(fit, alignment, paint)
+        if fit.reprojection is None:
+            continue
+        keys[index] = CourtKeyframe(index, fit, alignment)
+        for step, boundary in ((1, boundaries[offset + 1]), (-1, boundaries[offset] - 1)):
+            previous = fit
+            missing = 0
+            for frame in range(index + step, boundary, step):
+                if abs(frame - index) > max_span:
+                    break
+                motion = motions[max(frame, frame - step) - start]
+                paint = read_paint(frame)
+                if motion is None or motion.residual_px > max(2., .0025 * max(paint.width, paint.height)):
+                    break
+                predicted = _advance(previous, motion, reverse=step < 0)
+                if predicted is previous:
+                    break
+                refined, quality = refine_alignment(predicted, paint, max_update_px=6.)
+                refined = estimate_reprojection(refined, quality, paint)
+                if refined.reprojection is None:
+                    # A short occlusion may preserve motion without supplying
+                    # publishable paint. Resume only after the same checks pass.
+                    missing += 1
+                    if missing > 2:
+                        break
+                    previous = predicted
+                    continue
+                keys[frame] = CourtKeyframe(frame, refined, quality)
+                previous, missing = refined, 0
+    return keys
+
+
+def _partial_breaks(keys: Mapping[int, CourtKeyframe], motions: Sequence[_MotionEstimate | None],
+                    start: int, width: int, height: int) -> set[int]:
+    """Avoid subframe interpolation across independently fitted, incompatible anchors."""
+    breaks = set()
+    for left, right in pairwise(sorted(keys)):
+        if right != left + 1:
+            continue
+        motion = motions[right - start]
+        before, after = keys[left].calibration, keys[right].calibration
+        if motion is None or before.corner_lines != after.corner_lines:
+            breaks.add(right)
+            continue
+        support = np.asarray(before.support_polygon_px)
+        projected = project_points(support, motion.matrix)
+        actual = project_points(project_points(support, before.image_to_court), after.court_to_image)
+        delta = np.linalg.norm(projected - actual, axis=1)
+        if not np.isfinite(delta).all() or np.quantile(delta, .95) > max(6., .006 * max(width, height)):
+            breaks.add(right)
+    return breaks
+
+
+def _publishable_keys(keys: Mapping[int, CourtKeyframe], width: int, height: int) -> dict[int, CourtKeyframe]:
+    # A small locally consistent grid can fit stadium rails and lettering.
+    # Require an observed region of meaningful size before publishing a crop.
+    minimum_area = .04 * width * height
+    return {frame: key for frame, key in keys.items()
+            if key.calibration.support_polygon_px is None
+            or cv2.contourArea(np.asarray(key.calibration.support_polygon_px, np.float32)) >= minimum_area}
+
+
 def propagate_court(
     frames: Iterable[np.ndarray], count: int, scene_starts: Sequence[int], anchors: Mapping[int, Calibration],
     obstacles_at: Callable[[int], CourtObstacles], *, on_frame: Callable[[int], None] | None = None,
+    partial_max_span: int | None = None,
 ) -> list[CourtSegment]:
     """Decode once and propagate court fits using adjacent-frame camera motion."""
     result: list[CourtSegment] = []
@@ -312,6 +387,13 @@ def propagate_court(
                     return fit
                 return estimate
 
+            if partial_max_span is not None:
+                keys = _track_partial(sites, anchors, motions, first, decoded_stop, read_paint, partial_max_span)
+                keys = _publishable_keys(keys, width, height)
+                breaks = _partial_breaks(keys, motions, first, width, height)
+                result.extend(_group_frames(first, stop - 1, keys, anchors, motions, read_paint, breaks=breaks))
+                continue
+
             if any(anchors[index].source == "geometric" for index in sites):
                 index = sites[0]
                 seed, alignment = refine_alignment(anchors[index], read_paint(index))
@@ -345,5 +427,6 @@ def propagate_court(
             for left, right in pairwise(sorted(keys)):
                 keys.update((index, provisional[index]) for index in range(left + 1, right)
                             if min(index - left, right - index) <= 12 and index in provisional)
+            keys = _publishable_keys(keys, width, height)
             result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors, motions, read_paint))
     return result
