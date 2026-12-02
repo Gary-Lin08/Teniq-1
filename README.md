@@ -1,22 +1,20 @@
-<h1 align="center">Teniq</h1>
-
-<p align="center">
-  <b>Open models and benchmarks for tennis video analysis, by Cerebel.</b><br/>
-  Court calibration from any camera angle · ball tracking · bounces and line calls · 3D shot speed with error bars
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.svg">
+  <img src="docs/media/banner-light.svg" width="100%" alt="Teniq-1: open models and benchmarks for tennis video analysis, by Cerebel">
+</picture>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0b6b45"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0b6b45">
   <img alt="Runs locally" src="https://img.shields.io/badge/runs-100%25%20local-0b6b45">
-  <a href="https://github.com/Gary-Lin08/Teniq/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gary-Lin08/Teniq/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Gary-Lin08/Teniq-1/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gary-Lin08/Teniq-1/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center">
   <img src="docs/media/demo-rally.gif" width="88%" alt="Handheld amateur rally: tracked court lines, ball trail, bounce markers, live minimap and a measured shot speed" />
 </p>
 
-Teniq (Tennis + IQ) is the **analysis engine and benchmark suite** behind the Tennis AI app. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
+Teniq-1 (Tennis + IQ, first generation) is the **model family, analysis engine and benchmark suite** behind the Tennis AI app. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
 
 The goal is a model that is measurably better than commercial tennis-analysis apps, checked on public, reproducible benchmarks. The web and macOS apps built on this engine live in [Gary-Lin08/tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app).
 
@@ -77,19 +75,10 @@ Outputs `analysis.json` (frame-indexed ball, players, court track, shots, bounce
 
 ## How it works
 
-```mermaid
-flowchart LR
-  V[Video] --> C[Court<br/>learned keypoints + geometric fitter<br/>per-frame tracking]
-  V --> B[Ball<br/>TrackNet heatmaps<br/>trajectory cleaning]
-  V --> P[Players<br/>near + far side detection]
-  C --> E[Events<br/>hits · bounces]
-  B --> E
-  P --> E
-  E --> F[3D flight fit<br/>speed · landing · net clearance]
-  C --> F
-  F --> L[Line calls<br/>with confidence intervals]
-  L --> R[Rallies · stats · overlay]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/pipeline-dark.svg">
+  <img src="docs/media/pipeline-light.svg" width="100%" alt="Teniq-1 pipeline: video to court, ball and players, then events, then a 3D flight fit, then line calls and analysis.json">
+</picture>
 
 | Path | What's there |
 |---|---|
@@ -112,7 +101,7 @@ Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.
 ## Project history
 
 - **March 2026:** first prototype, an iOS app running ball detection and pose-based shot recognition on device with Core ML (preserved in [`legacy/ios-app/`](legacy/ios-app) and in this repository's commit history).
-- **December 2026:** the Python analysis engine and benchmark suite are published here, and the repository is renamed from Tennis-AI to Teniq. The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
+- **December 2026:** the Python analysis engine and benchmark suite are published here, and the repository is renamed from Tennis-AI to Teniq-1, after the first model generation (Teniq-1-Lite, Teniq-1-Pro). The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
 
 ## My role
 
