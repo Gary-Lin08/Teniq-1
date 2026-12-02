@@ -26,6 +26,7 @@ The goal is a model that is measurably better than commercial tennis-analysis ap
 - **Ball tracking.** A TrackNet-style heatmap network plus a physics-aware trajectory cleaner. On the same checkpoint, the cleaner lifts F1 from 0.73 to **0.83**.
 - **Hits, bounces and line calls.** A temporal event model with physical constraints. Line calls carry a propagated confidence interval; close or ambiguous calls are marked *uncertain* instead of being guessed.
 - **3D shot speed.** A ballistic flight fit with gravity and drag, using a per-frame camera so a moving phone works too. RANSAC arc association rejects spare balls lying on court. Speeds are published only with a range and only when the fit passes its gates.
+- **Spin (experimental).** Top/back and side spin from the 3D flight fit, published only when the data support a Magnus model, with a 95 % range.
 - **Private by design.** No telemetry, no cloud calls, no account. Runs offline on CPU, CUDA or Apple Silicon.
 
 <p align="center">
@@ -44,8 +45,8 @@ Broadcast numbers use held-out games of the public TrackNet tennis dataset (Huan
 | Bounce detection | F1 · median landing-position error | 0.79 · 0.13 m |
 | Line calls | Wrong decisive calls (in↔out) · share marked uncertain | **0 / 56** · 19 % |
 | Hit detection | F1 | 0.58 *(weakest stage; see roadmap)* |
-| Shot speed (synthetic, spin-free flights) | Median / p90 error · range covers truth | 1.8 % / 5.0 % · 99 % |
-| Shot speed (synthetic, mixed spin, 30 fps) | Median / p90 error · range covers truth | 2.6 % / 9.6 % · 86 % *(intervals too narrow; fix in progress)* |
+| Shot speed (synthetic, spin-free flights) | Median / p90 error · range covers truth | 1.9 % / 5.4 % · 100 % |
+| Shot speed (synthetic, mixed spin, 30 / 60 fps) | Median / p90 error · range covers truth | 2.5 % / 7.5 % · 98.8 % / 2.1 % / 7.2 % · 98.0 % |
 
 **On real amateur phone footage** (10 free-licence clips, no manual help):
 
