@@ -1,0 +1,73 @@
+{
+  "schema_version": "tennis-engine.ball-sigma.v1",
+  "fit": [
+    {
+      "confidence": 0.2351587059196039,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.39895004744223717,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.5109102887599298,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.6097769893580987,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.6901441912427824,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.7483517728248478,
+      "sigma_px": 1.9331105149201402
+    },
+    {
+      "confidence": 0.7978498079417042,
+      "sigma_px": 1.712141136725828
+    },
+    {
+      "confidence": 0.8378916370943432,
+      "sigma_px": 1.4894017524421042
+    }
+  ],
+  "tracknet_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+  "smoke": false,
+  "predictor": "trajectory_quality",
+  "min_quality": 0.35,
+  "residual_weight": 0.2,
+  "interval_scale": 7.456487242472766,
+  "frame_size_px": [
+    1280,
+    720
+  ],
+  "pixel_fit_games": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "interval_fit_games": [
+    8
+  ],
+  "trajectory_parameters": {
+    "min_peak": 0.38,
+    "peak_offset": 0.63,
+    "max_speed": 115.0,
+    "max_acceleration": 110.0,
+    "gravity": 1.0,
+    "acceleration_scale": 6.0,
+    "impact_cost": 0.65,
+    "start_cost": 1.8,
+    "stationary_cost": 0.65,
+    "gap_cost": 0.23,
+    "max_gap": 3
+  },
+  "pixel_fit_pairs": 13091
+}

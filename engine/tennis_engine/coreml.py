@@ -1,0 +1,204 @@
+"""Offline export and fixed-shape Core ML inference for the learned heatmaps."""
+
+import json
+from collections import Counter
+from collections.abc import Mapping
+from hashlib import file_digest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import torch
+
+from .tracknet import ARCHITECTURES, INPUT_SIZE, LITE_INPUT_SIZE, load_model, optimize_for_analysis
+
+COMPUTE_UNITS = ("ALL", "CPU_ONLY", "CPU_AND_GPU", "CPU_AND_NE")
+
+
+def _coremltools():
+    import coremltools as ct
+
+    return ct
+
+
+def ball_geometry(metadata: Mapping[str, str]) -> tuple[tuple[int, int], int]:
+    arch = metadata.get("arch", "tracknet")
+    if arch not in ARCHITECTURES:
+        raise ValueError(f"Unknown TrackNet architecture: {arch}")
+    default_size, expected_outputs = (LITE_INPUT_SIZE, 3) if arch == "lite" else (INPUT_SIZE, 1)
+    size = json.loads(metadata["input_size"]) if "input_size" in metadata else default_size
+    outputs = int(metadata.get("outputs_per_window", expected_outputs))
+    if (not isinstance(size, (list, tuple)) or len(size) != 2
+            or any(type(value) is not int or value < 8 or value % 8 for value in size)):
+        raise ValueError("Invalid Core ML TrackNet input size")
+    if outputs != expected_outputs:
+        raise ValueError("Unexpected Core ML TrackNet output count")
+    return (size[0], size[1]), outputs
+
+
+class CoreMLHeatmaps:
+    """Read normalized RGB input as NCHW float32 and return probability heatmaps."""
+
+    def __init__(self, path: Path, compute_units: str = "ALL") -> None:
+        ct = _coremltools()
+        if compute_units not in COMPUTE_UNITS:
+            raise ValueError(f"Unknown Core ML compute units: {compute_units}")
+        try:
+            self.model = ct.models.MLModel(str(path), compute_units=ct.ComputeUnit[compute_units])
+            self.model.get_compiled_model_path()
+        except Exception as exc:  # coremltools raises a bare Exception if its runtime proxy is missing.
+            raise RuntimeError(f"Core ML prediction runtime unavailable: {exc}") from exc
+        self.metadata = self.model.user_defined_metadata
+
+    def predict(self, inputs: np.ndarray) -> np.ndarray:
+        return self.model.predict({"frames": np.ascontiguousarray(inputs, dtype=np.float32)})["heatmaps"]
+
+
+class _Probabilities(torch.nn.Module):
+    def __init__(self, model: torch.nn.Module) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, frames: torch.Tensor) -> torch.Tensor:
+        return self.model(frames).sigmoid()
+
+
+def _tracknet_mixed_precision(ct):
+    from coremltools.converters.mil.mil.scope import ScopeSource
+
+    converted_convolutions = set()
+
+    def half_precision(op):
+        scope = op.scopes.get(ScopeSource.TORCHSCRIPT_MODULE_NAME, [])
+        # The deepest encoder block and the first decoder convolution tolerate FP16.
+        use_half = scope[:3] in (["model", "encoder", "6"], ["model", "decoder", "0"])
+        use_half |= scope[:4] in (["model", "decoder", "1", "0"], ["model", "decoder", "1", "2"])
+        if use_half and op.op_type == "conv":
+            converted_convolutions.add(op.name)
+        return use_half
+
+    return ct.transform.FP16ComputePrecision(op_selector=half_precision), converted_convolutions
+
+
+@torch.inference_mode()
+def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision: str = "float16") -> None:
+    """Export a fixed batch-one package with the requested compute precision."""
+    if out.suffix != ".mlpackage":
+        raise ValueError("Core ML output must end in .mlpackage")
+    ct = _coremltools()
+    if precision not in ("float16", "float32", "mixed"):
+        raise ValueError(f"Unknown Core ML compute precision: {precision}")
+    if precision == "mixed" and kind != "tracknet":
+        raise ValueError("Mixed precision is available for TrackNet")
+    input_size = INPUT_SIZE
+    io_dtype = np.float32
+    with weights.open("rb") as source:
+        checksum = file_digest(source, "sha256").hexdigest()
+        source.seek(0)
+        if kind == "tracknet":
+            model, metadata = load_model(source, torch.device("cpu"))
+            optimize_for_analysis(model)
+            input_size = model.input_size
+            if model.arch == "lite":
+                if precision == "mixed":
+                    raise ValueError("Mixed precision is available for the full TrackNet architecture")
+                if precision == "float16":
+                    io_dtype = np.float16
+            metadata = {**metadata, "arch": model.arch, "input_size": json.dumps(input_size),
+                        "outputs_per_window": model.outputs_per_window}
+            channels = 9
+        elif kind == "court":
+            from .court_keypoints import load_court_model
+
+            model, metadata = load_court_model(source, torch.device("cpu"))
+            channels = 3
+        else:
+            raise ValueError(f"Unknown Core ML model kind: {kind}")
+    shape = (1, channels, *input_size[::-1])
+    traced = torch.jit.trace(_Probabilities(model).eval(), torch.zeros(shape), check_trace=False)
+    if precision == "mixed":
+        compute_precision, half_convolutions = _tracknet_mixed_precision(ct)
+    else:
+        compute_precision = ct.precision[precision.upper()]
+    converted = ct.convert(
+        traced, convert_to="mlprogram", minimum_deployment_target=ct.target.macOS13,
+        inputs=[ct.TensorType(name="frames", shape=shape, dtype=io_dtype)],
+        outputs=[ct.TensorType(name="heatmaps", dtype=io_dtype)],
+        compute_precision=compute_precision, skip_model_load=True,
+    )
+    if precision == "mixed" and len(half_convolutions) != 4:
+        raise RuntimeError("Core ML conversion did not find the four TrackNet convolutions selected for FP16")
+    converted.user_defined_metadata["checkpoint_sha256"] = checksum
+    converted.user_defined_metadata["tennis_engine_model"] = kind
+    converted.user_defined_metadata["compute_precision"] = precision
+    for key in ("format", "base_channels", "steps", "run_kind", "arch", "input_size", "outputs_per_window"):
+        if key in metadata:
+            converted.user_defined_metadata[key] = str(metadata[key])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    converted.save(str(out))
+
+
+def write_compute_plan(package: Path, out: Path, *, compute_units: str = "ALL") -> dict:
+    """Write Core ML's preferred and supported compute devices for each ML Program operation."""
+    if package.suffix not in (".mlpackage", ".mlmodelc") or not package.is_dir():
+        raise ValueError("Expected an existing Core ML .mlpackage or .mlmodelc directory")
+    if out.resolve().is_relative_to(package.resolve()):
+        raise ValueError("The compute plan JSON must be outside the Core ML package")
+    report = {"package": str(package), "compute_units": compute_units}
+    try:
+        ct = _coremltools()
+        from coremltools.models.compute_plan import MLComputePlan
+
+        def device_name(device) -> str:
+            return type(device).__name__.removeprefix("ML").removesuffix("ComputeDevice")
+
+        def operations(plan, block, path):
+            for index, op in enumerate(block.operations):
+                op_path = [*path, index]
+                usage = plan.get_compute_device_usage_for_mlprogram_operation(op)
+                cost = plan.get_estimated_cost_for_mlprogram_operation(op)
+                yield {
+                    "path": op_path, "operator": op.operator_name, "outputs": [value.name for value in op.outputs],
+                    "preferred_device": device_name(usage.preferred_compute_device) if usage else None,
+                    "supported_devices": [device_name(device) for device in usage.supported_compute_devices] if usage else [],
+                    "estimated_cost_weight": cost.weight if cost is not None else None,
+                }
+                for block_index, child in enumerate(op.blocks):
+                    yield from operations(plan, child, [*op_path, block_index])
+
+        with TemporaryDirectory(prefix="tennis-plan-") as scratch:
+            compiled = (ct.models.utils.compile_model(str(package), str(Path(scratch) / "model.mlmodelc"))
+                        if package.suffix == ".mlpackage" else str(package))
+            plan = MLComputePlan.load_from_path(compiled, ct.ComputeUnit[compute_units])
+            program = plan.model_structure.program
+            if program is None:
+                raise ValueError("The compiled model does not expose an ML Program")
+            rows = [row for name, function in program.functions.items()
+                    for row in operations(plan, function.block, [name])]
+        report.update(status="ok", operations=rows, preferred_device_counts=dict(Counter(
+            row["preferred_device"] or "unreported" for row in rows)))
+    except Exception as exc:  # Core ML's native API can raise a bare Exception on unsupported hosts.
+        report.update(status="unavailable", reason=f"{type(exc).__name__}: {exc}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return report
+
+
+def heatmap_parity(reference: np.ndarray, candidate: np.ndarray) -> dict:
+    """Compare probability error and per-map argmax distance in heatmap pixels."""
+    reference = np.asarray(reference, dtype=np.float32)
+    candidate = np.asarray(candidate, dtype=np.float32)
+    if (reference.shape != candidate.shape or reference.ndim < 2 or not reference.size
+            or not np.isfinite(reference).all() or not np.isfinite(candidate).all()):
+        raise ValueError("Heatmap parity requires equal, nonempty, finite arrays")
+    height, width = reference.shape[-2:]
+    left = reference.reshape(-1, height * width).argmax(axis=-1)
+    right = candidate.reshape(-1, height * width).argmax(axis=-1)
+    distances = np.hypot(left // width - right // width, left % width - right % width)
+    return {
+        "heatmaps": len(distances),
+        "max_heatmap_difference": float(np.max(np.abs(reference - candidate))),
+        "max_argmax_distance_px": float(distances.max()),
+        "identical_argmaxes": int(np.count_nonzero(distances == 0)),
+        "argmaxes_within_one_px": int(np.count_nonzero(distances <= 1)),
+    }
