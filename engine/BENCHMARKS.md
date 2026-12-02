@@ -291,3 +291,19 @@ of true positions inside the boundary-normal ±1.96σ interval; a missing interv
 A ball-shadow check now rejects bounce candidates where the ball is visibly airborne (for example a pass over the
 net). It kept all 2,160 simulated ground contacts. On the amateur clips it removed one false bounce (a net pass on
 mixkit-880); all remaining line calls are still withheld under the unchanged limits.
+
+## Far-side player detection (amateur footage, small self-labelled set)
+
+40 uniformly spaced frames per clip on four amateur clips, far player labelled from source-resolution crops
+(158 confident labels; 2 unsure excluded). The same set was used for tuning and evaluation, so treat this as a
+development result until an independent labelled set exists.
+
+| Clip | Far recall before → after (IoU ≥ 0.3) | False positives before → after |
+|---|---:|---:|
+| mixkit-880 | 0 / 38 → 38 / 38 | 0 → 0 |
+| pexels-10390967 | 12 / 40 → 40 / 40 | 7 → 6 |
+| pexels-992693 | 21 / 40 → 40 / 40 | 0 → 0 |
+| pexels-8224226 | 24 / 40 → 40 / 40 | 5 → 5 |
+
+Higher-resolution court-guided crops of the far half, a lower score floor only inside the far search area, and
+bounded interpolation between detections. Near-player observations are unchanged.

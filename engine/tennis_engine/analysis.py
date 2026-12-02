@@ -28,11 +28,12 @@ from .court_propagation import CourtObstacles, propagate_court
 from .court_track import COURT_STRIDE, BackgroundMotion, CameraCuts, CourtKeyframe, CourtSampler, CourtSegment, CourtTrack
 from .court_visibility import court_verdict, validate_court
 from .events import EVENT_FORMAT, load_event_model, predict_events
+from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
 from .players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, Detection, PersonDetector, Player,
     court_foot, far_player_keyframes, hit_keyframes, interpolate_far_players, interpolate_players,
-    player_keyframes, reusable_far_detections, sample_far_players, sample_rally_far_players, select_singles_players,
+    player_keyframes, reusable_far_detections, sample_rally_far_players, select_singles_players,
 )
 from .match import measure_match
 from .measurements import measure_bounce
@@ -160,7 +161,9 @@ def _player_frames(tracks: list[list[Player]]) -> list[PlayerFrame]:
     for index, frame in enumerate(tracks):
         rows = {}
         for player in sorted(frame, key=lambda item: item.detection.confidence):
-            side = (1 if player.foot_m[1] >= NET_Y_M else 2) if player.foot_m is not None else None
+            side = 2 if player.far_side else None
+            if player.foot_m is not None:
+                side = 1 if player.foot_m[1] >= NET_Y_M else 2
             key = (side, None if side is not None else player.track_id)
             rows[key] = PlayerObservation(track_id=player.track_id, box_px=player.detection.box,
                                           foot_m=player.foot_m, confidence=player.detection.confidence, player_id=side)
@@ -943,7 +946,9 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 detection = Detection(player.box_px, player.confidence)
                 foot = court_foot(detection, calibration) if calibration is not None else None
                 if foot is not None or calibration is None:
-                    player_tracks[frame.frame].append(Player(player.track_id, detection, foot))
+                    player_tracks[frame.frame].append(Player(
+                        player.track_id, detection, foot, far_side=calibration is None and player.player_id == 2,
+                    ))
     elif detector is not None:
         timings.set_backend("players", "torchvision")
         if not reference:
@@ -963,44 +968,60 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
     if detector is not None and reference_court is not None and has_video and not reference:
         gap_frames = config.rally_gap_s * (fps or 30.)
         max_gap = max(1, int(gap_frames) + 1 if config.hit_decoding_round2 else round(gap_frames))
-        samples = sorted(i for i in far_player_keyframes(clean, count, scene_starts, stride=stride, max_gap=max_gap,
-                                                        rally_only=config.hit_decoding_round2)
-                         if court_track.calibration_at(i) is not None)
-        if samples:
-            def detect_far(frame, calibration, focus):
+        if not config.hit_decoding_round2:
+            last_far_progress = -1
+
+            def read(indices):
+                nonlocal last_far_progress
+                with timings.video(open_video, config.video, config.fps_override, frame_indices=indices) as (_, frames):
+                    for ordinal, (index, frame) in enumerate(zip(indices, frames, strict=True)):
+                        if progress is not None and ordinal % 8 == 0 and index > last_far_progress:
+                            last_far_progress = index
+                            progress("events", .8 * index / count)
+                        yield index, frame
+
+            def detect_crop(image, minimum_score, *, scale):
                 with timings.measure("players_far", 1):
                     timings.record_inference("players_far", 1)
-                    return detector.detect_far(frame, calibration, focus)
+                    return detector.detect(image, minimum_score, scale=scale)
 
-            reused = reusable_far_detections(samples, detections, court_track) if config.hit_decoding_round2 else {}
-            pending = [index for index in samples if index not in reused]
-            far = reused.copy()
-            if pending:
-                with timings.video(open_video, config.video, config.fps_override, frame_indices=pending) as (_, frames):
-                    def selected_frames():
-                        for ordinal, (index, frame) in enumerate(zip(pending, frames, strict=True)):
-                            if progress is not None and ordinal % 8 == 0:
-                                progress("events", .8 * ordinal / len(pending))
-                            yield index, frame
-
-                    def detect_batch(crops):
-                        with timings.measure("players_far", len(crops)):
-                            timings.record_inference("players_far", len(crops))
-                            return detector.detect_far_batch(crops)
-
-                    if config.hit_decoding_round2:
-                        far.update(sample_rally_far_players(selected_frames(), court_track, detect_batch, clean))
-                    else:
-                        far.update(sample_far_players(selected_frames(), court_track, detect_far, stride=stride))
             with timings.measure("players_far"):
-                next_id = max((p.track_id for row in player_tracks for p in row), default=0) + 1
-                max_interp_gap = 2 * RALLY_CROP_STRIDE if config.hit_decoding_round2 else stride
-                far_tracks = interpolate_far_players(far, court_track, count, max_interp_gap, scene_starts, first_id=next_id)
-                player_tracks = select_singles_players(
-                    [a + b for a, b in zip(player_tracks, far_tracks, strict=True)], clean,
-                    scene_starts, max_gap=max_gap, far_crop=True,
-                )
+                far = recover_far_players(read, detect_crop, court_track, cameras, count, scene_starts,
+                                          stride=stride, fps=fps or 30.)
+                selected = select_singles_players(player_tracks, clean, scene_starts, max_gap=max_gap, far_crop=True)
+                player_tracks = merge_far_players(selected, far, court_track, scene_starts)
             timings.set_backend("players_far", "torchvision")
+        else:
+            samples = sorted(i for i in far_player_keyframes(clean, count, scene_starts, stride=stride,
+                                                            max_gap=max_gap, rally_only=True)
+                             if court_track.calibration_at(i) is not None)
+            if samples:
+                reused = reusable_far_detections(samples, detections, court_track)
+                pending = [index for index in samples if index not in reused]
+                far = reused.copy()
+                if pending:
+                    with timings.video(open_video, config.video, config.fps_override, frame_indices=pending) as (_, frames):
+                        def selected_frames():
+                            for ordinal, (index, frame) in enumerate(zip(pending, frames, strict=True)):
+                                if progress is not None and ordinal % 8 == 0:
+                                    progress("events", .8 * ordinal / len(pending))
+                                yield index, frame
+
+                        def detect_batch(crops):
+                            with timings.measure("players_far", len(crops)):
+                                timings.record_inference("players_far", len(crops))
+                                return detector.detect_far_batch(crops)
+
+                        far.update(sample_rally_far_players(selected_frames(), court_track, detect_batch, clean))
+                with timings.measure("players_far"):
+                    next_id = max((p.track_id for row in player_tracks for p in row), default=0) + 1
+                    far_tracks = interpolate_far_players(far, court_track, count, 2 * RALLY_CROP_STRIDE,
+                                                        scene_starts, first_id=next_id)
+                    player_tracks = select_singles_players(
+                        [a + b for a, b in zip(player_tracks, far_tracks, strict=True)], clean,
+                        scene_starts, max_gap=max_gap, far_crop=True,
+                    )
+                timings.set_backend("players_far", "torchvision")
 
     with timings.measure("events"):
         can_measure = has_ball and reference_court is not None

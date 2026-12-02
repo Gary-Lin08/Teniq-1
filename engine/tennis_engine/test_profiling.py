@@ -73,8 +73,9 @@ def test_optimized_clip_matches_reference(tmp_path, monkeypatch, device):
     monkeypatch.setattr(analysis, "detect_court", lambda _: court)
     monkeypatch.setattr(analysis, "validate_court", lambda *_: SimpleNamespace(accepted=True))
     monkeypatch.setattr(analysis, "_detector", lambda *_: SimpleNamespace(
-        detect=lambda _: [Detection((64., 23., 94., 48.), .9)],
-        detect_far=lambda *_: [],
+        detect=lambda _, minimum_score=None, **kwargs: (
+            [Detection((64., 23., 94., 48.), .9)] if minimum_score is None else []
+        ),
     ))
     monkeypatch.setattr(analysis, "load_event_model", lambda *_: (object(), {}))
     monkeypatch.setattr(analysis, "predict_events",

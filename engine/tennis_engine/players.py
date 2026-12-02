@@ -45,6 +45,7 @@ class Player:
     track_id: int
     detection: Detection
     foot_m: Point | None
+    far_side: bool = False
 
 
 def court_foot(detection: Detection, court: Calibration) -> Point | None:
