@@ -46,7 +46,7 @@ Broadcast numbers use held-out games of the public TrackNet tennis dataset (Huan
 | Line calls | Wrong decisive calls (in↔out) · share marked uncertain | **0 / 56** · 19 % |
 | Hit detection | F1 | 0.58 *(weakest stage; see roadmap)* |
 | Shot speed (synthetic, spin-free flights) | Median / p90 error · range covers truth | 1.9 % / 5.4 % · 100 % |
-| Shot speed (synthetic, mixed spin, 30 / 60 fps) | Median / p90 error · range covers truth | 2.5 % / 7.5 % · 98.8 % / 2.1 % / 7.2 % · 98.0 % |
+| Shot speed (synthetic, mixed spin) | Median / p90 error · range covers truth | 2.5 % / 7.5 % · 99 % (30 fps); 2.1 % / 7.2 % · 98 % (60 fps) |
 
 **On real amateur phone footage** (10 free-licence clips, no manual help):
 
