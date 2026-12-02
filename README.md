@@ -11,7 +11,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/demo-rally.gif" width="88%" alt="Handheld amateur rally: tracked court lines, ball trail, bounce markers, live minimap and a measured shot speed" />
+  <img src="docs/media/demo-pro.gif" width="92%" alt="Professional practice rally on a hard court: tracked court lines, players, ball trail, bounce calls, court map and measured shot speeds with ranges" /><br/>
+  <sub>Professional practice rally, single fixed camera, no manual input. Every value on screen comes from <code>analysis.json</code>; speeds are shown only when the 3D fit passes, with their range.</sub>
 </p>
 
 Teniq-1 (Tennis + IQ, first generation) is the **model family, analysis engine and benchmark suite** behind the Tennis AI app. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
@@ -27,10 +28,6 @@ The goal is a model that is measurably better than commercial tennis-analysis ap
 - **Spin (experimental).** Top/back and side spin from the 3D flight fit, published only when the data support a Magnus model, with a 95 % range.
 - **Private by design.** No telemetry, no cloud calls, no account. Runs offline on CPU, CUDA or Apple Silicon.
 
-<p align="center">
-  <img src="docs/media/demo-aerial.gif" width="60%" alt="Top-down drone footage: geometric court calibration and ball tracking" /><br/>
-  <sub>Top-down drone footage, calibrated automatically by the geometric fitter.</sub>
-</p>
 
 ## Benchmarks
 
@@ -105,7 +102,7 @@ Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Acknowledgements
 
-TrackNet (Huang et al., 2019) for the ball-network design and dataset · TorchVision for the person detector · demo footage from [Pexels](https://www.pexels.com) and [Mixkit](https://mixkit.co) under their free licences. See [NOTICE](NOTICE).
+TrackNet (Huang et al., 2019) for the ball-network design and dataset · TorchVision for the person detector · demo footage from [Pexels](https://www.pexels.com/video/10378830/) under the Pexels licence. See [NOTICE](NOTICE).
 
 ## License
 
