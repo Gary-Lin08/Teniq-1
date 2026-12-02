@@ -1,0 +1,253 @@
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from scipy.integrate import solve_ivp
+
+from tennis_engine.ball import BallPoint
+from tennis_engine.camera import recover_camera
+from tennis_engine.court import COURT_KEYPOINTS, calibrate, project_points
+from tennis_engine.court_track import CourtKeyframe, CourtSegment, CourtTrack
+from tennis_engine.flight import DRAG_PER_M, GRAVITY, fit_flight, project
+from tennis_engine.hit_decoding import decode_strokes, depth_reversals
+from tennis_engine.measurements import measure_bounce
+from tennis_engine.players import Detection, Player
+from tennis_engine.schema import Bounce, PlayerObservation, Shot
+from tennis_engine.shot_flight import fit_shots, recover_bounces
+
+SIZE = (1280, 720)
+FPS = 30.
+START = np.array((6., 20., 1.25))
+VELOCITY = np.array((.8, -24., 1.4))
+
+
+def camera_fixture(center=(5.8, -30., 9.)):
+    center = np.asarray(center)
+    direction = np.array((5.4, -10., .0)) - center
+    direction /= np.linalg.norm(direction)
+    right = np.cross(direction, (0., 0., 1.))
+    right /= np.linalg.norm(right)
+    rotation = np.stack((right, np.cross(direction, right), direction))
+    intrinsics = np.array(((1010., 0., 640.), (0., 1010., 360.), (0., 0., 1.)))
+    translation = -rotation @ center
+    matrix = intrinsics @ np.column_stack((rotation * (1, -1, 1), translation))
+    return intrinsics, rotation, translation, matrix
+
+
+@pytest.fixture
+def scene():
+    _, _, _, matrix = camera_fixture()
+    homography = matrix[:, (0, 1, 3)]
+    court = calibrate(project_points(np.asarray(COURT_KEYPOINTS[:4]), homography))
+    return matrix, CourtTrack([CourtSegment(0, 100, (CourtKeyframe(0, court),), .5)])
+
+
+def simulate(matrix, *, start=START, velocity=VELOCITY):
+    def dynamics(_, state):
+        v = state[3:]
+        return np.r_[v, GRAVITY - DRAG_PER_M * np.linalg.norm(v) * v]
+
+    def ground(_, state):
+        return state[2]
+
+    ground.terminal = True
+    ground.direction = -1
+    before = solve_ivp(dynamics, (0, 2), np.r_[start, velocity], events=ground,
+                       dense_output=True, rtol=1e-9, atol=1e-10)
+    time = before.t_events[0][0]
+    contact = before.sol(time)
+    after = solve_ivp(dynamics, (0, .27), contact * (1, 1, 1, .85, .85, -.70),
+                      dense_output=True, rtol=1e-9, atol=1e-10)
+    times = np.arange(0, time + .24, 1 / FPS)
+    positions = before.sol(np.minimum(times, time))[:3].T
+    positions[times > time] = after.sol(times[times > time] - time)[:3].T
+    pixels, _ = project(matrix, positions)
+    return times, pixels, time, contact[:2]
+
+
+def test_recover_metric_camera_from_homography():
+    intrinsics, rotation, translation, matrix = camera_fixture()
+    camera = recover_camera(-2.5 * matrix[:, (0, 1, 3)], SIZE)
+    assert camera is not None and not camera.focal_from_prior
+    assert camera.K == pytest.approx(intrinsics)
+    assert camera.R == pytest.approx(rotation)
+    assert np.linalg.det(camera.R) == pytest.approx(1.)
+    assert camera.t == pytest.approx(translation)
+    assert camera.projection == pytest.approx(matrix)
+    elevated = np.array((5., 10., 1.))
+    floor = elevated * (1., 1., 0.)
+    assert project(camera.projection, elevated)[0][1] < project(camera.projection, floor)[0][1]
+
+
+def test_focal_prior_is_used_for_nadir_view():
+    K = np.array(((900., 0., 640.), (0., 900., 360.), (0., 0., 1.)))
+    matrix = K @ np.column_stack((np.diag((1., 1., -1.)), (-5., -12., 25.)))
+    camera = recover_camera(matrix[:, (0, 1, 3)], SIZE, focal_prior_px=900.)
+    assert camera is not None and camera.focal_from_prior
+    assert camera.projection == pytest.approx(matrix)
+
+
+def test_metric_hit_turn_when_image_vertical_velocity_never_reverses():
+    _, _, _, matrix = camera_fixture(center=(8., -30., 4.))
+    homography = matrix[:, (0, 1, 3)]
+    camera = recover_camera(homography, SIZE)
+    calibration = calibrate(project_points(np.asarray(COURT_KEYPOINTS[:4]), homography))
+    contact = np.array((6., 20., 1.4))
+    times = np.arange(-8., 9.) / FPS
+    velocities = np.where((times < 0)[:, None], (0., 15., -5.), (0., -18., -5.))
+    locations = contact + velocities * times[:, None] + .5 * times[:, None]**2 * GRAVITY
+    pixels, _ = project(matrix, locations)
+    feet, _ = project(matrix, np.array((6., 20., 0.)))
+    x, y = feet
+    player = Player(7, Detection((x - 25, y - 110, x + 25, y), .99), (6., 20.))
+    points = [BallPoint(tuple(pixel), .95) for pixel in pixels]
+    proposal = Shot(frame=8, time_s=None, player_id=None, position_px=points[8].xy,
+                    reversal_deg=None, method="learned", confidence=.9)
+    assert not any(i in depth_reversals(points, SIZE, FPS, lambda _: calibration) for i in range(5, 12))
+    strokes = decode_strokes(
+        [proposal], points, [[player] for _ in points], fps=FPS, image_size=SIZE,
+        calibration_at=lambda _: calibration, camera_at=lambda _: camera,
+    )
+    assert [(stroke.shot.frame, stroke.shot.player_id, stroke.side) for stroke in strokes] == [(8, 7, 1)]
+
+
+def test_recovers_launch_and_unknown_bounce_and_attributes_hitter(scene):
+    matrix, court = scene
+    times, pixels, bounce_time, position = simulate(matrix)
+    rng = np.random.default_rng(11)
+    points = [BallPoint(tuple(pixel + rng.normal(0, .45, 2)), .98) for pixel in pixels]
+    for index in (3, 9, 16):
+        points[index] = None
+    hit = Shot(frame=0, time_s=0., player_id=None, position_px=points[0].xy, reversal_deg=None)
+    player = PlayerObservation(track_id=10, player_id=1, box_px=(10, 10, 20, 30), foot_m=(6, 20), confidence=.9)
+    [result], [bounce] = fit_shots(points, [hit], [], {0: [player]}, court, fps=FPS, image_size=SIZE,
+                                  camera_cuts=[], kind="singles", gap_s=.4)
+    speed = np.linalg.norm(VELOCITY) * 3.6
+    assert result.speed_kmh == pytest.approx(speed, rel=.08)
+    assert result.speed.range_kmh[0] < speed < result.speed.range_kmh[1]
+    assert result.speed.average_to_bounce_kmh is None
+    assert result.speed.average_to_bounce_evidence.reason == "range_too_wide"
+    assert result.speed.net_clearance_m > 0
+    assert result.player_id == 1 and result.hitter_evidence.original_track_id == 10
+    assert bounce.method == "trajectory_3d"
+    assert bounce.trajectory.position_m == pytest.approx(position, abs=.15)
+    assert bounce.trajectory.time_s == pytest.approx(bounce_time, abs=.015)
+    assert np.linalg.eigvalsh(bounce.trajectory.covariance_m2)[0] > 0
+
+    learned_frame = bounce.frame + 1
+    learned = Bounce(frame=learned_frame, time_s=learned_frame / FPS, position_px=points[learned_frame].xy,
+                     court_position_m=None, line_call=None, method="learned", confidence=.9)
+    _, [fused] = fit_shots(points, [hit], [learned], {}, court, fps=FPS, image_size=SIZE, camera_cuts=[],
+                          kind="singles", gap_s=.4)
+    assert fused.frame == learned.frame and fused.method == "learned"
+    measured = measure_bounce(fused, None, court, "singles", fps=FPS)
+    assert measured.measurement.evidence.method == "trajectory_3d_covariance"
+    assert measured.court_position_m == pytest.approx(position, abs=.15)
+    assert measured.line_call == "in"
+
+
+@pytest.mark.parametrize("reason", ["too_few_detections", "court_untracked", "fit_residual", "ambiguous_depth"])
+def test_flight_gate_reasons(scene, reason):
+    matrix, _ = scene
+    times, pixels, _, _ = simulate(matrix)
+    camera = recover_camera(matrix[:, (0, 1, 3)], SIZE)
+    cameras = [camera] * len(times)
+    if reason == "too_few_detections":
+        times, pixels, cameras = times[:5], pixels[:5], cameras[:5]
+    elif reason == "court_untracked":
+        cameras[:len(cameras) - 5] = [None] * (len(cameras) - 5)
+    elif reason == "fit_residual":
+        pixels[::2, 1] += 15
+    elif reason == "ambiguous_depth":
+        cameras = [replace(camera, focal_from_prior=True)] * len(times)
+    fit = fit_flight(times, pixels, cameras, np.full_like(pixels, 1.5), image_size=SIZE)
+    assert fit.reason == reason
+    assert fit.speed_kmh is None and fit.range_kmh is None
+
+
+def test_launch_fit_skips_untracked_observations_and_isolated_mistracks(scene):
+    matrix, _ = scene
+    times, pixels, _, _ = simulate(matrix)
+    camera = recover_camera(matrix[:, (0, 1, 3)], SIZE)
+    cameras = [camera] * len(times)
+    cameras[4] = cameras[5] = None
+    pixels[10] += (35., -38.)
+    fit = fit_flight(times, pixels, cameras, np.full_like(pixels, 1.5), image_size=SIZE, reject_outliers=True)
+    assert fit.reason is None
+    assert fit.untracked_detections == 2 and fit.outlier_detections == 1
+    assert fit.speed_kmh == pytest.approx(np.linalg.norm(VELOCITY) * 3.6, rel=.03)
+
+
+@pytest.mark.parametrize("tracked_hitter", [False, True])
+def test_average_to_bounce_reports_bounded_independent_speed(tracked_hitter):
+    rate = 90.
+    width, height = SIZE
+    matrix = np.array([[850., 0., -width / 2, (width / 2) * 28 - 850 * 5.5],
+                       [0., 850., -height / 2, (height / 2) * 28 - 850 * 12],
+                       [0., 0., -1., 28.]])
+    corners = project_points(np.asarray(COURT_KEYPOINTS[:4]), matrix[:, (0, 1, 3)])
+    calibration = calibrate(corners)
+    court = CourtTrack([CourtSegment(0, 90, (CourtKeyframe(0, calibration),), 1.)])
+    start, stop, contact_height = (5.5, 22., 1.5), (5.5, 1.), 1.5
+    frames = np.arange(91)
+    xyz = np.column_stack((np.full_like(frames, start[0], dtype=float),
+                           np.linspace(start[1], stop[1], len(frames)),
+                           np.linspace(contact_height, 0, len(frames))))
+    pixels, _ = project(matrix, xyz)
+    pixels[1:-1:2, 0] += 15.  # Enough incoherent observations to withhold launch.
+    points = [BallPoint(tuple(pixel), .99) for pixel in pixels]
+    hit = Shot(frame=0, time_s=0, player_id=1 if tracked_hitter else None, position_px=points[0].xy,
+               reversal_deg=None)
+    bounce = Bounce(frame=90, time_s=1., position_px=points[-1].xy, court_position_m=None, line_call=None)
+    player = PlayerObservation(track_id=1, box_px=(600, 500, 660, 620), foot_m=start[:2], confidence=.95)
+    [result], _ = fit_shots(points, [hit], [bounce], {0: [player]} if tracked_hitter else {}, court,
+                            fps=rate, image_size=SIZE, camera_cuts=[], kind="singles", gap_s=.4)
+    assert result.speed_kmh is None
+    mean = result.speed.average_to_bounce_kmh
+    low, high = result.speed.average_to_bounce_range_kmh
+    true = 3.6 * np.hypot(start[1] - stop[1], contact_height)
+    assert low <= true <= high and high - low <= .2 * mean
+    assert mean == pytest.approx(true, rel=.05)
+
+
+def test_interpolated_observations_and_subquarter_second_span_do_not_count(scene):
+    matrix, court = scene
+    _, pixels, _, _ = simulate(matrix)
+    points = [BallPoint(tuple(pixel), .95, interpolated=i > 6) for i, pixel in enumerate(pixels)]
+    hit = Shot(frame=0, time_s=0, player_id=None, position_px=points[0].xy, reversal_deg=None)
+    [shot], [] = fit_shots(points, [hit], [], {}, court, fps=FPS, image_size=SIZE,
+                           camera_cuts=[], kind="singles", gap_s=.4)
+    assert shot.speed.detections == 7 and shot.speed.evidence.reason == "too_few_detections"
+
+
+def test_rebound_can_be_recovered_without_a_hit_event(scene):
+    matrix, court = scene
+    _, pixels, bounce_time, position = simulate(matrix, velocity=np.array((.8, -15., 3.8)))
+    points = [BallPoint(tuple(pixel), .99) for pixel in pixels]
+    [bounce] = recover_bounces(points, [], [], court, fps=FPS, image_size=SIZE, camera_cuts=[],
+                               kind="singles", sigma_calibration=None)
+    assert bounce.method == "trajectory_3d" and bounce.frame == round(bounce_time * FPS)
+    assert bounce.court_position_m == pytest.approx(position, abs=.15)
+
+
+def test_arc_consensus_uses_alternate_peaks_and_recovers_the_same_balls_bounce(scene):
+    matrix, court = scene
+    times, pixels, bounce_time, landing = simulate(matrix)
+    _, distractor, _, _ = simulate(matrix, start=np.array((8., 17., 1.7)), velocity=np.array((-1., -15., 3.)))
+    resting = tuple(project(matrix, np.array((7., 17., 0.)))[0])
+    true_points = [BallPoint(tuple(pixel), .78) for pixel in pixels]
+    peaks = [[BallPoint(tuple(distractor[i]), .94), BallPoint(resting, .98), actual]
+             for i, actual in enumerate(true_points)]
+    points = [row[i % 2] if i % 4 else row[2] for i, row in enumerate(peaks)]
+    hit = Shot(frame=0, time_s=0., player_id=None, position_px=tuple(pixels[0]), reversal_deg=None,
+               hitter_side="near")
+    [shot], [bounce] = fit_shots(points, [hit], [], {}, court, fps=FPS, image_size=SIZE,
+                                camera_cuts=[], kind="singles", gap_s=.4, candidate_peaks=peaks)
+    assert shot.speed.evidence.method == "trajectory_3d_associated"
+    assert shot.speed.detections_before == 3 * len(times)
+    assert shot.speed.rebound_inliers >= 3
+    assert shot.speed_kmh == pytest.approx(np.linalg.norm(VELOCITY) * 3.6, rel=.03)
+    assert all(point.position_px == true_points[point.frame].xy for point in shot.speed.flight_review.incoming)
+    assert bounce.method == "trajectory_3d"
+    assert bounce.trajectory.position_m == pytest.approx(landing, abs=.2)
+    assert bounce.trajectory.time_s == pytest.approx(bounce_time, abs=.02)
