@@ -54,13 +54,23 @@ class Calibration:
     reprojection_rms_px: float | None = None
     reprojection: CourtReprojection | None = None
 
+    # None means a conventional calibration. An empty polygon identifies a
+    # partial hypothesis whose current frame has not been verified.
+    support_polygon_px: tuple[Point, ...] | None = None
+
+    def supports_pixel(self, point: Point) -> bool:
+        polygon = self.support_polygon_px
+        return polygon is None or (len(polygon) >= 3 and np.isfinite(point).all() and cv2.pointPolygonTest(
+            np.asarray(polygon, dtype=np.float32), tuple(map(float, point)), False) >= 0)
+
     def project(self, point: Point) -> Point | None:
         """Map a ground-plane image point into the common doubles coordinate system."""
-        return _project_point(point, self.image_to_court)
+        return _project_point(point, self.image_to_court) if self.supports_pixel(point) else None
 
     def unproject(self, point: Point) -> Point | None:
         """Map a point in metres into source video pixels."""
-        return _project_point(point, self.court_to_image)
+        pixel = _project_point(point, self.court_to_image)
+        return pixel if pixel is not None and self.supports_pixel(pixel) else None
 
 
 def sidelines(kind: CourtKind) -> tuple[float, float]:

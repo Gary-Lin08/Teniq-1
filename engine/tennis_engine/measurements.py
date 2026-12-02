@@ -207,6 +207,9 @@ def measure_bounce(
     position = fit.project(xy) if fit is not None else None
     distance = sigma = call = covariance_m2 = region_covariance = None
     reason = COURT_NOT_TRACKED if segment is not None and segment.tracking_gap else "court_not_calibrated"
+    if fit is not None and fit.support_polygon_px is not None and position is None:
+        reason = "outside_court_support"
+        rms = None
     if fit is not None and position is not None:
         if fit.source == "geometric":
             rms = court.geometric_rms_at(court_frame, position)
@@ -415,6 +418,8 @@ def estimate_speed(
             reason = "fps_unknown"
         elif fit is None or bounce.court_position_m is None:
             reason = "court_not_calibrated"
+        elif fit.support_polygon_px is not None:
+            reason = "partial_court_support"
         elif bounce.frame - shot.frame <= 1:
             reason = "flight_time_unresolved"
     method = "contact_to_bounce"

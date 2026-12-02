@@ -108,7 +108,7 @@ class AnalysisConfig:
 def _court_info(court: Calibration) -> CourtInfo:
     return CourtInfo(source=court.source, corner_lines=court.corner_lines,
                      corners_px=court.corners_px, image_to_court=court.image_to_court.tolist(),
-                     court_to_image=court.court_to_image.tolist())
+                     court_to_image=court.court_to_image.tolist(), support_polygon_px=court.support_polygon_px)
 
 
 def _segment_info(segment: CourtSegment) -> CourtSegmentInfo:
@@ -787,7 +787,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                     if alignment is not None and alignment.automatic:
                         court_candidates.append(learned)
                     local_coverage = 0.
-                    if previous is not None:
+                    if previous is not None and previous.support_polygon_px is None:
                         updated, quality = refine_alignment(previous, paint, max_update_px=18.)
                         if quality.automatic:
                             court_candidates.append(updated)
@@ -795,7 +795,10 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                                 local_coverage = paint.support(updated)
                     if local_coverage < .83:
                         timings.record_inference("court", 1)
-                        geometric = fit_geometric(frame, mask, paint, previous=previous)
+                        # Two conventional anchors take precedence for this
+                        # scene. A partial search cannot replace that track.
+                        allow_partial = sum(fit.support_polygon_px is None for fit in anchors.values()) < 2
+                        geometric = fit_geometric(frame, mask, paint, previous=previous, allow_partial=allow_partial)
                         if geometric is not None:
                             court_candidates.append(geometric.calibration)
                     if court_candidates:
@@ -876,6 +879,9 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             warnings.append("Court visibility is insufficient for court-relative analysis.")
             for stage in ("court", "shots", "bounces", "line_calls", "rallies", "score", "placement"):
                 unavailable[stage] = Evidence(method="court_visibility", model=court_model_name, reason=verdict)
+        if any(key.calibration.support_polygon_px is not None
+               for segment in court_track.segments for key in segment.keyframes):
+            warnings.append("Partial court calibration. Court positions and line calls are limited to supported paint regions.")
         if tracking_gaps:
             warnings.append("Court tracking gaps. Court positions and line calls are unavailable in those frames.")
         elif reference_court is not None and calibrated < count:

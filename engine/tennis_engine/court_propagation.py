@@ -11,6 +11,7 @@ import numpy as np
 from .court import Calibration, calibrate, project_points
 from .court_alignment import (CourtAlignment, PaintDistance, estimate_reprojection, exclusion_mask,
                               paint_mask, refine_alignment)
+from .court_partial import partial_alignment, partial_masks
 from .court_track import CourtKeyframe, CourtSegment
 from .schema import Box, Point
 
@@ -116,13 +117,17 @@ def _advance(fit: Calibration, motion: _MotionEstimate | None, *, reverse: bool)
     try:
         transform = np.linalg.inv(motion.matrix) if reverse else motion.matrix
         corners = project_points(np.asarray(fit.corners_px), transform)
-        return calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=fit.reprojection_rms_px)
+        advanced = calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=fit.reprojection_rms_px)
+        return replace(advanced, support_polygon_px=()) if fit.support_polygon_px is not None else advanced
     except (ValueError, np.linalg.LinAlgError):
         return fit
 
 
-def _measure(fit: Calibration, paint: PaintDistance) -> CourtAlignment:
-    return paint.measure(fit.court_to_image, singles_only=fit.source == "geometric" and fit.corner_lines == "singles")
+def _measure(fit: Calibration, paint: PaintDistance) -> tuple[Calibration, CourtAlignment]:
+    if fit.support_polygon_px is not None:
+        return partial_alignment(fit, paint)
+    return fit, paint.measure(fit.court_to_image,
+                              singles_only=fit.source == "geometric" and fit.corner_lines == "singles")
 
 
 class _GeometricTracker:
@@ -144,12 +149,13 @@ class _GeometricTracker:
         if paint.displacement(local, estimate) > limit:
             if alignment.automatic:
                 distant.append(local)
-            local, alignment = estimate, _measure(estimate, paint)
-        if anchor is not None:
-            quality = _measure(anchor, paint)
+            local, alignment = _measure(estimate, paint)
+        if anchor is not None and (anchor.support_polygon_px is None or estimate.support_polygon_px is not None):
+            anchor, quality = _measure(anchor, paint)
             if quality.automatic:
                 if paint.displacement(anchor, estimate) > limit:
-                    distant.append(anchor)
+                    if anchor.support_polygon_px is None:
+                        distant.append(anchor)
                 elif not alignment.automatic or paint.rank(anchor, estimate) > paint.rank(local, estimate):
                     local, alignment = anchor, quality
 
@@ -171,7 +177,7 @@ class _GeometricTracker:
                 if self.streak == 5:
                     self.pending, self.streak = None, 0
                     self.fit = challenger
-                    return challenger, _measure(challenger, paint)
+                    return _measure(challenger, paint)
             else:
                 self.pending, self.streak = None, 0
         else:
@@ -214,7 +220,9 @@ def _group_frames(
                     # With no complete flow bracket, use the unwarped midpoint.
                     # Constant image velocity cancels without comparing across a gap.
                     if key.alignment.automatic:
-                        fit = estimate_reprojection(fit, key.alignment, read_paint(index), neighbors=neighbors)
+                        updated = estimate_reprojection(fit, key.alignment, read_paint(index), neighbors=neighbors)
+                        if fit.support_polygon_px is None or updated.reprojection is not None:
+                            fit = updated
                     else:
                         fit = replace(fit, reprojection_rms_px=None, reprojection=None)
                     key = replace(key, calibration=fit)
@@ -252,7 +260,11 @@ def propagate_court(
         keys: dict[int, CourtKeyframe] = {}
         provisional: dict[int, CourtKeyframe] = {}
         confirmed_anchors: dict[int, Calibration] = {}
-        with TemporaryFile() as masks:
+        with TemporaryFile() as masks, TemporaryFile() as dark_masks:
+            conventional = [index for index in sites if anchors[index].support_polygon_px is None]
+            if len(conventional) >= 2:
+                sites = conventional
+            need_net = any(anchors[index].support_polygon_px is not None for index in sites)
             for index, frame in scene_frames:
                 if motion is None:
                     height, width = frame.shape[:2]
@@ -261,7 +273,12 @@ def propagate_court(
                 elif frame.shape[:2] != (height, width):
                     raise ValueError("Video frame dimensions changed during court tracking")
                 motions.append(motion.update(frame, obstacles_at(index)))
-                masks.write(np.packbits(paint_mask(frame)).tobytes())
+                if need_net:
+                    paint, dark = partial_masks(frame)
+                    dark_masks.write(np.packbits(dark).tobytes())
+                else:
+                    paint = paint_mask(frame)
+                masks.write(np.packbits(paint).tobytes())
                 if on_frame is not None:
                     on_frame(index)
             decoded_stop = first + len(motions)
@@ -271,13 +288,21 @@ def propagate_court(
                 masks.seek((index - first) * packed_size)
                 packed = np.frombuffer(masks.read(packed_size), dtype=np.uint8)
                 mask = np.unpackbits(packed, count=width * height).reshape(height, width) * 255
-                return PaintDistance.from_mask(mask, obstacles_at(index).players)
+                dark = None
+                if need_net:
+                    dark_masks.seek((index - first) * packed_size)
+                    packed = np.frombuffer(dark_masks.read(packed_size), dtype=np.uint8)
+                    dark = np.unpackbits(packed, count=width * height).reshape(height, width) * 255
+                return PaintDistance.from_mask(mask, obstacles_at(index).players, net_floor=dark)
 
             def record(index: int, fit: Calibration, alignment: CourtAlignment) -> bool:
                 accepted = alignment.automatic if fit.source == "geometric" else alignment.accepted
+                if accepted and fit.support_polygon_px is not None:
+                    fit = estimate_reprojection(fit, alignment, read_paint(index))
+                    accepted = fit.reprojection is not None
                 if accepted:
                     keys[index] = CourtKeyframe(index, fit, alignment)
-                elif fit.source == "geometric" and alignment.trackable:
+                elif fit.source == "geometric" and alignment.trackable and fit.support_polygon_px is None:
                     provisional[index] = CourtKeyframe(index, fit, alignment)
                 return accepted
 
@@ -296,7 +321,8 @@ def propagate_court(
                 for j in range(index + 1, decoded_stop):
                     anchor = anchors.get(j)
                     fit, alignment = tracker.update(read_paint(j), motions[j - first], anchor)
-                    if record(j, fit, alignment) and fit is anchor:
+                    if (record(j, fit, alignment) and anchor is not None
+                            and fit.court_to_image is anchor.court_to_image):
                         confirmed_anchors[j] = anchor
                 tracker = _GeometricTracker(seed)
                 for j in range(index - 1, first - 1, -1):

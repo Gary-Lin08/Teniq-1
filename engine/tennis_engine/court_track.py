@@ -2,7 +2,7 @@
 
 from bisect import bisect_right
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
@@ -55,6 +55,7 @@ class CourtTrack:
                     key.reprojection.rms_px if key.reprojection is not None else None,
                     CourtReprojection(center, key.reprojection.paint_rms_px, key.reprojection.jitter_rms_px,
                                       np.asarray(key.reprojection.warp_factor)) if key.reprojection else None,
+                    key.support_polygon_px,
                 ), CourtAlignment(key.alignment.median_px, key.alignment.within_4px,
                                   key.alignment.visible_samples, True) if key.alignment else None)
                       for key in segment.keyframes),
@@ -95,9 +96,17 @@ class CourtTrack:
             right_corners = project_points(np.asarray(landmarks), right.calibration.court_to_image)
         corners = (1 - weight) * np.asarray(left.calibration.corners_px) + weight * right_corners
         try:
-            return calibrate(corners, left.calibration.corner_lines, source=left.calibration.source)
+            fit = calibrate(corners, left.calibration.corner_lines, source=left.calibration.source)
         except (ValueError, np.linalg.LinAlgError):
             return None
+        polygons = [key.calibration.support_polygon_px for key in (left, right)
+                    if key.calibration.support_polygon_px is not None]
+        if len(polygons) == 2:
+            area, points = cv2.intersectConvexConvex(*[np.asarray(poly, np.float32) for poly in polygons])
+            if area <= 0:
+                return None
+            polygons = [tuple(map(tuple, points.reshape(-1, 2).astype(float)))]
+        return replace(fit, support_polygon_px=polygons[0]) if polygons else fit
 
     def geometric_rms_at(self, frame: float, ground: Point) -> float | None:
         """Use the exact paint estimate or the worse of two subframe brackets."""
@@ -127,7 +136,7 @@ class CourtTrack:
     def homography_at(self, frame: int, *, inverse: bool = False) -> np.ndarray | None:
         """Return the source-pixel to court-metre transform for a frame."""
         calibration = self.calibration_at(frame)
-        if calibration is None:
+        if calibration is None or calibration.support_polygon_px is not None:
             return None
         return calibration.court_to_image if inverse else calibration.image_to_court
 

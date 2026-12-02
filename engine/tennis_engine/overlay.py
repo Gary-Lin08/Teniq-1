@@ -116,11 +116,13 @@ def render_overlay(
                     marks.clear()
                     recent = None
                     camera = segment
-                matrix = court.homography_at(index, inverse=True)
-                if matrix is not None:
-                    corners = project_points(np.asarray(COURT_KEYPOINTS[:4]), matrix)
-                    if np.isfinite(corners).all():
-                        cv2.polylines(image, [np.rint(corners).astype(np.int32)], True, INK, 1, cv2.LINE_AA)
+                calibration = court.calibration_at(index)
+                if calibration is not None:
+                    region = calibration.support_polygon_px
+                    outline = (np.asarray(region) if region is not None else
+                               project_points(np.asarray(COURT_KEYPOINTS[:4]), calibration.court_to_image))
+                    if np.isfinite(outline).all():
+                        cv2.polylines(image, [np.rint(outline).astype(np.int32)], True, INK, 1, cv2.LINE_AA)
                 item = balls.get(index)
                 if item is not None and item.position_px is not None and item.confidence is not None:
                     trail.append((index, item.position_px, item.confidence))
