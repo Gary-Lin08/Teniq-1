@@ -90,6 +90,16 @@ def test_focal_prior_is_used_for_nadir_view():
     assert camera.projection == pytest.approx(matrix)
 
 
+def test_camera_refinement_polishes_noisy_homography():
+    _, _, _, matrix = camera_fixture()
+    homography = matrix[:, (0, 1, 3)].copy()
+    # Perturb the depth gradient along the court to exercise pose refinement.
+    homography[2, 1] *= 1.01
+    camera = recover_camera(homography, SIZE)
+    assert camera is not None
+    assert camera.plane_rms_px < 1.
+
+
 def test_magnus_lift_is_perpendicular_and_zero_for_axial_spin():
     velocity = np.array((3., 25., 1.))
     omega = 200 * spin_axis(velocity)

@@ -8,7 +8,7 @@ import numpy as np
 
 from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, Calibration, calibrate, court_lines, project_points
-from .court_alignment import CourtAlignment, PaintDistance, estimate_reprojection, refine_alignment
+from .court_alignment import CourtAlignment, PaintDistance, estimate_reprojection, paint_contrast, refine_alignment
 
 _LINES = court_lines() / np.array([DOUBLES_WIDTH_M, LENGTH_M], dtype=np.float32)
 _CORNERS = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
@@ -242,6 +242,22 @@ def fit_geometric(
     frame: np.ndarray, paint: np.ndarray, distance: PaintDistance, *, previous: Calibration | None = None,
 ) -> GeometricCourt | None:
     """Propose from reduced-resolution line evidence, then score and refine in source pixels."""
+    fit = _fit_geometric(frame, paint, distance, previous)
+    if fit is not None:
+        return fit
+    # Resampling can shift 8-bit intensities by one or two levels. Near the
+    # liberal paint threshold, that can turn background texture into ridges.
+    # Retry with stronger paint and apply the same geometric acceptance checks.
+    strong_paint = paint & cv2.inRange(paint_contrast(frame), 8, 255)
+    if np.array_equal(strong_paint, paint):
+        return None
+    strong_distance = PaintDistance(strong_paint, distance.excluded)
+    return _fit_geometric(frame, strong_paint, strong_distance, previous)
+
+
+def _fit_geometric(
+    frame: np.ndarray, paint: np.ndarray, distance: PaintDistance, previous: Calibration | None,
+) -> GeometricCourt | None:
     height, width = paint.shape
     scale = min(1., 960 / max(width, height))
     size = np.rint(np.array([width, height]) * scale).astype(int)

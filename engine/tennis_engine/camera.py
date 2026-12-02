@@ -94,7 +94,9 @@ def recover_camera(
         # where the court was observed, keeping the recovered focal length.
         world = np.column_stack((_COURT_GRID[visible] * (1, sign), np.zeros(visible.sum())))
         vector, _ = cv2.Rodrigues(R)
-        vector, refined_t = cv2.solvePnPRefineLM(world, expected[visible], K, None, vector, t.copy())
+        # OpenCV 5 can leave a flat translation vector unchanged. Use its
+        # column-vector form at the boundary and keep a flat vector internally.
+        vector, refined_t = cv2.solvePnPRefineLM(world, expected[visible], K, None, vector, t.reshape(3, 1).copy())
         refined_R, _ = cv2.Rodrigues(vector)
         refined_t = refined_t.ravel()
         refined = K @ np.column_stack((refined_R * (1, sign, 1), refined_t))

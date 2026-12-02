@@ -56,14 +56,19 @@ class CourtAlignment:
                 and self.median_px <= 3. and self.within_4px >= .65 and self.matched_fraction >= .60)
 
 
+def paint_contrast(frame: np.ndarray) -> np.ndarray:
+    """Measure how much brighter each pixel is than its local background."""
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    return cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, _RIDGES, borderType=cv2.BORDER_CONSTANT)
+
+
 def paint_mask(frame: np.ndarray) -> np.ndarray:
     """Find light, low-chroma ridges with a brightness threshold adapted to the frame."""
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     # The lower part of a court view avoids bright sky deciding the exposure threshold.
     values = hsv[frame.shape[0] // 3::8, ::8, 2]
     brightness = max(20, int(np.percentile(values, 45)) - 12)
-    contrast = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, _RIDGES)
+    contrast = paint_contrast(frame)
     neutral = cv2.inRange(hsv, (0, 0, brightness), (179, 145, 255))
     tinted = cv2.inRange(hsv, (0, 0, brightness), (179, 185, 255))
     return ((neutral & cv2.inRange(contrast, 6, 255)) |
