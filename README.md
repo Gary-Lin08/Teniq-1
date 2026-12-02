@@ -71,7 +71,7 @@ On phone and tripod footage with no manual input:
 
 | Footage | Court | Published shot speeds |
 |---|---|---|
-| 10 amateur clips (Pexels, Mixkit) | 4 / 4 with a full court calibrated; 6 / 6 partial or close-up views refused | 3 / 12 shots |
+| 10 amateur clips (Pexels, Mixkit) | 4 / 4 full-court views calibrated. 3 panning half-court views: verified segments only (41 / 463, 4 / 312, 193 / 748 frames). 3 views with no determinable court: refused | 3 / 12 shots |
 | 1 professional practice clip (demo above) | Calibrated on every frame | 8 / 16 shots |
 
 Shot type (forehand / backhand) on held-out rallies of the professional practice video, labelled by hand: **10 / 13 correct, 0 wrong, 3 withheld** (previous engine: 2 / 13). Serves, volleys and overheads are not yet benchmarked. Labels and protocol: [`stroke-type-benchmark.json`](models/benchmarks/stroke-type-benchmark.json).
