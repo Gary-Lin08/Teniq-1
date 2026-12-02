@@ -1,21 +1,20 @@
 name: Bug report
-description: 提交一个缺陷报告
+description: Report a crash, a wrong result, or a confidently wrong measurement
 title: "[Bug] "
 labels: ["bug"]
 body:
   - type: textarea
     id: what-happened
     attributes:
-      label: 问题描述
-      description: 清晰描述你遇到的问题
-      placeholder: 发生了什么？预期是什么？
+      label: What happened
+      description: What did you see, and what did you expect instead?
     validations:
       required: true
 
   - type: textarea
     id: reproduce-steps
     attributes:
-      label: 复现步骤
+      label: Steps to reproduce
       placeholder: |
         1. ...
         2. ...
@@ -24,20 +23,29 @@ body:
       required: true
 
   - type: textarea
+    id: footage
+    attributes:
+      label: Footage
+      description: Camera position, resolution, frame rate, court surface. Link the clip if you can share it (don't attach large files).
+
+  - type: textarea
     id: logs
     attributes:
-      label: 日志与截图
-      description: 粘贴关键日志、报错堆栈或截图
+      label: Logs and analysis.json
+      description: Paste error output, and attach analysis.json for wrong-result reports.
       render: shell
 
   - type: dropdown
     id: scope
     attributes:
-      label: 影响范围
+      label: Area
       options:
-        - docs
-        - backend smoke script
-        - CI
-        - 其他
+        - Court calibration
+        - Ball tracking
+        - Hits / bounces
+        - Line calls
+        - Shot speed
+        - Players
+        - Other
     validations:
       required: true

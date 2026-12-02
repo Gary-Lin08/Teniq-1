@@ -1,61 +1,125 @@
-# Tennis AI
-
-Video analysis for tennis practice. An iOS app runs ball tracking, pose estimation and shot recognition on device. An offline Python pipeline turns match video into structured rallies, shots, bounces and scores, and a small backend ingests the results.
+<h1 align="center">Tennis AI</h1>
 
 <p align="center">
-  <img src="workflow-ui-camera-entry.png" width="24%" alt="Camera entry" />
-  <img src="workflow-ui-hard-theme.png" width="24%" alt="Hard-court theme" />
-  <img src="workflow-ui-clay-theme.png" width="24%" alt="Clay theme" />
-  <img src="workflow-ui-grass-theme.png" width="24%" alt="Grass theme" />
+  <b>An open tennis video-analysis model and benchmark suite.</b><br/>
+  Court calibration from any camera angle · ball tracking · bounces and line calls · 3D shot speed with error bars
 </p>
 
-## Components
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0b6b45"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0b6b45">
+  <img alt="Runs locally" src="https://img.shields.io/badge/runs-100%25%20local-0b6b45">
+  <a href="https://github.com/Gary-Lin08/Tennis-AI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gary-Lin08/Tennis-AI/actions/workflows/ci.yml/badge.svg"></a>
+</p>
 
-| Path | What it is |
+<p align="center">
+  <img src="docs/media/demo-rally.gif" width="88%" alt="Handheld amateur rally: tracked court lines, ball trail, bounce markers, live minimap and a measured shot speed" />
+</p>
+
+This repository holds the Tennis AI **analysis engine and its benchmarks**. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
+
+The goal is a model that is measurably better than commercial tennis-analysis apps, checked on public, reproducible benchmarks. The web and macOS apps built on this engine live in [Gary-Lin08/tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app).
+
+## Highlights
+
+- **Court calibration from any angle.** A learned keypoint model handles broadcast views. A geometric line fitter handles everything else: behind the baseline, side-on, handheld and top-down drone. The court is then tracked through every frame of a moving camera, and frames where it can't be tracked are marked lost.
+- **Ball tracking.** A TrackNet-style heatmap network plus a physics-aware trajectory cleaner. On the same checkpoint, the cleaner lifts F1 from 0.73 to **0.83**.
+- **Hits, bounces and line calls.** A temporal event model with physical constraints. Line calls carry a propagated confidence interval; close or ambiguous calls are marked *uncertain* instead of being guessed.
+- **3D shot speed.** A ballistic flight fit with gravity and drag, using a per-frame camera so a moving phone works too. RANSAC arc association rejects spare balls lying on court. Speeds are published only with a range and only when the fit passes its gates.
+- **Private by design.** No telemetry, no cloud calls, no account. Runs offline on CPU, CUDA or Apple Silicon.
+
+<p align="center">
+  <img src="docs/media/demo-aerial.gif" width="60%" alt="Top-down drone footage: geometric court calibration and ball tracking" /><br/>
+  <sub>Top-down drone footage, calibrated automatically by the geometric fitter.</sub>
+</p>
+
+## Benchmarks
+
+Broadcast numbers use held-out games of the public TrackNet tennis dataset (Huang et al., 2019), with 2,000-sample clip-level bootstrap. Full protocol and confidence intervals: [engine/BENCHMARKS.md](engine/BENCHMARKS.md) · raw results in [`models/benchmarks/`](models/benchmarks).
+
+| Task | Metric | Result |
+|---|---|---|
+| Court calibration | Homographies found / clips · median error vs audited line labels | **228 / 228 · 2.15 px** |
+| Ball tracking (≤ 5 px) | Precision / recall / F1 | 0.90 / 0.77 / **0.83** |
+| Bounce detection | F1 · median landing-position error | 0.79 · 0.13 m |
+| Line calls | Wrong decisive calls (in↔out) · share marked uncertain | **0 / 56** · 19 % |
+| Hit detection | F1 | 0.58 *(weakest stage; see roadmap)* |
+| Shot speed (synthetic flights) | Median / p90 error · range covers truth | 1.8 % / 5.0 % · 99 % |
+
+**On real amateur phone footage** (10 free-licence clips, no manual help):
+
+| | Result |
 |---|---|
-| `Tennis AI/Tennis AI/` | SwiftUI app: video import, on-device inference, court calibration (homography), ByteTrack player tracking, playback export, session comparison, telemetry |
-| `Tennis AI/ai/backend/` | FastAPI + Supabase ingestion, telemetry and smoke-test scripts |
-| `Tennis AI/ai/phase1/` | Offline pipeline for court detection, ball tracking, shot detection, rally splitting, score timeline and a data contract for export |
-| `docs/` | Architecture overview and integration playbook |
+| Court | 4 / 4 clips with a visible court calibrated automatically; 6 / 6 partial or close-up views correctly refused |
+| Court tracking | Independent per-frame check: ≥ 98 % line coverage and ≤ 2 px frame-to-frame jitter on a static drone shot |
+| Shot speed | Published for 2 / 17 shots; the rest are withheld (ball out of frame, 24–25 fps, too few detections) |
 
-## On-device pipeline
+We report what fails as well as what works. The amateur numbers above are the honest baseline we are working to raise.
 
-1. **Ball.** A TrackNet-style heatmap network finds the ball in each frame, then bounces are projected onto the calibrated court plane.
-2. **Players.** Person detection plus ByteTrack keeps a stable ID for each player.
-3. **Pose.** MoveNet SinglePose Lightning produces 17 keypoints per frame.
-4. **Shots.** A sequence model over the pose keypoints classifies forehand, backhand and serve. When that model isn't bundled, the app falls back to trajectory heuristics.
+### Comparison with other models
 
-## Models
+A head-to-head against open models (TrackNet v1–v3, WASB, MonoTrack, TennisCourtDetector, E2E-Spot) and commercial apps on the same held-out clips is in progress. Results will be added here only once every system has been run under the same protocol.
 
-To keep this repository clean of third-party licensing issues, only **MoveNet** (Apache-2.0, from TensorFlow Hub) ships as a Core ML package. Convert the others locally:
+## Quick start
 
-```bash
-python "Tennis AI/ai/convert_movenet.py"            # MoveNet → MoveNetSinglePoseLightning.mlpackage (already included)
-python "Tennis AI/ai/convert_tracknet.py"           # needs GridTrackNet weights from its upstream repo
-python "Tennis AI/ai/convert_shot_recognition.py" --source-model /path/to/tennis_rnn.h5
+```sh
+pip install ./engine
+tennis-engine analyze match.mp4 -o out/match \
+  --weights models/tracknet.pt --court-weights models/court.pt \
+  --event-weights models/events.pt --overlay
 ```
 
-Check each upstream project's license before redistributing the converted models. The offline player tracker expects a YOLO checkpoint in `Tennis AI/ai/phase1/player_tracking/models/` (Ultralytics weights are AGPL-3.0).
+Outputs `analysis.json` (frame-indexed ball, players, court track, shots, bounces, line calls, rallies) and an annotated video. The schema is documented in [engine/README.md](engine/README.md). For a review UI (timeline, overlay, minimap, bounce map), use the [Tennis AI app](https://github.com/Gary-Lin08/tennis-ai-app).
 
-## Build
+**Model weights:** this repository ships code, not weights. See [MODEL_CARD.md](MODEL_CARD.md) for training data, licence status and how to train your own with [engine/TRAINING.md](engine/TRAINING.md). The court geometric fitter needs no weights.
 
-```bash
-xcodebuild -project "Tennis AI/Tennis AI.xcodeproj" \
-  -scheme "Tennis AI" \
-  -destination "generic/platform=iOS Simulator" \
-  build
+## How it works
+
+```mermaid
+flowchart LR
+  V[Video] --> C[Court<br/>learned keypoints + geometric fitter<br/>per-frame tracking]
+  V --> B[Ball<br/>TrackNet heatmaps<br/>trajectory cleaning]
+  V --> P[Players<br/>near + far side detection]
+  C --> E[Events<br/>hits · bounces]
+  B --> E
+  P --> E
+  E --> F[3D flight fit<br/>speed · landing · net clearance]
+  C --> F
+  F --> L[Line calls<br/>with confidence intervals]
+  L --> R[Rallies · stats · overlay]
 ```
 
-## CI smoke test
+| Path | What's there |
+|---|---|
+| [`engine/`](engine) | Python analysis engine: models, calibration, tracking, flight physics, benchmarks, CLI |
+| [`models/benchmarks/`](models/benchmarks) | Published benchmark results |
+| [`legacy/ios-app/`](legacy/ios-app) | First prototype (March 2026): SwiftUI app with on-device Core ML ball and pose models |
 
-The `ci` workflow can be triggered manually to check the minimal backend path. It reads `SMOKE_BASE_URL`, `SMOKE_ACTOR_KEY` and, optionally, `SMOKE_VIDEO_URL` from repository secrets; values entered manually override them. Without a video URL it runs `--skip-analysis-upload` and only checks health and telemetry. The run uploads a `smoke-summary` artifact.
+## Roadmap
 
-## Responsibilities
+- [ ] Open amateur benchmark: our own labelled phone footage (hits, bounces, shot types, radar-gun speeds, high-speed-camera line references), released with labels and scripts
+- [ ] Hit detection F1 ≥ 0.95, plus shot-type classification (forehand, backhand, serve, volley, overhead, slice)
+- [ ] Speed coverage ≥ 90 % of shots at 60 fps
+- [ ] Automatic scoring and highlight cuts
+- [ ] Spin estimation from trajectory curvature; 3D replay viewer
+- [ ] Two-phone fusion for true 3D line calls
+- [ ] Head-to-head results against open and commercial models (see above)
 
-- **iOS** (`ios.ondevice.v1`) handles on-device inference and syncs session summaries.
-- **Python phase 1** produces high-fidelity structured analysis (rallies, shots, bounces, score).
-- **Backend** handles ingestion, storage, monitoring and observability.
+Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Project history
+
+- **March 2026:** first prototype, an iOS app running ball detection and pose-based shot recognition on device with Core ML (preserved in [`legacy/ios-app/`](legacy/ios-app) and in this repository's commit history).
+- **December 2026:** the Python analysis engine and benchmark suite are published here. The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
+
+## My role
+
+I started this project and lead it: product direction, system design, evaluation methodology, and verifying every result. Much of the implementation was written with AI coding assistants (Claude Code and Codex) working from my specifications. Every accuracy claim here is checked against an independent measurement, not the tool's own report. The archived iOS prototype in `legacy/` was my first version.
 
 ## Acknowledgements
 
-MoveNet (Google, Apache-2.0) · GridTrackNet (V. Korpelshoek) · tennis_shot_recognition (A. Keller) · ByteTrack (Zhang et al.)
+TrackNet (Huang et al., 2019) for the ball-network design and dataset · TorchVision for the person detector · demo footage from [Pexels](https://www.pexels.com) and [Mixkit](https://mixkit.co) under their free licences. See [NOTICE](NOTICE).
+
+## License
+
+Code is licensed under [Apache-2.0](LICENSE). Model weights are not distributed; see [MODEL_CARD.md](MODEL_CARD.md).

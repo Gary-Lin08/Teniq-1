@@ -1,44 +1,40 @@
 name: Feature request
-description: 提交一个新功能建议
+description: Suggest a new feature or improvement
 title: "[Feature] "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: background
     attributes:
-      label: 背景与目标
-      description: 你希望解决什么问题？
-      placeholder: 当前痛点、目标用户、目标结果
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
     validations:
       required: true
 
   - type: textarea
     id: proposal
     attributes:
-      label: 方案建议
-      placeholder: 你建议怎么做？
+      label: Proposal
+      description: How would you like it to work?
     validations:
       required: true
 
   - type: textarea
     id: acceptance
     attributes:
-      label: 验收标准
+      label: How we'd know it works
       placeholder: |
-        - [ ] 条件 1
-        - [ ] 条件 2
-    validations:
-      required: true
+        - [ ] Condition 1
+        - [ ] Condition 2
 
   - type: dropdown
     id: related-area
     attributes:
-      label: 相关模块
+      label: Area
       options:
-        - architecture docs
-        - integration playbook
-        - backend smoke script
-        - CI/CD
-        - 其他
+        - Analysis engine
+        - Benchmarks
+        - Docs
+        - Other
     validations:
       required: true

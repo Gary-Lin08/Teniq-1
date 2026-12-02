@@ -1,0 +1,6 @@
+Tennis AI
+Copyright 2026 The Tennis AI Authors
+
+This product depends on third-party Python packages (PyTorch, TorchVision, OpenCV, NumPy and others) under their own licences.
+Model weights are not distributed in this repository; see MODEL_CARD.md.
+Demo media in docs/media is derived from Pexels and Mixkit videos used under their free licences.

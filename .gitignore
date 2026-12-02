@@ -1,13 +1,13 @@
 # Python virtual environments
-Tennis AI/ai/ml_env/
-Tennis AI/ai/.venv*/
+legacy/ios-app/Tennis AI/ai/ml_env/
+legacy/ios-app/Tennis AI/ai/.venv*/
 **/__pycache__/
 **/*.pyc
 **/*.pyo
-Tennis AI/ai/backend/.env
+legacy/ios-app/Tennis AI/ai/backend/.env
 
 # GridTrackNet cloned repo (large external dependency)
-Tennis AI/GridTrackNet/
+legacy/ios-app/Tennis AI/GridTrackNet/
 
 # Xcode derived data / build outputs
 **/DerivedData/
@@ -67,6 +67,21 @@ output/
 # Third-party models and media (not redistributed)
 .DS_Store
 *.mp4
-Tennis AI/Tennis AI/TrackNet.mlpackage/
-Tennis AI/Tennis AI/ShotRecognitionRNN.mlpackage/
-Tennis AI/ai/phase1/player_tracking/models/
+legacy/ios-app/Tennis AI/Tennis AI/TrackNet.mlpackage/
+legacy/ios-app/Tennis AI/Tennis AI/ShotRecognitionRNN.mlpackage/
+legacy/ios-app/Tennis AI/ai/phase1/player_tracking/models/
+
+# Local web jobs, model weights and frontend artifacts
+/data/
+/models/*
+!/models/benchmarks/
+/models/benchmarks/*
+!/models/benchmarks/tracknet-cleaned-benchmark.json
+!/models/benchmarks/event-cleaned-benchmark.json
+!/models/benchmarks/line-calls-cleaned-benchmark.json
+!/models/benchmarks/tracknet-coreml-performance.json
+!/models/benchmarks/court-benchmark.json
+/.env
+
+# Design-tool working files
+/.impeccable/

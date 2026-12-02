@@ -1,18 +1,15 @@
-## 变更说明
+## What changed
 
-- 
+-
 
-## 为什么要改
+## Why
 
-- 
+-
 
-## 验证方式
+## How it was verified
 
-- [ ] 本地已运行相关命令
-- [ ] 不影响现有文档入口（`docs/architecture.md`）
-- [ ] 如涉及后端链路，已说明 smoke 验证结果
+- [ ] `PYTHONPATH=engine python -m pytest engine/tests -q`
+- [ ] Accuracy changes: before/after numbers on the same benchmark split are included below
+- [ ] No honesty gate was loosened without evidence (see CONTRIBUTING.md)
 
-## 风险与回滚
-
-- 风险点：
-- 回滚方式：
+## Risks
