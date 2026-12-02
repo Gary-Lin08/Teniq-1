@@ -1141,6 +1141,8 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 ball_model=ball_model, court_model=court_model_name, default_hand=config.default_hand,
                 player_hands=config.player_hands, ball_sigma_calibration=ball_sigma, timings=timings, reference=reference,
                 flight_points=clean, flight_peaks=all_peaks,
+                contact_detector=(lambda: detector or _detector(config, warnings, reference))
+                if has_players and has_video else None,
             )
             if pose_reason is not None:
                 warnings.append(pose_reason)

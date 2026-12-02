@@ -65,6 +65,7 @@ output/
 !/models/benchmarks/line-calls-cleaned-benchmark.json
 !/models/benchmarks/tracknet-coreml-performance.json
 !/models/benchmarks/court-benchmark.json
+!/models/benchmarks/stroke-type-benchmark.json
 /.env
 
 # Design-tool working files

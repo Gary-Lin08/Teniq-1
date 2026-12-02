@@ -1,0 +1,534 @@
+{
+ "schema_version": "teniq.stroke-type-benchmark.v1",
+ "date": "2026-12-02",
+ "task": "Shot type of detected hits (forehand/backhand; serve, volley, overhead not present in the labels)",
+ "protocol": {
+  "labels": "manual, blind to classifier output, from dense hitter crops hit-10..hit+10 frames",
+  "match_tolerance_frames": 8,
+  "split": "held-out = pexels-10378830 source frames >= 1100; never seen during development",
+  "metrics": "correct / labelled strokes; a withheld type (unknown) counts as not correct; non_hit_given_stroke counts labelled non-hits that received a stroke type"
+ },
+ "limitations": [
+  "One professional practice video for the held-out split (two players, same session as dev).",
+  "Only forehand and backhand groundstrokes are labelled.",
+  "Small sample: 13 held-out strokes."
+ ],
+ "sources": {
+  "pexels-10378830": "https://www.pexels.com/video/10378830/ (Pexels licence)"
+ },
+ "results": {
+  "held_out": {
+   "all": {
+    "strokes": 13,
+    "decided": 10,
+    "correct": 10,
+    "unknown": 3,
+    "hit_missed": 0,
+    "coverage": 0.769,
+    "accuracy_when_decided": 1.0,
+    "correct_of_all": 0.769,
+    "non_hits": 1,
+    "non_hit_given_stroke": 0,
+    "unknown_reasons": {
+     "racket_contact_unresolved": 2,
+     "handedness_ambiguous": 1
+    }
+   },
+   "clear_only": {
+    "strokes": 9,
+    "decided": 8,
+    "correct": 8,
+    "unknown": 1,
+    "hit_missed": 0,
+    "coverage": 0.889,
+    "accuracy_when_decided": 1.0,
+    "correct_of_all": 0.889,
+    "non_hits": 0,
+    "non_hit_given_stroke": 0,
+    "unknown_reasons": {
+     "handedness_ambiguous": 1
+    }
+   },
+   "previous_engine_all": {
+    "strokes": 13,
+    "decided": 2,
+    "correct": 2,
+    "unknown": 11,
+    "hit_missed": 0,
+    "coverage": 0.154,
+    "accuracy_when_decided": 1.0,
+    "correct_of_all": 0.154,
+    "non_hits": 1,
+    "non_hit_given_stroke": 1,
+    "unknown_reasons": {
+     "hitter_unavailable": 7,
+     "contact_side_ambiguous": 1,
+     "pose_unavailable": 3
+    }
+   }
+  },
+  "dev": {
+   "all": {
+    "strokes": 21,
+    "decided": 14,
+    "correct": 14,
+    "unknown": 6,
+    "hit_missed": 1,
+    "coverage": 0.667,
+    "accuracy_when_decided": 1.0,
+    "correct_of_all": 0.667,
+    "non_hits": 5,
+    "non_hit_given_stroke": 0,
+    "unknown_reasons": {
+     "racket_contact_unresolved": 1,
+     "hitter_unavailable": 1,
+     "contact_side_ambiguous": 1,
+     "handedness_ambiguous": 2,
+     "outgoing_flight_unavailable": 1
+    }
+   }
+  }
+ },
+ "labels": {
+  "dev": [
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 40,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 76,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 130,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 171,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 214,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 247,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 292,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 325,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 372,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 402,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 451,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 489,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 542,
+    "hitter": "far",
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 572,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "probable",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 647,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 682,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 813,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 847,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 887,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 920,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1086,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-10390967",
+    "frame": 79,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-8224226",
+    "frame": 21,
+    "hitter": null,
+    "label": "not_a_hit",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-8224226",
+    "frame": 83,
+    "hitter": null,
+    "label": "not_a_hit",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-8224226",
+    "frame": 144,
+    "hitter": null,
+    "label": "not_a_hit",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-8224226",
+    "frame": 205,
+    "hitter": null,
+    "label": "not_a_hit",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-8224226",
+    "frame": 272,
+    "hitter": null,
+    "label": "not_a_hit",
+    "confidence": "clear",
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 16,
+    "hitter": "near",
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 70,
+    "hitter": null,
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 199,
+    "hitter": null,
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 234,
+    "hitter": "far",
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 265,
+    "hitter": "near",
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "pexels-992693",
+    "frame": 322,
+    "hitter": null,
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "mixkit-880",
+    "frame": 207,
+    "hitter": null,
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   },
+   {
+    "clip": "mixkit-880",
+    "frame": 300,
+    "hitter": null,
+    "label": "unclear",
+    "confidence": null,
+    "split": "dev"
+   }
+  ],
+  "held_out": [
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1133,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1152,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1210,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1558,
+    "hitter": "far",
+    "label": "not_a_hit",
+    "confidence": "probable",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1787,
+    "hitter": "near",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1828,
+    "hitter": "far",
+    "label": "forehand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1871,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1915,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1956,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 1977,
+    "hitter": "near",
+    "label": "unclear",
+    "confidence": null,
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 2041,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 2124,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 2169,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 2200,
+    "hitter": "near",
+    "label": "backhand",
+    "confidence": "clear",
+    "split": "test"
+   },
+   {
+    "clip": "pexels-10378830",
+    "video": "pexels-10378830/source.mp4",
+    "frame": 2240,
+    "hitter": "far",
+    "label": "backhand",
+    "confidence": "probable",
+    "split": "test"
+   }
+  ]
+ }
+}

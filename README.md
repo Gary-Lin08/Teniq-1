@@ -74,6 +74,8 @@ On phone and tripod footage with no manual input:
 | 10 amateur clips (Pexels, Mixkit) | 4 / 4 with a full court calibrated; 6 / 6 partial or close-up views refused | 3 / 12 shots |
 | 1 professional practice clip (demo above) | Calibrated on every frame | 8 / 16 shots |
 
+Shot type (forehand / backhand) on held-out rallies of the professional practice video, labelled by hand: **10 / 13 correct, 0 wrong, 3 withheld** (previous engine: 2 / 13). Serves, volleys and overheads are not yet benchmarked. Labels and protocol: [`stroke-type-benchmark.json`](models/benchmarks/stroke-type-benchmark.json).
+
 Unpublished speeds are withheld for a stated reason, such as the ball leaving the frame, a low frame rate or too few detections.
 
 A same-protocol comparison with other open models and commercial apps is in progress and will be added when complete.
@@ -81,7 +83,7 @@ A same-protocol comparison with other open models and commercial apps is in prog
 ## Roadmap
 
 - Open amateur benchmark with labelled phone footage, radar-gun speeds and line references
-- Hit detection and shot-type classification (current hit F1 is 0.58)
+- Hit detection (current F1 0.58); shot-type benchmark for serves, volleys and more footage
 - Published speeds for most shots at 60 fps
 - Release of Teniq-1-Lite weights
 

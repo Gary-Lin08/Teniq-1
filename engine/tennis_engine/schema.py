@@ -133,8 +133,14 @@ class BounceTrajectory(EngineModel):
 class ShotClassification(EngineModel):
     type: ShotType
     handedness: Hand | None = None
-    handedness_source: Literal["observed_serve", "configured_default", "configured_player"] | None = None
+    handedness_source: Literal["observed_serve", "observed_swing", "configured_default", "configured_player"] | None = None
     evidence: Evidence
+
+    @property
+    def serve_status_unresolved(self) -> bool:
+        return self.type == "unknown" and self.evidence.reason not in (
+            "contact_side_ambiguous", "handedness_ambiguous",
+        )
 
 
 class LineMeasurement(EngineModel):

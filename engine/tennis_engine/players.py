@@ -190,6 +190,23 @@ def _iou(a: Box, b: Box) -> float:
     return overlap / union if union > 0 else 0.0
 
 
+def near_contact_player(
+    detections: Sequence[Detection], court: Calibration, ball: Point,
+) -> tuple[Detection, Point] | None:
+    """Find one confidently detected, reachable person on the decoded near side."""
+    candidates = []
+    for detection in detections:
+        if detection.confidence < .75 or (foot := court_foot(detection, court)) is None or foot[1] < NET_Y_M:
+            continue
+        left, top, right, bottom = detection.box
+        height = bottom - top
+        x, y = ball
+        # The arm and racket can extend beyond a narrow upright detector box.
+        if top - .45 * height <= y < top + .80 * height and abs(x - (left + right) / 2) <= .80 * height:
+            candidates.append((detection, foot))
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def _linear_box(left: Box, right: Box, fraction: float) -> Box:
     return tuple(a + (b - a) * fraction for a, b in zip(left, right, strict=True))
 

@@ -168,7 +168,7 @@ def test_pose_weights_absent_is_offline_and_returns_reason(tmp_path, monkeypatch
     from tennis_engine.pose import PoseDetector
 
     monkeypatch.setattr(PoseDetector, "weights_path", staticmethod(lambda: tmp_path / "missing.pth"))
-    poses, reason = poses_at_shots(Path("no-video"), [hit()], {8: player()}, torch.device("cpu"))
+    poses, reason = poses_at_shots(Path("no-video"), {8: {8: player().box_px}}, torch.device("cpu"))
     assert poses == {} and reason == "pose weights unavailable"
     value = classify_shot(hit(), None, player(), first=True, bounced=False, pose_reason=reason)
     assert value.type == "unknown" and value.evidence.reason == reason
@@ -308,8 +308,9 @@ def test_reads_v2_and_preserves_original_outputs():
 def test_match_flow_applies_service_box_only_to_first_landing(monkeypatch):
     from tennis_engine.match import measure_match
 
-    monkeypatch.setattr("tennis_engine.match.poses_at_shots", lambda *_: ({4: POSE}, None))
+    monkeypatch.setattr("tennis_engine.match.poses_at_shots", lambda *_: ({4: {0: POSE}}, None))
     points = [BallPoint((500, 800), .9)] * 31
+    points[5:12] = [BallPoint((500 + 4 * i, 800 + 4 * i), .9) for i in range(7)]
     player_frames = [PlayerFrame(frame=4, players=[player(foot=(3, -1)), player(2, (6, 20))])]
     args = dict(fps=30, image_size=(1280, 720), device=torch.device("cpu"), camera_cuts=[], court_kind="singles",
                 line_k=1.96, line_floor_m=0, gap_s=.4, ball_model="fixture", court_model=None,
@@ -331,6 +332,23 @@ def test_match_flow_applies_service_box_only_to_first_landing(monkeypatch):
     assert bounces[0].measurement.context == "unknown"
     assert bounces[0].measurement.context_reason == "server_side_unresolved"
     assert rallies[0].winner_player_id is None
+
+
+def test_groundstroke_side_abstention_preserves_rally_line_context(monkeypatch):
+    from tennis_engine.match import measure_contacts
+
+    monkeypatch.setattr("tennis_engine.match.poses_at_shots", lambda *_: ({4: {0: POSE}}, None))
+    points = [BallPoint((500 + 4 * i, 800 + 4 * i), .9) for i in range(31)]
+    player_frames = [PlayerFrame(frame=4, players=[player(foot=(3, -1))])]
+    shots, bounces, _, _ = measure_contacts(
+        Path("fixture.mp4"), points, [hit(4, xy=(60, 55))], [land(15)], player_frames, court(),
+        fps=30, image_size=(1280, 720), device=torch.device("cpu"), camera_cuts=[], court_kind="singles",
+        line_k=1.96, line_floor_m=0, gap_s=.4, ball_model="fixture", court_model=None,
+        default_hand="right", player_hands={},
+    )
+    assert shots[0].classification.type == "unknown"
+    assert shots[0].classification.evidence.reason == "contact_side_ambiguous"
+    assert bounces[0].measurement.context == "rally"
 
 
 def test_label_shots_writes_and_resumes(tmp_path, monkeypatch):

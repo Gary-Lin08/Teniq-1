@@ -2,15 +2,18 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import dist
+from math import ceil, dist, floor, hypot
 from pathlib import Path
+from statistics import median
 from urllib.parse import urlparse
 
 import cv2
 import numpy as np
 import torch
 
+from .ball import BallPoint
 from .court import LENGTH_M, NET_Y_M, SERVICE_DISTANCE_M, sidelines
+from .court_track import CourtTrack
 from .players import _iou
 from .profiling import NO_TIMINGS, StageTimings
 from .schema import Box, Evidence, Hand, PlayerObservation, Point, Shot, ShotClassification
@@ -32,6 +35,10 @@ class Pose:
     def torso_px(self) -> Point:
         return tuple(sum(values) / 4 for values in zip(*self.shoulders_px, *self.hips_px))
 
+    @property
+    def scale(self) -> float:
+        return max(dist(self.head_px, self.torso_px), 1.)
+
 
 class PoseDetector:
     @staticmethod
@@ -48,16 +55,25 @@ class PoseDetector:
         if not path.is_file():
             raise FileNotFoundError(POSE_WEIGHTS_UNAVAILABLE)
         self.device = torch.device("cpu") if device.type == "mps" else device
-        model = keypointrcnn_resnet50_fpn(weights=None, weights_backbone=None, min_size=640, max_size=960)
+        # TorchVision resizes each source crop before running the network.
+        model = keypointrcnn_resnet50_fpn(weights=None, weights_backbone=None, min_size=384, max_size=640)
         model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
         self.model = model.to(self.device).eval()
 
     @torch.inference_mode()
     def detect(self, bgr: np.ndarray, player_box: Box) -> Pose | None:
-        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        left, top, right, bottom = player_box
+        height, width = bgr.shape[:2]
+        pad = .35 * (bottom - top)
+        x1, y1 = max(0, floor(left - pad)), max(0, floor(top - pad))
+        x2, y2 = min(width, ceil(right + pad)), min(height, ceil(bottom + pad))
+        if min(right - left, bottom - top, x2 - x1, y2 - y1) <= 0:
+            return None
+        rgb = cv2.cvtColor(bgr[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)
         image = torch.from_numpy(rgb).permute(2, 0, 1).to(self.device, dtype=torch.float32) / 255
         output = self.model([image])[0]
-        matches = [(index, _iou(player_box, box)) for index, box in enumerate(output["boxes"].cpu().tolist())]
+        target = left - x1, top - y1, right - x1, bottom - y1
+        matches = [(index, _iou(target, box)) for index, box in enumerate(output["boxes"].cpu().tolist())]
         if not matches:
             return None
         index, overlap = max(matches, key=lambda item: item[1])
@@ -71,38 +87,45 @@ class PoseDetector:
             return None
 
         def xy(key: int) -> Point:
-            return tuple(float(value) for value in points[key, :2])
+            x, y = points[key, :2]
+            return float(x) + x1, float(y) + y1
 
         wrists = (xy(9), xy(10)) if min(logits[[9, 10]]) > 0 else None
         return Pose(xy(head), (xy(5), xy(6)), (xy(11), xy(12)), wrists, min(score, overlap))
 
 
 def poses_at_shots(
-    video: Path, shots: Sequence[Shot], at_hits: dict[int, PlayerObservation], device: torch.device,
+    video: Path, requests: dict[int, dict[int, Box]], device: torch.device,
     *, timings: StageTimings = NO_TIMINGS, reference: bool = False,
-) -> tuple[dict[int, Pose], str | None]:
-    if not shots:
+) -> tuple[dict[int, dict[int, Pose]], str | None]:
+    if not requests:
         return {}, None
     try:
-        if not at_hits:
-            return {}, None if PoseDetector.weights_path().is_file() else POSE_WEIGHTS_UNAVAILABLE
         detector = PoseDetector(device)
     except FileNotFoundError:
         return {}, POSE_WEIGHTS_UNAVAILABLE
     except (ImportError, RuntimeError):
         return {}, "pose_inference_unavailable"
-    result = {}
-    indices = sorted(at_hits)
+    result: dict[int, dict[int, Pose]] = {}
+    by_frame: dict[int, list[tuple[int, Box]]] = {}
+    for contact, samples in requests.items():
+        for frame, box in samples.items():
+            by_frame.setdefault(frame, []).append((contact, box))
+    if not by_frame:
+        return {}, None
+    indices = sorted(by_frame)
     options = {} if reference else {"frame_indices": indices}
     with timings.video(open_video, video, **options) as (_, frames):
         pairs = enumerate(frames) if reference else zip(indices, frames)
         for index, image in pairs:
-            player = at_hits.get(index)
-            if player is not None:
+            inferred: dict[Box, Pose | None] = {}
+            for contact, box in by_frame.get(index, ()):
                 with timings.measure("pose", 1):
-                    pose = detector.detect(image, player.box_px)
+                    if box not in inferred:
+                        inferred[box] = detector.detect(image, box)
+                    pose = inferred[box]
                     if pose is not None:
-                        result[index] = pose
+                        result.setdefault(contact, {})[index - contact] = pose
             if index == indices[-1]:
                 break
     return result, None
@@ -112,28 +135,142 @@ def serve_hand(pose: Pose, ball: Point) -> Hand | None:
     if pose.wrists_px is None:
         return None
     left, right = (dist(wrist, ball) for wrist in pose.wrists_px)
-    scale = max(dist(pose.head_px, pose.torso_px), 1)
+    scale = pose.scale
     if min(left, right) > .9 * scale or abs(left - right) < .25 * scale:
         return None
     return "left" if left < right else "right"
 
 
+def ball_contact_reason(
+    shot: Shot, box: Box, points: Sequence[BallPoint | None], court: CourtTrack,
+    *, start: int, stop: int, fps: float,
+) -> str | None:
+    """Reject low vertical rebounds and require measured outgoing ball movement."""
+    _, top, _, bottom = box
+    height = bottom - top
+    if height <= 0:
+        return "racket_contact_unresolved"
+    window = max(3, round(.23 * fps))
+    calibration = court.calibration_at(shot.frame)
+
+    def samples(first: int, end: int) -> list[tuple[int, Point]]:
+        result = []
+        for frame in range(max(start, first), min(stop, end)):
+            ball = points[frame]
+            if ball is None or ball.interpolated:
+                continue
+            xy = ball.xy
+            view = court.calibration_at(frame) if calibration is not None else None
+            if view is not None and view is not calibration:
+                ground = view.project(xy)
+                warped = calibration.unproject(ground) if ground is not None else None
+                if warped is not None:
+                    xy = warped
+            result.append((frame, xy))
+        return result
+
+    after = samples(shot.frame + 1, shot.frame + window + 1)
+    if len(after) < 2 or after[0][0] - shot.frame > max(2, round(.13 * fps)):
+        return "outgoing_flight_unavailable"
+
+    # Slopes between measured samples do not require trusting the contact-frame
+    # peak. Retain the sign to recognize a descent followed by a vertical rebound.
+    def velocity(leg: list[tuple[int, Point]]) -> Point:
+        return tuple(median((b[axis] - a[axis]) * fps / (j - i)
+                            for (i, a), (j, b) in zip(leg, leg[1:])) for axis in (0, 1))
+
+    vx, vy = velocity(after)
+    if hypot(vx, vy) < .55 * height:
+        return "outgoing_flight_unavailable"
+    if shot.position_px[1] >= top + .79 * height and vy < 0 and abs(vx) < .28 * abs(vy):
+        before = samples(shot.frame - window, shot.frame)
+        if len(before) >= 2:
+            ux, uy = velocity(before)
+            if uy > 0 and abs(ux) < .28 * uy:
+                return "low_vertical_rebound"
+    return None
+
+
+def groundstroke_hand(shot: Shot, pose: Pose, swing: dict[int, Pose]) -> Hand | None:
+    """Vote only on one clearly nearer wrist with a distinct swing excursion."""
+    if pose.wrists_px is None or shot.position_px[1] < pose.head_px[1]:
+        return None
+    left, right = [dist(wrist, shot.position_px) / pose.scale for wrist in pose.wrists_px]
+    if min(left, right) > 1.35 or abs(left - right) < .45:
+        return None
+    follow = [sample for offset, sample in sorted(swing.items()) if offset > 0 and sample.wrists_px is not None]
+    if not follow:
+        return None
+    last = follow[-1]
+    axis = pose.shoulders_px[1][0] - pose.shoulders_px[0][0]
+    follow_axis = last.shoulders_px[1][0] - last.shoulders_px[0][0]
+    if abs(axis) < .25 * pose.scale or abs(follow_axis) < .25 * last.scale or axis * follow_axis <= 0:
+        return None
+
+    def relative(sample: Pose, wrist: int) -> Point:
+        return tuple((p - o) / sample.scale for p, o in zip(sample.wrists_px[wrist], sample.torso_px))
+
+    active = int(right < left)
+    travel = [dist(relative(pose, wrist), relative(last, wrist)) for wrist in (0, 1)]
+    if travel[active] >= .75 and travel[active] - travel[1 - active] >= .65:
+        return "right" if active else "left"
+    return None
+
+
+def _stroke_side(shot: Shot, pose: Pose, hand: Hand, swing: dict[int, Pose] | None, axis: float) -> bool | None:
+    offset = (shot.position_px[0] - pose.torso_px[0]) / pose.scale
+    if not axis:
+        return None
+    if swing is not None:
+        # A reliable cross-body swing starts laterally and finishes on the
+        # other side. Use it when the event falls late and the ball is central.
+        # Check the shoulder ordering at the ends before treating the wrist
+        # labels as a continuous anatomical limb.
+        wrist = int(hand == "right")
+        path = {frame: (sample.wrists_px[wrist][0] - sample.torso_px[0]) / sample.scale
+                for frame, sample in sorted(swing.items()) if sample.wrists_px is not None}
+        before, after = [i for i in path if i < 0], [i for i in path if i > 0]
+        side = None
+        if before and after:
+            start, end = before[0], after[-1]
+            if (all((swing[i].shoulders_px[1][0] - swing[i].shoulders_px[0][0]) * axis > 0
+                    for i in (start, end))
+                    and abs(path[start]) >= .55 and abs(path[end]) >= .28 and path[start] * path[end] < 0):
+                side = path[start] > 0
+        if abs(offset) < .30:
+            if side is None:
+                return None
+            offset = 1. if side else -1.
+        elif side is not None and (offset > 0) != side:
+            return None
+        elif len(path) < 2 or max(path.values()) - min(path.values()) < .40:
+            return None
+    elif abs(offset) < .30:
+        return None
+    return offset * axis > 0 if hand == "right" else offset * axis < 0
+
+
 def classify_shot(
     shot: Shot, pose: Pose | None, player: PlayerObservation | None, *,
     first: bool, bounced: bool, hand: Hand = "right", hand_source="configured_default",
-    pose_reason: str | None = None,
+    pose_reason: str | None = None, contact_reason: str | None = None,
+    swing: dict[int, Pose] | None = None, right_direction: float | None = None,
 ) -> ShotClassification:
     def result(kind, reason: str | None = None, confidence: float | None = None):
         return ShotClassification(type=kind, handedness=hand, handedness_source=hand_source,
                                   evidence=Evidence(method="pose_geometry_rules", model=POSE_MODEL,
                                                     confidence=confidence, reason=reason))
 
+    if contact_reason is not None:
+        return result("unknown", contact_reason)
     if pose_reason is not None:
         return result("unknown", pose_reason)
     if player is None:
         return result("unknown", "hitter_unavailable")
     if pose is None:
         return result("unknown", "pose_unavailable")
+    if pose.wrists_px is not None and min(dist(w, shot.position_px) for w in pose.wrists_px) > 1.90 * pose.scale:
+        return result("unknown", "racket_contact_unresolved")
     confidence = min(item for item in (player.confidence, pose.confidence, shot.confidence) if item is not None)
     x, y = player.foot_m
     above_head = shot.position_px[1] < pose.head_px[1]
@@ -146,12 +283,16 @@ def classify_shot(
     left_line, right_line = sidelines("singles")
     if not first and not bounced and left_line <= x <= right_line and abs(y - NET_Y_M) <= SERVICE_DISTANCE_M:
         return result("volley", confidence=confidence)
-    offset = shot.position_px[0] - pose.torso_px[0]
     left, right = pose.shoulders_px
-    shoulder_width = dist(left, right)
-    # A side-on torso or a central ball does not identify the stroke side.
-    axis = right[0] - left[0]
-    if abs(axis) < .35 * max(shoulder_width, 1) or abs(offset) < .25 * max(shoulder_width, 1):
+    shoulders = (right[0] - left[0]) / pose.scale
+    # Court-facing lateral direction resolves flipped COCO labels at contact.
+    # The swing can corroborate lateral contact even when the shoulders overlap.
+    axis = right_direction if right_direction is not None else shoulders if abs(shoulders) >= .25 else 0.
+    if swing is not None and hand_source == "configured_default":
+        observed = groundstroke_hand(shot, pose, swing)
+        if observed is not None and observed != hand:
+            return result("unknown", "handedness_ambiguous")
+    dominant_side = _stroke_side(shot, pose, hand, swing, axis)
+    if dominant_side is None:
         return result("unknown", "contact_side_ambiguous")
-    dominant_side = offset * axis > 0 if hand == "right" else offset * axis < 0
     return result("forehand" if dominant_side else "backhand", confidence=confidence)

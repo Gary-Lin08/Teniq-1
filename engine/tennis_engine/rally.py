@@ -137,7 +137,7 @@ def segment_rallies(
             if serve_results == ["fault"] and shot == server_shot:
                 reason = "serve_fault"
         possible_unclassified_serve = (shot is not None and shot == segment.shots[0] and shot.classification is not None
-                                       and shot.classification.type == "unknown"
+                                       and shot.classification.serve_status_unresolved
                                        and (hitter is None or not 0 < hitter.foot_m[1] < LENGTH_M))
         serve_out_unresolved = (reason == "out_bounce" and server_shot is not None and shot == server_shot
                                 and (service_bounce is None or last_bounce is not service_bounce))

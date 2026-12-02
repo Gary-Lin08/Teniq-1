@@ -44,6 +44,7 @@ calls, with 19 % marked uncertain.
 - **Low frame rates and small balls** (24–30 fps, distant camera) reduce detections. Speed is often withheld
   (2/17 shots published on our amateur test clips).
 - **Hit detection** is the weakest stage (F1 0.58), mostly from missed near-player contacts.
+- **Shot type** is measured only for forehands and backhands on one professional practice video (10 / 13 correct on held-out rallies, 0 wrong). Serve, volley and overhead rules are unit-tested but not benchmarked.
 - **Top-down drone views:** players are found in only a minority of frames (194 of 1,425 on our 60 fps clay drone clip), so most hits come from ball direction changes alone.
 - **Line calls** on automatically calibrated (geometric) courts are withheld until reprojection uncertainty is modelled
   for that path.
