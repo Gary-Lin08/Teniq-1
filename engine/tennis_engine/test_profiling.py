@@ -185,7 +185,11 @@ def test_profile_cli_records_real_pipeline_and_missing_models(tmp_path, monkeypa
         assert profile["peak_rss_bytes"] > 0
     assert profile["torch_version"] == torch.__version__
     assert set(profile["stages"]) == set(profiling.STAGES)
-    assert profile["stages"]["decode"]["frames"] == 22
+    decode = profile["stages"]["decode"]
+    # The analysis, probe, and overlay passes each traverse 11 compressed
+    # frames. The probe pass retrieves only the four scene endpoints.
+    assert decode["frames"] == 33
+    assert decode["timed_sections"] == 35
     assert profile["stages"]["overlay_render"]["frames"] == 11
     assert profile["stages"]["ball_tracking"]["frames_per_s"] is None
     assert profile["unavailable"]["ball"] == "ball_weights_unavailable"
@@ -203,8 +207,9 @@ def test_lite_clip_windows_align_to_real_frames(tmp_path, monkeypatch, scene_len
     cut_ids = {1 + sum(scene_lengths[:i]) for i in range(1, len(scene_lengths))}
 
     @contextmanager
-    def video(*args, **kwargs):
-        yield 25, iter(frames)
+    def video(*args, frame_indices=None, **kwargs):
+        selected = frames if frame_indices is None else (frames[index] for index in frame_indices)
+        yield 25, iter(selected)
 
     class BallStub:
         metadata = {"format": CHECKPOINT_FORMAT, "base_channels": "16", "checkpoint_sha256": "test",

@@ -60,10 +60,17 @@ def paint_mask(frame: np.ndarray) -> np.ndarray:
     values = hsv[frame.shape[0] // 3::8, ::8, 2]
     brightness = max(20, int(np.percentile(values, 45)) - 12)
     contrast = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, _RIDGES)
-    neutral = cv2.inRange(hsv, (0, 0, brightness), (179, 145, 255))
-    tinted = cv2.inRange(hsv, (0, 0, brightness), (179, 185, 255))
-    return ((neutral & cv2.inRange(contrast, 6, 255)) |
-            (tinted & cv2.inRange(contrast, 15, 255)))
+    if hsv.dtype != np.uint8:
+        neutral = cv2.inRange(hsv, (0, 0, brightness), (179, 145, 255))
+        tinted = cv2.inRange(hsv, (0, 0, brightness), (179, 185, 255))
+        return ((neutral & cv2.inRange(contrast, 6, 255)) |
+                (tinted & cv2.inRange(contrast, 15, 255)))
+    # Hue is unrestricted. Reuse its channel to test contrast, saturation,
+    # and brightness together, including the wider high-contrast band.
+    cv2.insertChannel(contrast, hsv, 0)
+    neutral = cv2.inRange(hsv, (6, 0, brightness), (14, 145, 255))
+    tinted = cv2.inRange(hsv, (15, 0, brightness), (255, 185, 255))
+    return cv2.bitwise_or(neutral, tinted)
 
 
 def exclusion_mask(
@@ -92,6 +99,7 @@ class PaintDistance:
         self.excluded = excluded
         self.height, self.width = paint.shape
         self._paint_points = None
+        self._expanded_exclusion: tuple[int, np.ndarray] | None = None
 
     @classmethod
     def from_mask(cls, paint: np.ndarray, player_boxes: Sequence[tuple[float, float, float, float]]) -> "PaintDistance":
@@ -104,6 +112,15 @@ class PaintDistance:
             col, row = points[visible].astype(int).T
             visible[visible] = self.excluded[row, col] == 0
         return visible
+
+    def expanded_exclusion(self, radius: int) -> np.ndarray | None:
+        if self.excluded is None:
+            return None
+        cached = self._expanded_exclusion
+        if cached is None or cached[0] != radius:
+            kernel = np.ones((2 * radius + 1, 2 * radius + 1), np.uint8)
+            cached = self._expanded_exclusion = radius, cv2.dilate(self.excluded, kernel)
+        return cached[1]
 
     def sample(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         x, y = np.clip(points, 0, [self.width - 1, self.height - 1]).T
@@ -315,9 +332,8 @@ def refine_alignment(
     clearance = max_update_px + 1
     valid = visible & np.all((points >= clearance)
                              & (points < [paint.width - clearance, paint.height - clearance]), axis=1)
-    if paint.excluded is not None:
-        radius = int(np.ceil(clearance))
-        expanded = cv2.dilate(paint.excluded, np.ones((2 * radius + 1, 2 * radius + 1), np.uint8))
+    expanded = paint.expanded_exclusion(int(np.ceil(clearance)))
+    if expanded is not None:
         col, row = points[valid].astype(int).T
         valid[valid] = expanded[row, col] == 0
     if valid.sum() < _MIN_SAMPLES:

@@ -82,6 +82,28 @@ PYTHONPATH=engine /opt/miniconda3/bin/python3 -m tennis_engine profile \
 
 Within the sandbox, set `TMPDIR` to a writable directory and use `--device cpu --coreml-compute-units CPU_ONLY` to measure Core ML on CPU.
 
+### Paired arm64 full-analysis profiles
+
+Measured on MacBookPro18,3 with Torch 2.9.1, the Torch CPU device, and the full FP16 TrackNet Core ML package under the `ALL` compute-unit policy. Profiles include overlay rendering. Each unmodified `bede748` control ran immediately before its candidate. Other jobs shared the machine.
+
+The court probe pass retrieves BGR images only at its original probe indices. Paint extraction combines the pixel tests and court refinements reuse the expanded exclusion mask when the radius matches.
+
+| Clip | Source duration (s) | Total wall (s), before → after | Total process CPU (s), before → after | After / duration |
+| --- | ---: | ---: | ---: | ---: |
+| mixkit-880 | 18.44 | 167.82 → 203.47 | 290.00 → 307.61 | 11.04× |
+| pexels-992693 | 13.44 | 232.78 → 266.96 | 252.15 → 252.38 | 19.86× |
+| pexels-8224226, 1080p at 30 fps | 10.53 | 172.44 → 138.41 | 228.82 → 214.22 | 13.14× |
+
+| Clip | Decode wall / stage-thread CPU (s), before → after | Court wall / stage-thread CPU (s), before → after |
+| --- | ---: | ---: |
+| mixkit-880 | 3.87 / 2.58 → 4.15 / 2.39 | 121.81 / 20.88 → 133.03 / 21.64 |
+| pexels-992693 | 12.18 / 5.37 → 10.41 / 4.10 | 157.40 / 34.03 → 159.44 / 31.22 |
+| pexels-8224226 | 7.34 / 4.60 → 5.75 / 3.32 | 146.85 / 36.25 → 114.31 / 30.58 |
+
+All three `analysis.json` files matched byte-for-byte. Stage-thread CPU measures timed caller threads. Total process CPU also includes native workers. Stage wall times overlap. Far-player inference varied from 42.34 to 79.13 wall seconds while taking 10.15 to 10.43 seconds of stage-thread CPU in the pexels-992693 pair.
+
+With `--sequential` on pexels-8224226, total wall time was 204.68 → 172.86 s and total process CPU was 240.73 → 233.99 s. Decode process CPU was 14.70 → 12.77 s and court process CPU was 46.97 → 42.59 s. The reports matched the concurrent baseline byte-for-byte.
+
 ## Lite TrackNet
 
 Lite uses 512×288 inputs by default and predicts the three input frames in chronological order. It advances by three frames within each continuous shot. The last frame repeats to pad short windows at scene boundaries and at the end of the clip. Only real output frames are decoded or included in the training loss. Width and height can both be configured in multiples of eight. `model-info` counts trainable parameters and estimates convolution FLOPs per input window with two operations per multiply-accumulate.

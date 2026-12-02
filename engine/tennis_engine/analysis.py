@@ -716,10 +716,11 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         retry_after: dict[int, int] = {}
         if probes:
             boxed = player_boxes()
-            with timings.measure("court"), timings.video(open_video, config.video, config.fps_override) as (_, frames):
-                for index, frame in enumerate(frames):
-                    if index not in probes:
-                        continue
+            indices = sorted(probes)
+            with timings.measure("court"), timings.video(
+                open_video, config.video, config.fps_override, frame_indices=indices,
+            ) as (_, frames):
+                for index, frame in zip(indices, frames, strict=True):
                     first, stop = probes[index]
                     learned = prior.calibration_at(index)
                     if learned is None and index < retry_after.get(first, first) and index != stop - 1:

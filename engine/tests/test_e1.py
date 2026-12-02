@@ -128,8 +128,9 @@ def test_pipeline_event_fallback_and_frame_specific_court(mode, tmp_path, monkey
     frames = [np.full((720, 1280, 3), value, np.uint8) for value in [0] * 5 + [255] * 5]
 
     @contextmanager
-    def video(*args, **kwargs):
-        yield 30., iter(frames)
+    def video(*args, frame_indices=None, **kwargs):
+        selected = frames if frame_indices is None else (frames[index] for index in frame_indices)
+        yield 30., iter(selected)
 
     monkeypatch.setattr(pipeline, "open_video", video)
     monkeypatch.setattr(pipeline, "load_model", lambda *args: (
