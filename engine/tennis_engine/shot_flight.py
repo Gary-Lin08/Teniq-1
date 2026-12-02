@@ -24,6 +24,7 @@ from .schema import (
     Bounce, BounceTrajectory, CourtKind, Evidence, FlightInlier, FlightReview, HitterEvidence, PlayerObservation,
     Point, Shot, ShotSpeed,
 )
+from .spin import SpinBounce, fit_spin, withhold_spin
 from .trajectory import resting_candidates
 from .uncertainty import BallSigmaCalibration
 
@@ -418,12 +419,81 @@ def _flight_inliers(fit, observations, frame, fps, cameras, image_size, sigma_ca
     return incoming, rebound
 
 
+def _spin_rebound(observations, frame, fps, cameras, image_size, sigma_calibration):
+    """Localize the kink from both image-space legs to supply a ground anchor."""
+    if not observations or observations[-1][0] - frame < max(12, round(.4 * fps)):
+        return None
+    track = [None] * (observations[-1][0] - frame + 1)
+    for index, point in observations:
+        track[index - frame] = point
+    proposals = detect_bounces(track, frame_height=image_size[1], fps=fps)
+    scale = image_size[0] / 1280
+    anchors = []
+    for proposal in proposals:
+        i = proposal.frame
+        location = localize_bounce(track, i, track[i].xy, pixel_scale=scale,
+                                   observation_sigma=lambda p: tuple(detection_sigma(p, image_size, sigma_calibration)))
+        if location.reason is not None:
+            continue
+        at = i + location.offset_frames
+        camera = cameras.at(frame + at)
+        if camera is None or camera.focal_from_prior or camera.plane_rms_px > 3 * scale:
+            continue
+        sigma = hypot(4 * scale, camera.plane_rms_px, np.sqrt(np.linalg.eigvalsh(location.covariance_px)[-1]))
+        anchors.append(SpinBounce(at / fps, location.xy, camera, sigma))
+    return anchors[0] if len(anchors) == 1 else None
+
+
+def _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce):
+    if fps is None or fit.reason == "ambiguous_association":
+        return withhold_spin(fit.reason)
+    anchored = (bounce is not None and bounce.method == "learned" and observations
+                and observations[0][0] < bounce.frame <= observations[-1][0] + 1)
+    anchor = None
+    if anchored and (camera := cameras.at(bounce.frame)) is not None and not camera.focal_from_prior:
+        scale = image_size[0] / 1280
+        nearby = min((dist(bounce.position_px, point.xy) / (1 + abs(i - bounce.frame))
+                      for i, point in observations if abs(i - bounce.frame) <= 2), default=np.inf)
+        if nearby <= 20 * scale and camera.plane_rms_px <= 3 * scale:
+            at = bounce.frame if bounce.time_s is None else np.clip(bounce.time_s * fps, bounce.frame - 1, bounce.frame + 1)
+            anchor = SpinBounce((at - frame) / fps, bounce.position_px, camera, hypot(4 * scale, camera.plane_rms_px))
+    if not anchored:
+        anchor = _spin_rebound(observations, frame, fps, cameras, image_size, sigma_calibration)
+    start = None
+    first, last = 0., np.inf
+    if fit.arc is not None:
+        first, last = fit.first_s - 1e-8, fit.last_s + 1e-8
+        arc = fit.arc
+        position, velocity = state(arc.params, 0., arc.bounced, arc.steps)
+        start = np.r_[position, velocity]
+        if arc.bounced and not anchored and anchor is None:
+            last = min(last, arc.params[5] - .5 / fps)
+    elif not anchored and anchor is None:
+        return withhold_spin(fit.reason or "spin_incoming_unavailable")
+    if anchored:
+        last = min(last, (bounce.frame - frame - .5) / fps)
+    elif anchor is not None:
+        last = min(last, anchor.time_s - .5 / fps)
+    if anchor is not None and last < anchor.time_s - .125:
+        anchor = None
+    rows = [(i, point, camera) for i, point in observations
+            if first <= (i - frame) / fps <= last and (camera := cameras.at(i)) is not None]
+    return fit_spin(
+        np.asarray([(i - frame) / fps for i, _, _ in rows]),
+        np.asarray([point.xy for _, point, _ in rows]), [camera for _, _, camera in rows],
+        np.asarray([detection_sigma(point, image_size, sigma_calibration) for _, point, _ in rows]),
+        image_size=image_size, frame_period_s=1 / fps, start_state=start, bounce=anchor,
+        hitter_m=options["hitter_m"], contact_height_band_m=options["contact_height_band_m"],
+    )
+
+
 def fit_shots(
     points: Sequence[BallPoint | None], shots: Sequence[Shot], bounces: Sequence[Bounce],
     players: dict[int, list[PlayerObservation]], court: CourtTrack, *, fps: float | None,
     image_size: tuple[int, int], camera_cuts: Sequence[int], kind: CourtKind, gap_s: float,
     sigma_calibration: BallSigmaCalibration | None = None,
     candidate_peaks: Sequence[Sequence[BallPoint] | None] | None = None,
+    estimate_spin: bool = True,
 ) -> tuple[list[Shot], list[Bounce]]:
     """Fit each observed stroke, terminating at the next hit, cut or track gap."""
     results = []
@@ -459,6 +529,7 @@ def fit_shots(
         incoming_inliers, rebound_inliers = [], []
         review = None
         associated = False
+        spin_fields = withhold_spin("fps_unknown") if estimate_spin else {}
         if fps is None:
             fit = FlightFit("fps_unknown", 0, 0.)
         else:
@@ -555,6 +626,9 @@ def fit_shots(
                 incoming_inliers, rebound_inliers = _flight_inliers(
                     fit, observations, frame, fps, cameras, image_size, sigma_calibration,
                 )
+            if estimate_spin:
+                spin_fields = _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration,
+                                         options, landings.get(bounce_frame) if hint is not None else None)
         shot = _fitted_hitter(shot, fit, roster)
         landing = None
         if fit.crossing is not None and fps is not None:
@@ -617,7 +691,7 @@ def fit_shots(
                     first_frame=frame, path_m=path.tolist(), incoming=incoming_inliers, rebound=rebound_inliers,
                     fitted_through_frame=frame + round(fit.last_s * fps), predicted_ground_frame=provisional_ground,
                 )
-        results.append(shot.model_copy(update={"speed_kmh": fit.speed_kmh, "speed": ShotSpeed(
+        results.append(shot.model_copy(update={**spin_fields, "speed_kmh": fit.speed_kmh, "speed": ShotSpeed(
             kind="launch", range_kmh=fit.range_kmh, contact_ground_m=fit.start_m[:2] if fit.start_m else None,
             contact_height_m=fit.start_m[2] if fit.start_m else None, bounce_frame=bounce_frame,
             contact_height_band_m=contact_height if player is not None else None,

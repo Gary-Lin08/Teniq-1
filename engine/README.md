@@ -104,11 +104,16 @@ The exporter requires ffmpeg. It ranks observed rallies by shot count, peak repo
 | `court_segments` | Inclusive frame bounds, homography keyframes and fit quality. A single static keyframe applies to its segment. Multiple keyframes interpolate image corners within a segment. Tracked keyframes carry optional paint alignment, and segment quality records the median alignment and tracking gaps. Empty keyframe lists identify uncalibrated intervals. |
 | `ball`, `players` | Frame-indexed ball observations and player tracks. Warm-up frames have null ball positions. Interpolations occupy a separate field with null detection confidence. Player observations retain track IDs and optionally report the near or far player ID. |
 | `shots`, `bounces`, `rallies` | Detected event candidates and inclusive observed rally bounds. Each hit and bounce records its method and has a confidence field. A calibrated bounce includes court position. |
+| `shots[].spin_rpm`, `shots[].spin`, `shots[].sidespin_rpm`, `shots[].sidespin` | Optional incoming-flight spin components in signed RPM, with a model-based range, axis, kind and evidence for each component. |
 | `rally_stats`, `player_stats`, `rally_length` | Counts, distributions, placement and speed summaries with eligible sample counts. |
 | `score`, `score_options`, `rally_overrides` | Replay of model or corrected outcomes. Each rally retains distinct model and effective values. |
 | `warnings`, `overlay` | Missing stages or inputs and the optional relative path to the silent, fixed-FPS MP4. |
 
 Frames are zero-indexed. Event times use nominal FPS and include the fitted fractional offset when bounce localization succeeds. `null` represents an unavailable measurement or stage. Empty lists and zero counts represent a stage that ran and produced no relevant detections. Player stages need court calibration and detector weights. Ball stages need a native TrackNet checkpoint. New measurements record an evidence method, model where applicable, detector support or uncertainty where available, and reasons for unavailable results.
+
+`spin_rpm` is positive for topspin and negative for backspin. Its `axis_court_xyz` is the unit horizontal vector `(-vy, vx, 0)` at launch. `sidespin_rpm` uses axis `(0, 0, 1)` and a positive value deflects the ball toward `(-vy, vx, 0)`. The engine estimates these components from the ball path. Spin about the direction of motion is unmeasured. The output describes incoming flight only.
+
+`spin.range_rpm` and `sidespin.range_rpm` are approximate 95% model-based intervals for the individual components. The comparison fits gravity and quadratic drag to the same pixels with and without Magnus lift. A credible ground-contact observation can help constrain depth. Publication requires a calibrated camera, eight non-interpolated detections across at least 0.28 s, fit improvement and an interval that excludes zero for the component. The range includes allowance for variation in tennis-ball aerodynamics. A withheld component has a null RPM, range, axis and kind, with an `evidence.reason` such as `spin_insufficient_track`, `spin_camera_uncertain`, `spin_not_supported` or `spin_sign_unresolved`. Older analyses may omit the spin fields. Launch speed and landing measurements use the existing gravity-and-drag fit.
 
 ## Dataset and benchmarks
 

@@ -45,8 +45,13 @@ def quantiles(values):
             "p90": float(np.percentile(values, 90)) if values else None}
 
 
-def simulate(cameras, fps, speed, rng):
+def simulate(cameras, fps, speed, rng, *, spin_rpm=None):
     """Draw a visible flight over the net and solve it independently of the fitter."""
+    if spin_rpm is not None:
+        top, side, kick = spin_rpm
+        lift_per_m = 1.225 * np.pi * .0335**2 / (2 * .0577)
+        lift_slope = rng.uniform(.48, .72)
+        roll_off = rng.uniform(.8, 1.2)
     for _ in range(300):
         height = rng.uniform(.65, 2.8)
         far = rng.random() < .5
@@ -58,12 +63,38 @@ def simulate(cameras, fps, speed, rng):
         distance = np.linalg.norm(direction)
         drag = rng.uniform(.0055, .007)
         travel = np.log1p(drag * distance) / (drag * speed)
-        vertical = np.arctan2((.5 * 9.81 * travel**2 - height) / travel, speed)
+        down = 9.81
+        if spin_rpm is not None:
+            if kick:
+                height = rng.uniform(2.7, 3.15)
+                start_y = rng.uniform(0., 2.) if far else rng.uniform(21.7, 23.7)
+                landing_y = NET_Y_M + (1 if far else -1) * rng.uniform(5.4, 6.2)
+                direction[1] = landing_y - start_y
+                distance = np.linalg.norm(direction)
+                travel = np.log1p(drag * distance) / (drag * speed)
+            heading = direction / distance
+            nominal_s = .0335 * np.hypot(top, side) * (2 * np.pi / 60) / speed
+            coefficient = .0335 * (2 * np.pi / 60) * lift_slope / (1 + roll_off * nominal_s)
+            lateral = np.array([-heading[1], heading[0]])
+            direction = direction - .45 * lift_per_m * coefficient * side * speed * travel**2 * lateral
+            distance = np.linalg.norm(direction)
+            down += (1.04 if kick else .9) * lift_per_m * coefficient * top * speed
+            heading = direction / distance
+            omega = (2 * np.pi / 60) * np.array([-heading[1] * top, heading[0] * top, side])
+        vertical = np.arctan2((.5 * down * travel**2 - height) / travel, speed)
         velocity = np.r_[speed * np.cos(vertical) * direction / distance, speed * np.sin(vertical)]
 
         def derivative(_, state):
             v = state[3:]
-            return np.r_[v, GRAVITY - drag * np.linalg.norm(v) * v]
+            velocity_norm = np.linalg.norm(v)
+            acceleration = GRAVITY - drag * velocity_norm * v
+            if spin_rpm is not None:
+                direction = np.cross(omega, v)
+                parameter = .0335 * np.linalg.norm(direction) / max(velocity_norm**2, 1e-12)
+                if parameter > 0:
+                    cl = lift_slope * parameter / (1 + roll_off * parameter)
+                    acceleration += lift_per_m * cl * velocity_norm**2 * direction / np.linalg.norm(direction)
+            return np.r_[v, acceleration]
 
         def ground(_, state):
             return state[2]
@@ -79,6 +110,8 @@ def simulate(cameras, fps, speed, rng):
         if not (0. < contact[0] < 11. and 0. < contact[1] < 24.
                 and (contact[1] > NET_Y_M) == far):
             continue
+        if spin_rpm is not None and kick and abs(contact[1] - NET_Y_M) > 6.40:
+            continue
         mid = np.linspace(0, bounce_time, 40)
         trajectory = incoming.sol(mid)
         net_height = np.interp(NET_Y_M, trajectory[1] if far else trajectory[1, ::-1],
@@ -86,10 +119,14 @@ def simulate(cameras, fps, speed, rng):
         if net_height < 1.04:
             continue
         rebound = contact[3:] * (rng.uniform(.76, .92), rng.uniform(.76, .92), -rng.uniform(.60, .82))
+        if spin_rpm is not None:
+            omega *= .65  # The bounce can change spin. Only incoming truth is scored.
         outgoing = solve_ivp(derivative, (0., .36), np.r_[contact[:2], 0., rebound], events=ground,
                              rtol=1e-8, atol=1e-9, dense_output=True)
         duration = bounce_time + min(outgoing.t[-1], rng.uniform(.19, .35))
         times = np.arange(0., duration, 1 / fps)
+        if spin_rpm is not None and len(times) >= len(cameras):
+            continue
         start_frame = rng.integers(0, len(cameras) - len(times))
         after = times > bounce_time
         xyz = incoming.sol(np.minimum(times, bounce_time))[:3].T
@@ -100,7 +137,7 @@ def simulate(cameras, fps, speed, rng):
             origin = (start_x, start_y, height)
             chord_kmh = 3.6 * dist(origin, contact[:3]) / bounce_time
             return start_frame, pixels, contact[:2], bounce_time, chord_kmh, origin[:2]
-    raise RuntimeError(f"Could not draw a visible shot at {speed * 3.6:.1f} km/h")
+    raise RuntimeError(f"Could not draw a visible shot at {speed * 3.6:.1f} km/h (spin={spin_rpm})")
 
 
 def moving_cameras(cameras, pixels_per_frame, seed):
