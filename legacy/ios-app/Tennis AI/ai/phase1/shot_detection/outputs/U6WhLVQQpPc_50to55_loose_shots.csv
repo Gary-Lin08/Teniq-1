@@ -1,3 +1,0 @@
-shot_id,frame_num,time_sec,x_px,y_px,x_m,y_m,hitter_side,angle_change_deg,speed_before_kmh,speed_after_kmh,confidence
-1,19,0.76,447.8,267.7,8.614,23.887,,171.79,14.28,8.7,0.208
-2,86,3.44,200.25,205.5,1.944,18.845,near,48.35,27.78,9.17,0.062

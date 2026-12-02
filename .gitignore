@@ -1,20 +1,7 @@
 # Python virtual environments
-legacy/ios-app/Tennis AI/ai/ml_env/
-legacy/ios-app/Tennis AI/ai/.venv*/
 **/__pycache__/
 **/*.pyc
 **/*.pyo
-legacy/ios-app/Tennis AI/ai/backend/.env
-
-# GridTrackNet cloned repo (large external dependency)
-legacy/ios-app/Tennis AI/GridTrackNet/
-
-# Xcode derived data / build outputs
-**/DerivedData/
-*.xcuserstate
-**/xcuserdata/
-*.xccheckout
-*.moved-aside
 
 # macOS
 .DS_Store
@@ -67,9 +54,6 @@ output/
 # Third-party models and media (not redistributed)
 .DS_Store
 *.mp4
-legacy/ios-app/Tennis AI/Tennis AI/TrackNet.mlpackage/
-legacy/ios-app/Tennis AI/Tennis AI/ShotRecognitionRNN.mlpackage/
-legacy/ios-app/Tennis AI/ai/phase1/player_tracking/models/
 
 # Local web jobs, model weights and frontend artifacts
 /data/
