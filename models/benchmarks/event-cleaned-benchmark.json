@@ -1,0 +1,4575 @@
+{
+  "schema_version": "tennis-engine.event-benchmark.v1",
+  "dataset": "TrackNet tennis dataset",
+  "split": "test",
+  "games_evaluated": [
+    9,
+    10
+  ],
+  "smoke": false,
+  "pipeline": "cleaned",
+  "tracknet_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+  "source": {
+    "file": "events.json",
+    "sha256": "4d5128522aa3936ad7a3b4434858acb78c66ce6a09bcee6e95d4da6ba8fd4e09"
+  },
+  "checkpoint": {
+    "sha256": "4ef67ff9b3019c263f33bae05d15de378d893cedebf20af29567c1d9b93564b6"
+  },
+  "label_source": "TrackNet hit and bounce annotations with auto-labelled court geometry",
+  "clip_count": 21,
+  "audited_clips": 19,
+  "bootstrap": {
+    "unit": "clip",
+    "method": "percentile",
+    "replicates": 2000
+  },
+  "protocol": {
+    "raw": "Top-one peak replay with original event preparation.",
+    "cleaned": "Linked trajectory with the same event model and audit homographies.",
+    "cleaned_plausibility": "Court plausibility where audits exist, hit spacing, player reach unverified.",
+    "cleaned_production": "Learned court visibility and hit spacing with stride player reach checks."
+  },
+  "event_checkpoint_cleaned_input": false,
+  "conditions": {
+    "raw": {
+      "learned": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 64,
+              "fp": 160,
+              "fn": 29
+            },
+            "precision": 0.2857142857142857,
+            "recall": 0.6881720430107527,
+            "f1": 0.4037854889589905,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.22841749042657403,
+                  0.33640885324353065
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6,
+                  0.7629116552119127
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.33191298540215625,
+                  0.46602204857000024
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 8,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 8,
+                "fp": 9,
+                "fn": 1
+              },
+              "game9/Clip3": {
+                "tp": 6,
+                "fp": 19,
+                "fn": 4
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 4,
+                "fp": 14,
+                "fn": 4
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 7,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 7,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 12,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 6,
+                "fp": 11,
+                "fn": 2
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 9,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 3,
+                "fp": 6,
+                "fn": 1
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 6,
+                "fp": 9,
+                "fn": 1
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 5,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 0,
+                "fp": 4,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 6,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 11,
+                "fp": 20,
+                "fn": 4
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 80,
+              "fp": 144,
+              "fn": 13
+            },
+            "precision": 0.35714285714285715,
+            "recall": 0.8602150537634409,
+            "f1": 0.5047318611987381,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.3005772450172147,
+                  0.39916201555248965
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.7934688905547226,
+                  0.9126453314155578
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.4398247213590607,
+                  0.5531993405040433
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 7,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 8,
+                "fp": 9,
+                "fn": 1
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 16,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 12,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 7,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 7,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 7,
+                "fp": 10,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 6,
+                "fp": 11,
+                "fn": 2
+              },
+              "game10/Clip2": {
+                "tp": 2,
+                "fp": 8,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 5,
+                "fn": 0
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 8,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 4,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 3,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 6,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 14,
+                "fp": 17,
+                "fn": 1
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 68,
+              "fp": 77,
+              "fn": 30
+            },
+            "precision": 0.4689655172413793,
+            "recall": 0.6938775510204082,
+            "f1": 0.5596707818930041,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.3968040907638223,
+                  0.5384615384615384
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5964827935222672,
+                  0.7889035087719297
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.4782528772378517,
+                  0.6355140186915887
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 8,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 6,
+                "fp": 7,
+                "fn": 3
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 2,
+                "fp": 10,
+                "fn": 5
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 3,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 1
+              },
+              "game10/Clip1": {
+                "tp": 6,
+                "fp": 5,
+                "fn": 2
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 7,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 3,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 0
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 11,
+                "fp": 12,
+                "fn": 4
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 77,
+              "fp": 68,
+              "fn": 21
+            },
+            "precision": 0.5310344827586206,
+            "recall": 0.7857142857142857,
+            "f1": 0.6337448559670782,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.4885417602155366,
+                  0.5798361344537816
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.719092345505618,
+                  0.8469387755102041
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.5887076545474161,
+                  0.6804979253112033
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 7,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 7,
+                "fp": 6,
+                "fn": 2
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 7,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 1
+              },
+              "game10/Clip1": {
+                "tp": 7,
+                "fp": 4,
+                "fn": 1
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 7,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 0
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 12,
+                "fp": 11,
+                "fn": 3
+              }
+            }
+          }
+        }
+      },
+      "heuristic_trajectory": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 59,
+              "fp": 136,
+              "fn": 34
+            },
+            "precision": 0.30256410256410254,
+            "recall": 0.6344086021505376,
+            "f1": 0.4097222222222222,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.2631578947368421,
+                  0.3546099290780142
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5522349191542288,
+                  0.7273051948051946
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.36277604834279437,
+                  0.4666666666666667
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 6,
+                "fp": 11,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 6,
+                "fp": 18,
+                "fn": 4
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 14,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 5,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 8,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 6,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 5,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 3,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 5,
+                "fp": 12,
+                "fn": 2
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 5,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 3,
+                "fp": 5,
+                "fn": 0
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 8,
+                "fp": 24,
+                "fn": 7
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 68,
+              "fp": 127,
+              "fn": 25
+            },
+            "precision": 0.3487179487179487,
+            "recall": 0.7311827956989247,
+            "f1": 0.4722222222222222,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.3139455602536998,
+                  0.3971699399890889
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6521658615136876,
+                  0.8307692307692308
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.43260188087774293,
+                  0.5239860455373113
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 7,
+                "fp": 10,
+                "fn": 2
+              },
+              "game9/Clip3": {
+                "tp": 7,
+                "fp": 17,
+                "fn": 3
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 7,
+                "fp": 13,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 5,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 7,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 6,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 5,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 6,
+                "fp": 11,
+                "fn": 1
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 5,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 3,
+                "fp": 5,
+                "fn": 0
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 4,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 23,
+                "fn": 6
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 60,
+              "fp": 51,
+              "fn": 38
+            },
+            "precision": 0.5405405405405406,
+            "recall": 0.6122448979591837,
+            "f1": 0.5741626794258373,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.4782608695652174,
+                  0.6181818181818182
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5277723097112861,
+                  0.7093117029257314
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.514055286566828,
+                  0.6470588235294118
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 3,
+                "fp": 3,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 5,
+                "fp": 8,
+                "fn": 4
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 5,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 1
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 1
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 5,
+                "fp": 3,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 7,
+                "fp": 8,
+                "fn": 8
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 67,
+              "fp": 44,
+              "fn": 31
+            },
+            "precision": 0.6036036036036037,
+            "recall": 0.6836734693877551,
+            "f1": 0.6411483253588517,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.5495495495495496,
+                  0.6705918220946915
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5892857142857143,
+                  0.7872406914893617
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.5850185528756957,
+                  0.7045633971291866
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 3,
+                "fp": 3,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 7,
+                "fp": 6,
+                "fn": 2
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 5,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 2,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 3,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 5,
+                "fp": 3,
+                "fn": 2
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip7": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 8,
+                "fp": 7,
+                "fn": 7
+              }
+            }
+          }
+        }
+      }
+    },
+    "cleaned": {
+      "learned": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 52,
+              "fp": 32,
+              "fn": 41
+            },
+            "precision": 0.6190476190476191,
+            "recall": 0.5591397849462365,
+            "f1": 0.5875706214689266,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.5050257731958763,
+                  0.7324178403755868
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.4375,
+                  0.6962217107786728
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.4819233136927271,
+                  0.6923076923076923
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 5,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 5
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 5,
+                "fn": 10
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 53,
+              "fp": 31,
+              "fn": 40
+            },
+            "precision": 0.6309523809523809,
+            "recall": 0.5698924731182796,
+            "f1": 0.5988700564971752,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.5203609221466364,
+                  0.746031746031746
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.44943106075033323,
+                  0.7115530303030303
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.4969485553206483,
+                  0.7042333546734955
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 4,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 5,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 5
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 5,
+                "fn": 10
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 79,
+              "fp": 25,
+              "fn": 19
+            },
+            "precision": 0.7596153846153846,
+            "recall": 0.8061224489795918,
+            "f1": 0.7821782178217822,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6712283705839942,
+                  0.8539658486102896
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6868686868686869,
+                  0.9066666666666666
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.6846728307254623,
+                  0.8695853462157809
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 2,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 14,
+                "fp": 5,
+                "fn": 1
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 80,
+              "fp": 24,
+              "fn": 18
+            },
+            "precision": 0.7692307692307693,
+            "recall": 0.8163265306122449,
+            "f1": 0.7920792079207921,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6796729244402985,
+                  0.864202762084118
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6951050135501354,
+                  0.9181864564007421
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.690138785931966,
+                  0.8833358895705521
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 7,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 14,
+                "fp": 5,
+                "fn": 1
+              }
+            }
+          }
+        }
+      },
+      "heuristic_trajectory": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 26,
+              "fp": 8,
+              "fn": 67
+            },
+            "precision": 0.7647058823529411,
+            "recall": 0.27956989247311825,
+            "f1": 0.4094488188976378,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6,
+                  0.8947642543859647
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.17037037037037037,
+                  0.41025641025641024
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.26863672707889125,
+                  0.552854177477945
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 14
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 28,
+              "fp": 6,
+              "fn": 65
+            },
+            "precision": 0.8235294117647058,
+            "recall": 0.3010752688172043,
+            "f1": 0.4409448818897638,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6578947368421053,
+                  0.96
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.1825889328063241,
+                  0.44829345531315967
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.28813220338983053,
+                  0.5977118917176926
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 14
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 66,
+              "fp": 4,
+              "fn": 32
+            },
+            "precision": 0.9428571428571428,
+            "recall": 0.673469387755102,
+            "f1": 0.7857142857142857,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8833333333333333,
+                  1.0
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5730282535180539,
+                  0.7708559782608695
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7086614173228346,
+                  0.8548493208828523
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 6
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 66,
+              "fp": 4,
+              "fn": 32
+            },
+            "precision": 0.9428571428571428,
+            "recall": 0.673469387755102,
+            "f1": 0.7857142857142857,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8833333333333333,
+                  1.0
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5730282535180539,
+                  0.7708559782608695
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7086614173228346,
+                  0.8548493208828523
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 6
+              }
+            }
+          }
+        }
+      }
+    },
+    "cleaned_plausibility": {
+      "learned": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 52,
+              "fp": 24,
+              "fn": 41
+            },
+            "precision": 0.6842105263157895,
+            "recall": 0.5591397849462365,
+            "f1": 0.6153846153846154,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.5599880952380953,
+                  0.7903406355320172
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.4375,
+                  0.6962217107786728
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.5043317230273752,
+                  0.7231698521456905
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 5
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 10
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 53,
+              "fp": 23,
+              "fn": 40
+            },
+            "precision": 0.6973684210526315,
+            "recall": 0.5698924731182796,
+            "f1": 0.6272189349112426,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.5789268092105263,
+                  0.8055555555555556
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.44943106075033323,
+                  0.7115530303030303
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.5197426239799121,
+                  0.7337299391256226
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 2
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 2,
+                "fp": 2,
+                "fn": 5
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 10
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 79,
+              "fp": 25,
+              "fn": 19
+            },
+            "precision": 0.7596153846153846,
+            "recall": 0.8061224489795918,
+            "f1": 0.7821782178217822,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6712283705839942,
+                  0.8539658486102896
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6868686868686869,
+                  0.9066666666666666
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.6846728307254623,
+                  0.8695853462157809
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 2,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 14,
+                "fp": 5,
+                "fn": 1
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 80,
+              "fp": 24,
+              "fn": 18
+            },
+            "precision": 0.7692307692307693,
+            "recall": 0.8163265306122449,
+            "f1": 0.7920792079207921,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6796729244402985,
+                  0.864202762084118
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6951050135501354,
+                  0.9181864564007421
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.690138785931966,
+                  0.8833358895705521
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 7,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 14,
+                "fp": 5,
+                "fn": 1
+              }
+            }
+          }
+        }
+      },
+      "heuristic_trajectory": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 26,
+              "fp": 8,
+              "fn": 67
+            },
+            "precision": 0.7647058823529411,
+            "recall": 0.27956989247311825,
+            "f1": 0.4094488188976378,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6,
+                  0.8947642543859647
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.17037037037037037,
+                  0.41025641025641024
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.26863672707889125,
+                  0.552854177477945
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 14
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 28,
+              "fp": 6,
+              "fn": 65
+            },
+            "precision": 0.8235294117647058,
+            "recall": 0.3010752688172043,
+            "f1": 0.4409448818897638,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6578947368421053,
+                  0.96
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.1825889328063241,
+                  0.44829345531315967
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.28813220338983053,
+                  0.5977118917176926
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 14
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 66,
+              "fp": 4,
+              "fn": 32
+            },
+            "precision": 0.9428571428571428,
+            "recall": 0.673469387755102,
+            "f1": 0.7857142857142857,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8833333333333333,
+                  1.0
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5730282535180539,
+                  0.7708559782608695
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7086614173228346,
+                  0.8548493208828523
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 6
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 66,
+              "fp": 4,
+              "fn": 32
+            },
+            "precision": 0.9428571428571428,
+            "recall": 0.673469387755102,
+            "f1": 0.7857142857142857,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8833333333333333,
+                  1.0
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5730282535180539,
+                  0.7708559782608695
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7086614173228346,
+                  0.8548493208828523
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 6
+              }
+            }
+          }
+        }
+      }
+    },
+    "cleaned_production": {
+      "learned": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 40,
+              "fp": 6,
+              "fn": 53
+            },
+            "precision": 0.8695652173913043,
+            "recall": 0.43010752688172044,
+            "f1": 0.5755395683453237,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.7646671826625386,
+                  0.9608031674208144
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.32372440509131156,
+                  0.5368585526315789
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.46151315789473685,
+                  0.6762589928057554
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 7,
+                "fp": 1,
+                "fn": 3
+              },
+              "game9/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 3
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 6
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 10
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 40,
+              "fp": 6,
+              "fn": 53
+            },
+            "precision": 0.8695652173913043,
+            "recall": 0.43010752688172044,
+            "f1": 0.5755395683453237,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.7646671826625386,
+                  0.9608031674208144
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.32372440509131156,
+                  0.5368585526315789
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.46151315789473685,
+                  0.6762589928057554
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 7,
+                "fp": 1,
+                "fn": 3
+              },
+              "game9/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 3
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip3": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 6
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 10
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 78,
+              "fp": 22,
+              "fn": 20
+            },
+            "precision": 0.78,
+            "recall": 0.7959183673469388,
+            "f1": 0.7878787878787878,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6812728937728938,
+                  0.8734310179768109
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6849277843954734,
+                  0.8928571428571429
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.686557796790108,
+                  0.8817271087958325
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 6,
+                "fp": 2,
+                "fn": 1
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 13,
+                "fp": 2,
+                "fn": 2
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 79,
+              "fp": 21,
+              "fn": 19
+            },
+            "precision": 0.79,
+            "recall": 0.8061224489795918,
+            "f1": 0.797979797979798,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6901287032540068,
+                  0.8863743567753001
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.6915830160378447,
+                  0.9032258064516129
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.6929749679075738,
+                  0.8912049107290188
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 4,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 9,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 7,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 1,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 3,
+                "fp": 4,
+                "fn": 5
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 2,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 3,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip8": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip12": {
+                "tp": 13,
+                "fp": 2,
+                "fn": 2
+              }
+            }
+          }
+        }
+      },
+      "heuristic_trajectory": {
+        "hit": {
+          "2": {
+            "counts": {
+              "tp": 25,
+              "fp": 6,
+              "fn": 68
+            },
+            "precision": 0.8064516129032258,
+            "recall": 0.26881720430107525,
+            "f1": 0.4032258064516129,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.6666666666666666,
+                  0.92
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.16174357674104126,
+                  0.396564401622718
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.2627700361277004,
+                  0.5416666666666666
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 4,
+                "fp": 1,
+                "fn": 5
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 14
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 27,
+              "fp": 4,
+              "fn": 66
+            },
+            "precision": 0.8709677419354839,
+            "recall": 0.2903225806451613,
+            "f1": 0.43548387096774194,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.7391304347826086,
+                  0.9706092436974789
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.17307692307692307,
+                  0.4383621725546743
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.28368529691965705,
+                  0.5937577351485148
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 4
+              },
+              "game9/Clip3": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 7
+              },
+              "game9/Clip4": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 3
+              },
+              "game9/Clip6": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip9": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 5
+              },
+              "game10/Clip1": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip2": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip3": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 1,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip6": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 7
+              },
+              "game10/Clip7": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip9": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip10": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip12": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 14
+              }
+            }
+          }
+        },
+        "bounce": {
+          "2": {
+            "counts": {
+              "tp": 67,
+              "fp": 6,
+              "fn": 31
+            },
+            "precision": 0.9178082191780822,
+            "recall": 0.6836734693877551,
+            "f1": 0.783625730994152,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8684086395233367,
+                  0.9714671814671813
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5864596836919885,
+                  0.7849855019934756
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7142664092664093,
+                  0.8529509803921568
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 6
+              }
+            }
+          },
+          "4": {
+            "counts": {
+              "tp": 67,
+              "fp": 6,
+              "fn": 31
+            },
+            "precision": 0.9178082191780822,
+            "recall": 0.6836734693877551,
+            "f1": 0.783625730994152,
+            "ci95": {
+              "precision": {
+                "interval": [
+                  0.8684086395233367,
+                  0.9714671814671813
+                ],
+                "valid_replicates": 2000
+              },
+              "recall": {
+                "interval": [
+                  0.5864596836919885,
+                  0.7849855019934756
+                ],
+                "valid_replicates": 2000
+              },
+              "f1": {
+                "interval": [
+                  0.7142664092664093,
+                  0.8529509803921568
+                ],
+                "valid_replicates": 2000
+              }
+            },
+            "per_clip": {
+              "game9/Clip1": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip2": {
+                "tp": 5,
+                "fp": 2,
+                "fn": 3
+              },
+              "game9/Clip3": {
+                "tp": 8,
+                "fp": 1,
+                "fn": 1
+              },
+              "game9/Clip4": {
+                "tp": 3,
+                "fp": 1,
+                "fn": 0
+              },
+              "game9/Clip5": {
+                "tp": 5,
+                "fp": 1,
+                "fn": 2
+              },
+              "game9/Clip6": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0
+              },
+              "game9/Clip7": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip8": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game9/Clip9": {
+                "tp": 6,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip1": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 4
+              },
+              "game10/Clip2": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip3": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 3
+              },
+              "game10/Clip4": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip5": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip6": {
+                "tp": 7,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip7": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip8": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip9": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0
+              },
+              "game10/Clip10": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 1
+              },
+              "game10/Clip11": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 2
+              },
+              "game10/Clip12": {
+                "tp": 9,
+                "fp": 1,
+                "fn": 6
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Held-out broadcast footage with auto-labelled court geometry. The production condition uses the learned court visibility gate and player reach checks."
+  ]
+}

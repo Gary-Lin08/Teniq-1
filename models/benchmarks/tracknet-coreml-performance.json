@@ -1,0 +1,22 @@
+{
+  "schema_version": "tennis-engine.tracknet-performance.v1",
+  "source": "Local M1 Pro measurements supplied with the analysis-mode task",
+  "hardware": "M1 Pro Neural Engine",
+  "backend": "Core ML",
+  "precision": "FP16",
+  "measurements": [
+    {
+      "checkpoint_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+      "milliseconds_per_call": 39,
+      "frames_per_call": 1
+    },
+    {
+      "checkpoint_sha256": "1a2f532320ecc57ed550dd4f4a030b0ffdeb652220578a59422eb22a70c73054",
+      "milliseconds_per_call": 4.6,
+      "frames_per_call": 3
+    }
+  ],
+  "limitations": [
+    "TrackNet inference timing. Overall analysis also includes decoding, court and player detection, event analysis and rendering."
+  ]
+}

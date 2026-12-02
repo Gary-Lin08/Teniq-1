@@ -1,0 +1,715 @@
+{
+  "schema_version": "tennis-engine.court-benchmark.v1",
+  "split": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation": [
+      8
+    ],
+    "test": [
+      9,
+      10
+    ]
+  },
+  "dataset": "TrackNet tennis dataset",
+  "date": "2026-12-01",
+  "code_sha256": "b7c36937dd0a53954635e9ad68e9fa54f13e85e138d058b8f3b4663c7b03c19b",
+  "games_evaluated": [
+    9,
+    10
+  ],
+  "label_source": "stability and white-line audited Hough pseudo-labels",
+  "checkpoint": {
+    "sha256": "472a3eb4b024aced19e051b5c2e618025faf07a88591b44bd58ba3edbad97b8f",
+    "steps": 2592,
+    "completed_epochs": 18,
+    "base_channels": 16,
+    "run_kind": "training"
+  },
+  "device": "cuda",
+  "seed": 17,
+  "smoke": false,
+  "frames_per_clip": 12,
+  "fit_scope": "independent frames before temporal smoothing",
+  "bootstrap": {
+    "unit": "accepted_clip",
+    "method": "percentile",
+    "requested_replicates": 2000
+  },
+  "clip_label_sha256": {
+    "game9/Clip1": "fc1fe57a38f17eeb9c16fb01c9e11ae037fa445014e038c3ffacb07f730f833a",
+    "game9/Clip2": "d03560ab232440559b4a9cac0e92704819a84266f3ab409493e96a87a122c747",
+    "game9/Clip3": "263646618611a1bfe0d5be96a4996f7a107490a45c88ac6acdf1405ddad6b7ac",
+    "game9/Clip4": "3ee66fb07bec17de0ceaa48951342599dba563c043eb330b7f9557c508e04828",
+    "game9/Clip5": "ba554e5aa090948a0211c98bfbbe8429e6318322328ffaebd1de0bf31d290814",
+    "game9/Clip6": "50b36a1da5de2b4aa693239b46c0dae30c2e395a0a628f3d39c5b7da1dddb738",
+    "game9/Clip7": "e7baec147da02086cb4a75e6161bd0a536e5e64a2c81f42bd4d75c63075c5b31",
+    "game9/Clip8": "5132b22e4b63dbc78bf299d58878aa4411496314da0aff693e8e7a36205e9745",
+    "game9/Clip9": "4a52bc5fa6b5f7dbbed6b81e9672b4f8b7e141488469ef39c92705e8d9b54b72",
+    "game10/Clip1": "7024bae805e8ca189c9bc0f1e7a93aaf400dba6ebb9b624af3b2d7661b12c0a6",
+    "game10/Clip2": "dda09f31cb40877fcc8173dcdac36577e1a954924851b360b2ada22fe4fe7fe1",
+    "game10/Clip3": "247c81967bfb05b53f2b65c0a691a7f14c98802ca93c95a68298b2244b5ba72f",
+    "game10/Clip4": "16a92bcee1d07e72ee237beac47d9b71ba41b21cad7c748abad272be84789d70",
+    "game10/Clip5": "1bcc55917cf54ab512e571e3e9b938b61d58f947a016b7cabf5a634345ba3b88",
+    "game10/Clip6": "80392a96ad0a26e94fe7e46b37c183ccc346fd0bac6eaa163a34d5e0f931411b",
+    "game10/Clip7": "f1311e9445336612fff4fcbc76a7722bdf51b13d491d49c2940afcad02d6f6ae",
+    "game10/Clip8": "f4d10e534e71e9ab6092811e92470b6b726a06a4ff244bc3eda8acf6f3844a71",
+    "game10/Clip9": "18fdff27c5f2923b4e317b6db6e05f35458169bfa8fc7b6711faef660b5161e3",
+    "game10/Clip10": "23f99b55d68c17ef2accfa933f1776519562f34aa832184c03ac8e752e4b8a2e",
+    "game10/Clip11": "1f0963a50c0522ffc5f3d05b29eed4e36cbbd03d47cc949309c82ed46cade6fc",
+    "game10/Clip12": "6bef9b5048eec4f7bfff53725d152deb43e00ee189e48fb006347b99a07d7236"
+  },
+  "conditions": {
+    "original": {
+      "keypoints": {
+        "visible": 3192,
+        "argmax_error_px": {
+          "count": 3192,
+          "mean": 3.687401610479711,
+          "median": 2.1480849702951277,
+          "ci95": {
+            "mean": {
+              "interval": [
+                2.8222294094793283,
+                4.692402034100879
+              ],
+              "valid_replicates": 2000
+            },
+            "median": {
+              "interval": [
+                1.8467130582904465,
+                2.421628701334758
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confident_error_px": {
+          "count": 3192,
+          "mean": 3.687401610479711,
+          "median": 2.1480849702951277,
+          "ci95": {
+            "mean": {
+              "interval": [
+                2.8222294094793283,
+                4.692402034100879
+              ],
+              "valid_replicates": 2000
+            },
+            "median": {
+              "interval": [
+                1.8467130582904465,
+                2.421628701334758
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confidence_threshold": 0.35,
+        "pck": {
+          "5": 0.9696115288220551,
+          "10": 0.9774436090225563,
+          "20": 0.981203007518797,
+          "ci95": {
+            "5": {
+              "interval": [
+                0.9545739348370927,
+                0.981829573934837
+              ],
+              "valid_replicates": 2000
+            },
+            "10": {
+              "interval": [
+                0.9661575814536341,
+                0.9877819548872181
+              ],
+              "valid_replicates": 2000
+            },
+            "20": {
+              "interval": [
+                0.9718045112781954,
+                0.9893483709273183
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confidence_gated_pck": {
+          "5": 0.9696115288220551,
+          "10": 0.9774436090225563,
+          "20": 0.981203007518797,
+          "ci95": {
+            "5": {
+              "interval": [
+                0.9545739348370927,
+                0.981829573934837
+              ],
+              "valid_replicates": 2000
+            },
+            "10": {
+              "interval": [
+                0.9661575814536341,
+                0.9877819548872181
+              ],
+              "valid_replicates": 2000
+            },
+            "20": {
+              "interval": [
+                0.9718045112781954,
+                0.9893483709273183
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        }
+      },
+      "homography": {
+        "frames": 228,
+        "successful_fits": 228,
+        "success_rate": 1.0,
+        "ci95": {
+          "success_rate": {
+            "interval": [
+              1.0,
+              1.0
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "bounce_error_m": {
+        "count": 79,
+        "mean": 0.08903486296555091,
+        "median": 0.0708153412922621,
+        "visible_labels": 79,
+        "outside_frame_labels": 0,
+        "ci95": {
+          "mean": {
+            "interval": [
+              0.07058739308501145,
+              0.11101334897626276
+            ],
+            "valid_replicates": 2000
+          },
+          "median": {
+            "interval": [
+              0.0507010151342624,
+              0.09174131405019578
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "clips": [
+        {
+          "clip": "game9/Clip1",
+          "accepted_audit": true,
+          "audit_sha256": "d7376591f655007bfd2809a61323622022bc13fc9cab10cfaa12966c03992578",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game9/Clip2",
+          "accepted_audit": true,
+          "audit_sha256": "7950409350465fde7816b0d6c400699d5e80919530c5e2a3a99ad1dd36e61ce7",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game9/Clip3",
+          "accepted_audit": true,
+          "audit_sha256": "273bf3ead83cc67a7b086cd128cad8cfcd2009ec58c16b75897e957d3ea3e15d",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 9,
+          "bounce_projections": 9
+        },
+        {
+          "clip": "game9/Clip4",
+          "accepted_audit": true,
+          "audit_sha256": "dd508982397986b6ada89f6f81313cbf0aed9d93fc8c0957a030b07b94e34fb7",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game9/Clip5",
+          "accepted_audit": true,
+          "audit_sha256": "03ecc365fd6f3e7d7bc34dbaae8cd34fcb05cda1f96af998c59c0ad09b6f202a",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 7,
+          "bounce_projections": 7
+        },
+        {
+          "clip": "game9/Clip6",
+          "accepted_audit": true,
+          "audit_sha256": "6545c1ba87557b76b5f5328bd9467cae0f0f38a6f1028b5408cd399a514d2404",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game9/Clip7",
+          "accepted_audit": true,
+          "audit_sha256": "5107c66bd0e319780fe326c202094a52d60fdcc54d3802566d7b11608c85f3da",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game9/Clip8",
+          "accepted_audit": true,
+          "audit_sha256": "5603c0b288641d19b40c25a60f038873afbea762637ff2df5a51c79931634863",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game9/Clip9",
+          "accepted_audit": true,
+          "audit_sha256": "4d5e76cafa8bffa44e60639dea06e7d5f0dc690b7fa2787e0340fbc5787d8e96",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 6,
+          "bounce_projections": 6
+        },
+        {
+          "clip": "game10/Clip1",
+          "accepted_audit": true,
+          "audit_sha256": "57afefa5052e01b767f626a89e6063c227b9b2a3deac5e7d5692bb9b9f381bd5",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game10/Clip2",
+          "accepted_audit": true,
+          "audit_sha256": "373ce7aefa256233c5f8830c11dd911488ddd6b37c6b1ec0b77cfe8f96449314",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip3",
+          "accepted_audit": true,
+          "audit_sha256": "54268c6cd90552b5ca8801efcc09eea4ddce63e0de8ea8ab91aff811f8cba285",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 7,
+          "bounce_projections": 7
+        },
+        {
+          "clip": "game10/Clip4",
+          "accepted_audit": true,
+          "audit_sha256": "31b927c2206c2b61b4dc6068bb9674b5b06613577f57c070b29284bae41f2c66",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game10/Clip5",
+          "accepted_audit": true,
+          "audit_sha256": "6ed2ad0597c694b59e2c0f818b669adc18b144996f21713950f5ff15f11fa082",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip6",
+          "accepted_audit": true,
+          "audit_sha256": "41387d96093c52588bcb2c0d4b941e2f23d8681f9bccd53fa97e2f45fc5247ec",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game10/Clip7",
+          "accepted_audit": true,
+          "audit_sha256": "5dba8a2ca6eb7fbf303fc2c8ffeec12478ea642f6c241f8c7087f1604812ec91",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 4,
+          "bounce_projections": 4
+        },
+        {
+          "clip": "game10/Clip8",
+          "accepted_audit": true,
+          "audit_sha256": "8ea2aad07932df0528f30e84694c24c6b10a0a926d98e74fce36c06e1f157530",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game10/Clip9",
+          "accepted_audit": true,
+          "audit_sha256": "8359dc144ccea9cfd41c28fb346ebab456372253f5a06f262ab8f8bd2275e0bb",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game10/Clip10",
+          "accepted_audit": false
+        },
+        {
+          "clip": "game10/Clip11",
+          "accepted_audit": true,
+          "audit_sha256": "9961f9b82beb38f390ee4933aa801b69a2695f440089c378206e6d83d2b2f6da",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip12",
+          "accepted_audit": false
+        }
+      ]
+    },
+    "synthetic_pan_zoom": {
+      "keypoints": {
+        "visible": 2954,
+        "argmax_error_px": {
+          "count": 2954,
+          "mean": 7.401479369273634,
+          "median": 1.8688071304720597,
+          "ci95": {
+            "mean": {
+              "interval": [
+                4.920064458011709,
+                10.095229228976184
+              ],
+              "valid_replicates": 2000
+            },
+            "median": {
+              "interval": [
+                1.7452481087409368,
+                2.00620170118698
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confident_error_px": {
+          "count": 2948,
+          "mean": 7.124386849420024,
+          "median": 1.8655191346084243,
+          "ci95": {
+            "mean": {
+              "interval": [
+                4.715134143367235,
+                9.789918135811263
+              ],
+              "valid_replicates": 2000
+            },
+            "median": {
+              "interval": [
+                1.7442548322633884,
+                2.0055458939816058
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confidence_threshold": 0.35,
+        "pck": {
+          "5": 0.929587000677048,
+          "10": 0.9563303994583615,
+          "20": 0.960054163845633,
+          "ci95": {
+            "5": {
+              "interval": [
+                0.9056152235484339,
+                0.9507012186234394
+              ],
+              "valid_replicates": 2000
+            },
+            "10": {
+              "interval": [
+                0.9399642457056975,
+                0.9714387715454569
+              ],
+              "valid_replicates": 2000
+            },
+            "20": {
+              "interval": [
+                0.9444985000752528,
+                0.9739526046658669
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        },
+        "confidence_gated_pck": {
+          "5": 0.9289099526066351,
+          "10": 0.9553148273527421,
+          "20": 0.9590385917400135,
+          "ci95": {
+            "5": {
+              "interval": [
+                0.9049057214492694,
+                0.9502415431224442
+              ],
+              "valid_replicates": 2000
+            },
+            "10": {
+              "interval": [
+                0.93900321063242,
+                0.9705087244197601
+              ],
+              "valid_replicates": 2000
+            },
+            "20": {
+              "interval": [
+                0.9437894965587662,
+                0.9729755061810277
+              ],
+              "valid_replicates": 2000
+            }
+          }
+        }
+      },
+      "homography": {
+        "frames": 228,
+        "successful_fits": 228,
+        "success_rate": 1.0,
+        "ci95": {
+          "success_rate": {
+            "interval": [
+              1.0,
+              1.0
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "bounce_error_m": {
+        "count": 79,
+        "mean": 0.06045004686937526,
+        "median": 0.037896517635484524,
+        "visible_labels": 79,
+        "outside_frame_labels": 0,
+        "ci95": {
+          "mean": {
+            "interval": [
+              0.04804659828788525,
+              0.07836593136565996
+            ],
+            "valid_replicates": 2000
+          },
+          "median": {
+            "interval": [
+              0.0318173258472807,
+              0.05126259309398456
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "clips": [
+        {
+          "clip": "game9/Clip1",
+          "accepted_audit": true,
+          "audit_sha256": "d7376591f655007bfd2809a61323622022bc13fc9cab10cfaa12966c03992578",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game9/Clip2",
+          "accepted_audit": true,
+          "audit_sha256": "7950409350465fde7816b0d6c400699d5e80919530c5e2a3a99ad1dd36e61ce7",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game9/Clip3",
+          "accepted_audit": true,
+          "audit_sha256": "273bf3ead83cc67a7b086cd128cad8cfcd2009ec58c16b75897e957d3ea3e15d",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 9,
+          "bounce_projections": 9
+        },
+        {
+          "clip": "game9/Clip4",
+          "accepted_audit": true,
+          "audit_sha256": "dd508982397986b6ada89f6f81313cbf0aed9d93fc8c0957a030b07b94e34fb7",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game9/Clip5",
+          "accepted_audit": true,
+          "audit_sha256": "03ecc365fd6f3e7d7bc34dbaae8cd34fcb05cda1f96af998c59c0ad09b6f202a",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 7,
+          "bounce_projections": 7
+        },
+        {
+          "clip": "game9/Clip6",
+          "accepted_audit": true,
+          "audit_sha256": "6545c1ba87557b76b5f5328bd9467cae0f0f38a6f1028b5408cd399a514d2404",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game9/Clip7",
+          "accepted_audit": true,
+          "audit_sha256": "5107c66bd0e319780fe326c202094a52d60fdcc54d3802566d7b11608c85f3da",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game9/Clip8",
+          "accepted_audit": true,
+          "audit_sha256": "5603c0b288641d19b40c25a60f038873afbea762637ff2df5a51c79931634863",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game9/Clip9",
+          "accepted_audit": true,
+          "audit_sha256": "4d5e76cafa8bffa44e60639dea06e7d5f0dc690b7fa2787e0340fbc5787d8e96",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 6,
+          "bounce_projections": 6
+        },
+        {
+          "clip": "game10/Clip1",
+          "accepted_audit": true,
+          "audit_sha256": "57afefa5052e01b767f626a89e6063c227b9b2a3deac5e7d5692bb9b9f381bd5",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game10/Clip2",
+          "accepted_audit": true,
+          "audit_sha256": "373ce7aefa256233c5f8830c11dd911488ddd6b37c6b1ec0b77cfe8f96449314",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip3",
+          "accepted_audit": true,
+          "audit_sha256": "54268c6cd90552b5ca8801efcc09eea4ddce63e0de8ea8ab91aff811f8cba285",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 7,
+          "bounce_projections": 7
+        },
+        {
+          "clip": "game10/Clip4",
+          "accepted_audit": true,
+          "audit_sha256": "31b927c2206c2b61b4dc6068bb9674b5b06613577f57c070b29284bae41f2c66",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game10/Clip5",
+          "accepted_audit": true,
+          "audit_sha256": "6ed2ad0597c694b59e2c0f818b669adc18b144996f21713950f5ff15f11fa082",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip6",
+          "accepted_audit": true,
+          "audit_sha256": "41387d96093c52588bcb2c0d4b941e2f23d8681f9bccd53fa97e2f45fc5247ec",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 8,
+          "bounce_projections": 8
+        },
+        {
+          "clip": "game10/Clip7",
+          "accepted_audit": true,
+          "audit_sha256": "5dba8a2ca6eb7fbf303fc2c8ffeec12478ea642f6c241f8c7087f1604812ec91",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 4,
+          "bounce_projections": 4
+        },
+        {
+          "clip": "game10/Clip8",
+          "accepted_audit": true,
+          "audit_sha256": "8ea2aad07932df0528f30e84694c24c6b10a0a926d98e74fce36c06e1f157530",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 3,
+          "bounce_projections": 3
+        },
+        {
+          "clip": "game10/Clip9",
+          "accepted_audit": true,
+          "audit_sha256": "8359dc144ccea9cfd41c28fb346ebab456372253f5a06f262ab8f8bd2275e0bb",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 1,
+          "bounce_projections": 1
+        },
+        {
+          "clip": "game10/Clip10",
+          "accepted_audit": false
+        },
+        {
+          "clip": "game10/Clip11",
+          "accepted_audit": true,
+          "audit_sha256": "9961f9b82beb38f390ee4933aa801b69a2695f440089c378206e6d83d2b2f6da",
+          "sampled_frames": 12,
+          "fits": 12,
+          "visible_bounce_labels": 2,
+          "bounce_projections": 2
+        },
+        {
+          "clip": "game10/Clip12",
+          "accepted_audit": false
+        }
+      ]
+    }
+  }
+}

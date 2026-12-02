@@ -1,0 +1,238 @@
+{
+  "schema_version": "tennis-engine.benchmark.v1",
+  "dataset": "TrackNet tennis dataset",
+  "split": "test",
+  "games_evaluated": [
+    9,
+    10
+  ],
+  "smoke": false,
+  "pipeline": "cleaned",
+  "tracknet_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+  "source": {
+    "file": "trajectory.json",
+    "sha256": "678fbf60b69404571528d2f1f40d794e15063c1bff98d962b35c13e9a88f2d00"
+  },
+  "checkpoint": {
+    "sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659"
+  },
+  "label_source": "TrackNet ball annotations",
+  "clip_count": 21,
+  "frames_scored": 3675,
+  "peak_export_sha256": "9df23d85384766e95da8018d519461005353c20cb5a83d33efa37d0dafe982e8",
+  "tuning_games": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "parameters": {
+    "min_peak": 0.38,
+    "peak_offset": 0.63,
+    "max_speed": 115.0,
+    "max_acceleration": 110.0,
+    "gravity": 1.0,
+    "acceleration_scale": 6.0,
+    "impact_cost": 0.65,
+    "start_cost": 1.8,
+    "stationary_cost": 0.65,
+    "gap_cost": 0.23,
+    "max_gap": 3
+  },
+  "protocol": "Raw replay thresholds top components at 0.50 on the export mask; the original benchmark used a separate 0.50 component mask and compactness filter.",
+  "bootstrap": {
+    "unit": "clip",
+    "method": "percentile",
+    "seed": 17,
+    "requested_replicates": 2000,
+    "replicates": 2000
+  },
+  "tracking": {
+    "5": {
+      "counts": {
+        "tp": 2771,
+        "fp": 296,
+        "fn": 527,
+        "tn": 81,
+        "fp_visible": 285
+      },
+      "precision": 0.9034887512226932,
+      "recall": 0.7733742673737092,
+      "f1": 0.8333834586466166,
+      "accuracy": 0.7760544217687075,
+      "mean_error_px": 2.574757156178058,
+      "median_error_px": 2.5918719104153447,
+      "ci95": {
+        "precision": {
+          "interval": [
+            0.8788684633502908,
+            0.9285493024291285
+          ],
+          "valid_replicates": 2000
+        },
+        "recall": {
+          "interval": [
+            0.7397364453425826,
+            0.8059531970106936
+          ],
+          "valid_replicates": 2000
+        },
+        "f1": {
+          "interval": [
+            0.8113115583295283,
+            0.8527943984484987
+          ],
+          "valid_replicates": 2000
+        },
+        "accuracy": {
+          "interval": [
+            0.7460736676887137,
+            0.8068839745832976
+          ],
+          "valid_replicates": 2000
+        },
+        "mean_error_px": {
+          "interval": [
+            2.3529022249163556,
+            2.7715899478031565
+          ],
+          "valid_replicates": 2000
+        },
+        "median_error_px": {
+          "interval": [
+            2.340189629009145,
+            2.786011573919998
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    }
+  },
+  "conditions": {
+    "raw_top1_replay": {
+      "counts": {
+        "tp": 2512,
+        "fp": 985,
+        "fn": 176,
+        "tn": 2,
+        "fp_visible": 895
+      },
+      "precision": 0.718329997140406,
+      "recall": 0.7010884733463578,
+      "f1": 0.7096045197740113,
+      "accuracy": 0.6840816326530612,
+      "mean_error_px": 2.5881082441675,
+      "median_error_px": 2.6047454849934137,
+      "ci95": {
+        "precision": {
+          "interval": [
+            0.6638617852593215,
+            0.7639808554660759
+          ],
+          "valid_replicates": 2000
+        },
+        "recall": {
+          "interval": [
+            0.6722446890922007,
+            0.7249494387847176
+          ],
+          "valid_replicates": 2000
+        },
+        "f1": {
+          "interval": [
+            0.6690427294630733,
+            0.7411717990957649
+          ],
+          "valid_replicates": 2000
+        },
+        "accuracy": {
+          "interval": [
+            0.6391679097980033,
+            0.7180285934526298
+          ],
+          "valid_replicates": 2000
+        },
+        "mean_error_px": {
+          "interval": [
+            2.349670289116417,
+            2.794560080252499
+          ],
+          "valid_replicates": 2000
+        },
+        "median_error_px": {
+          "interval": [
+            2.340775510654197,
+            2.793311650981029
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "original_tracknet_decoder": {
+      "counts": {
+        "tp": 2587,
+        "fp": 894,
+        "fn": 192,
+        "tn": 2,
+        "fp_visible": 804
+      },
+      "precision": 0.7431772479172651,
+      "recall": 0.7220206530840079,
+      "f1": 0.7324462061155153,
+      "accuracy": 0.7044897959183674,
+      "mean_error_px": 1.72574778604066,
+      "median_error_px": 1.6032466124742186,
+      "ci95": {
+        "precision": {
+          "interval": [
+            0.6883895946877133,
+            0.7890479630298208
+          ],
+          "valid_replicates": 2000
+        },
+        "recall": {
+          "interval": [
+            0.6934828648440508,
+            0.7433721427443885
+          ],
+          "valid_replicates": 2000
+        },
+        "f1": {
+          "interval": [
+            0.692784274523118,
+            0.7625135577447164
+          ],
+          "valid_replicates": 2000
+        },
+        "accuracy": {
+          "interval": [
+            0.6589335353158585,
+            0.738028546570792
+          ],
+          "valid_replicates": 2000
+        },
+        "mean_error_px": {
+          "interval": [
+            1.6364649435995104,
+            1.804579411484695
+          ],
+          "valid_replicates": 2000
+        },
+        "median_error_px": {
+          "interval": [
+            1.478374500736898,
+            1.7276109539230675
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Held-out broadcast footage. Ball-tracking accuracy on player-recorded footage was not measured."
+  ]
+}

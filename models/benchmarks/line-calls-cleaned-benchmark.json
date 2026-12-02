@@ -1,0 +1,1983 @@
+{
+  "schema_version": "tennis-engine.line-calls.v1",
+  "dataset": "TrackNet tennis dataset",
+  "split": "test",
+  "games_evaluated": [
+    9,
+    10
+  ],
+  "smoke": false,
+  "pipeline": "cleaned",
+  "tracknet_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+  "source": {
+    "file": "line-calls.json",
+    "sha256": "69a3674e57f6453549782e22c73d12880e434534c8f0fa10f1162a8bee02e60b"
+  },
+  "checkpoint": {
+    "sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659"
+  },
+  "label_source": "TrackNet bounce annotations and auto-labelled court homographies",
+  "mode": "cleaned",
+  "bootstrap": {
+    "unit": "clip",
+    "method": "percentile",
+    "replicates": 2000
+  },
+  "clip_count": 19,
+  "metrics": {
+    "availability": {
+      "reference_bounces": 79,
+      "paired_positions": 74,
+      "reference_subframe": 62,
+      "prediction_subframe": 41,
+      "paired_position_rate": 0.9367088607594937,
+      "interval_rate": 0.8734177215189873,
+      "issued_call_rate": 0.8734177215189873,
+      "ci95": {
+        "paired_position_rate": {
+          "interval": [
+            0.8870784457478006,
+            0.982158251231527
+          ],
+          "valid_replicates": 2000
+        },
+        "interval_rate": {
+          "interval": [
+            0.8089846331791143,
+            0.9354942100909842
+          ],
+          "valid_replicates": 2000
+        },
+        "issued_call_rate": {
+          "interval": [
+            0.8089846331791143,
+            0.9354942100909842
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "subframe_or_fallback": {
+      "n": 74,
+      "mean_m": 0.23653928778709363,
+      "median_m": 0.1267971006440959,
+      "p90_m": 0.5635218765617124,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.1814568810548155,
+            0.292052415319789
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.09860583134357997,
+            0.19997851217543286
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.34213280654112826,
+            0.8071374174407475
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "frame_snapped": {
+      "n": 74,
+      "mean_m": 0.25723882332729153,
+      "median_m": 0.1278132917656966,
+      "p90_m": 0.5267085407553607,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.1945235933684216,
+            0.33839514393898634
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.11435966273713608,
+            0.18909637526201512
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.34752309239767953,
+            0.9890564040935751
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "subframe_or_fallback_vs_gt_pixel": {
+      "n": 74,
+      "mean_m": 0.24719403317384706,
+      "median_m": 0.15573807941846834,
+      "p90_m": 0.5795526483313147,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.191860044001542,
+            0.30933065818795646
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.10963171080338337,
+            0.20356817232516716
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.43193759810952354,
+            0.6819583424979021
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "frame_snapped_vs_gt_pixel": {
+      "n": 74,
+      "mean_m": 0.14610312322960606,
+      "median_m": 0.09131015720295814,
+      "p90_m": 0.30777672968069725,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.10808551026615322,
+            0.19272581324759294
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.07466171622088419,
+            0.1046372986525487
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.15578743167244416,
+            0.5441186798064963
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "subframe_both_fits_supported": {
+      "n": 36,
+      "mean_m": 0.17851977032574118,
+      "median_m": 0.12222255525435302,
+      "p90_m": 0.3320116100046543,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.12907397745038166,
+            0.23789852670770995
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.07932247745292559,
+            0.2044263173320582
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.22945880731585314,
+            0.605980199747615
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "frame_snapped_both_fits_supported": {
+      "n": 36,
+      "mean_m": 0.27452731203654607,
+      "median_m": 0.20711102069883097,
+      "p90_m": 0.4939933520583796,
+      "ci95": {
+        "mean_m": {
+          "interval": [
+            0.1904989006107229,
+            0.410144810938713
+          ],
+          "valid_replicates": 2000
+        },
+        "median_m": {
+          "interval": [
+            0.1524641060835802,
+            0.2825057785102025
+          ],
+          "valid_replicates": 2000
+        },
+        "p90_m": {
+          "interval": [
+            0.31525271587956377,
+            0.9608637084184567
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    },
+    "intervals_and_calls": {
+      "intervals": 69,
+      "covered": 69,
+      "coverage": 1.0,
+      "calls": 69,
+      "agreement_among_issued": 0.8115942028985508,
+      "agreement_among_decisive": 1.0,
+      "uncertain_rate": 0.18840579710144928,
+      "ci95": {
+        "coverage": {
+          "interval": [
+            1.0,
+            1.0
+          ],
+          "valid_replicates": 2000
+        },
+        "agreement_among_issued": {
+          "interval": [
+            0.7090719696969697,
+            0.8985553109521188
+          ],
+          "valid_replicates": 2000
+        },
+        "agreement_among_decisive": {
+          "interval": [
+            1.0,
+            1.0
+          ],
+          "valid_replicates": 2000
+        },
+        "uncertain_rate": {
+          "interval": [
+            0.10144468904788113,
+            0.29092803030303016
+          ],
+          "valid_replicates": 2000
+        }
+      }
+    }
+  },
+  "per_clip": [
+    {
+      "clip": "game9/Clip1",
+      "court_audit_sha256": "b685bc04f24a6f17c6ea9ae722bde6c287dd6d2de951d3c73abf3fe6620cb1fc",
+      "court_rms_proxy_px": 1.1073206016573294,
+      "status_2_frames": 2,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 1,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1,
+        "subframe_trajectory_intersection": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 2,
+          "paired_positions": 2,
+          "reference_subframe": 1,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 2,
+          "mean_m": 0.1730267802135118,
+          "median_m": 0.1730267802135118,
+          "p90_m": 0.23267278194863256
+        },
+        "frame_snapped": {
+          "n": 2,
+          "mean_m": 0.15386342561316915,
+          "median_m": 0.15386342561316915,
+          "p90_m": 0.22884011102856405
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.0970257769568218,
+          "median_m": 0.0970257769568218,
+          "p90_m": 0.09818057782705306
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.07786242235647912,
+          "median_m": 0.07786242235647912,
+          "p90_m": 0.09203830516652199
+        },
+        "subframe_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 0.5,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.5
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip2",
+      "court_audit_sha256": "d1a05443932f0fdce6b825e1e5616803e71efe68ed497e9c97f05abbdf5d6a82",
+      "court_rms_proxy_px": 1.0672938023232785,
+      "status_2_frames": 8,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 5,
+        "insufficient_trajectory_support": 2,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 3,
+        "subframe_trajectory_intersection": 4,
+        "ill_conditioned_trajectory_intersection": 1
+      },
+      "measurement_reasons": {
+        "trajectory_quality_insufficient": 1
+      },
+      "metrics": {
+        "availability": {
+          "reference_bounces": 8,
+          "paired_positions": 8,
+          "reference_subframe": 5,
+          "prediction_subframe": 4,
+          "paired_position_rate": 1.0,
+          "interval_rate": 0.875,
+          "issued_call_rate": 0.875
+        },
+        "subframe_or_fallback": {
+          "n": 8,
+          "mean_m": 0.12244838583599327,
+          "median_m": 0.06728453333206533,
+          "p90_m": 0.2261499717891773
+        },
+        "frame_snapped": {
+          "n": 8,
+          "mean_m": 0.22033236711741927,
+          "median_m": 0.13006229817780063,
+          "p90_m": 0.47194506996482716
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 8,
+          "mean_m": 0.17069185520671454,
+          "median_m": 0.09350479165539903,
+          "p90_m": 0.4234433653814389
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 8,
+          "mean_m": 0.15525472475316582,
+          "median_m": 0.06466103350210436,
+          "p90_m": 0.4236572077297521
+        },
+        "subframe_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.07582011143037354,
+          "median_m": 0.06097580266377045,
+          "p90_m": 0.11413907364691986
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.2715880739932255,
+          "median_m": 0.2884797816485016,
+          "p90_m": 0.48508480709410096
+        },
+        "intervals_and_calls": {
+          "intervals": 7,
+          "covered": 7,
+          "coverage": 1.0,
+          "calls": 7,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip3",
+      "court_audit_sha256": "46f5f82e8ccb53ad9e7d241ce21f590eb50d025af2fd9ba93d5e11d68b45e012",
+      "court_rms_proxy_px": 1.130094665694282,
+      "status_2_frames": 9,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 8,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 8,
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 9,
+          "paired_positions": 9,
+          "reference_subframe": 8,
+          "prediction_subframe": 8,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 9,
+          "mean_m": 0.24436466635846577,
+          "median_m": 0.24635081220511615,
+          "p90_m": 0.3634488334337258
+        },
+        "frame_snapped": {
+          "n": 9,
+          "mean_m": 0.17955639821428424,
+          "median_m": 0.1524641060835802,
+          "p90_m": 0.34401354896519337
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 9,
+          "mean_m": 0.228440160538369,
+          "median_m": 0.16514902031132392,
+          "p90_m": 0.5489961004741255
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 9,
+          "mean_m": 0.056498163260317154,
+          "median_m": 0.052480379287414544,
+          "p90_m": 0.10118053628533989
+        },
+        "subframe_both_fits_supported": {
+          "n": 7,
+          "mean_m": 0.19235523087650014,
+          "median_m": 0.24516069617050523,
+          "p90_m": 0.28139951208155767
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 7,
+          "mean_m": 0.18299028003193138,
+          "median_m": 0.1524641060835802,
+          "p90_m": 0.3448909348233149
+        },
+        "intervals_and_calls": {
+          "intervals": 9,
+          "covered": 9,
+          "coverage": 1.0,
+          "calls": 9,
+          "agreement_among_issued": 0.8888888888888888,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.1111111111111111
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip4",
+      "court_audit_sha256": "f2af00de47e88979212f192f485d7af8142a74c13b7ca1d9f1236fa6e97abadc",
+      "court_rms_proxy_px": 0.9163212291056141,
+      "status_2_frames": 3,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 3
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 2,
+        "subframe_trajectory_intersection": 1
+      },
+      "measurement_reasons": {
+        "trajectory_quality_insufficient": 1
+      },
+      "metrics": {
+        "availability": {
+          "reference_bounces": 3,
+          "paired_positions": 3,
+          "reference_subframe": 3,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 0.6666666666666666,
+          "issued_call_rate": 0.6666666666666666
+        },
+        "subframe_or_fallback": {
+          "n": 3,
+          "mean_m": 0.4294306060823054,
+          "median_m": 0.14557622453842878,
+          "p90_m": 0.891212336767234
+        },
+        "frame_snapped": {
+          "n": 3,
+          "mean_m": 0.4283783601940984,
+          "median_m": 0.14557622453842878,
+          "p90_m": 0.891212336767234
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 3,
+          "mean_m": 0.22815363050040716,
+          "median_m": 0.2104299557310725,
+          "p90_m": 0.3032478455799152
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 3,
+          "mean_m": 0.18701517294011474,
+          "median_m": 0.14757861772802308,
+          "p90_m": 0.2906775779793053
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.06509422888405189,
+          "median_m": 0.06509422888405189,
+          "p90_m": 0.06509422888405189
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.06193749121943108,
+          "median_m": 0.06193749121943108,
+          "p90_m": 0.06193749121943108
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip5",
+      "court_audit_sha256": "5bfac866b69216776bc267b2a7f264be5cd8d637ac169d3cc7466fd080b1c61d",
+      "court_rms_proxy_px": 1.3397124812520749,
+      "status_2_frames": 7,
+      "omissions": {
+        "predicted_pixel_unavailable": 1
+      },
+      "reference_methods": {
+        "subframe_trajectory_intersection": 6,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1,
+        "subframe_trajectory_intersection": 4,
+        "ill_conditioned_trajectory_fit": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 7,
+          "paired_positions": 6,
+          "reference_subframe": 6,
+          "prediction_subframe": 4,
+          "paired_position_rate": 0.8571428571428571,
+          "interval_rate": 0.8571428571428571,
+          "issued_call_rate": 0.8571428571428571
+        },
+        "subframe_or_fallback": {
+          "n": 6,
+          "mean_m": 0.24058483073210565,
+          "median_m": 0.25407501273914934,
+          "p90_m": 0.3891794210171679
+        },
+        "frame_snapped": {
+          "n": 6,
+          "mean_m": 0.27183671947771293,
+          "median_m": 0.220724131643375,
+          "p90_m": 0.50438203699684
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 6,
+          "mean_m": 0.161701512399525,
+          "median_m": 0.12903859526341255,
+          "p90_m": 0.2634087768332577
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 6,
+          "mean_m": 0.1705671660473627,
+          "median_m": 0.09249330016019357,
+          "p90_m": 0.3546523510223645
+        },
+        "subframe_both_fits_supported": {
+          "n": 3,
+          "mean_m": 0.2848585938202372,
+          "median_m": 0.3530781559014808,
+          "p90_m": 0.4108401800865802
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 3,
+          "mean_m": 0.4013617520134954,
+          "median_m": 0.26651928693883237,
+          "p90_m": 0.6470996870316447
+        },
+        "intervals_and_calls": {
+          "intervals": 6,
+          "covered": 6,
+          "coverage": 1.0,
+          "calls": 6,
+          "agreement_among_issued": 0.5,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.5
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip6",
+      "court_audit_sha256": "143dfd27841c3a1dfba6e82ccea1f2ec2bba2b5a80b12c9d93aa45ddfd10d2bc",
+      "court_rms_proxy_px": 1.1400841088838596,
+      "status_2_frames": 3,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 3
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 2,
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 3,
+          "paired_positions": 3,
+          "reference_subframe": 3,
+          "prediction_subframe": 2,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 3,
+          "mean_m": 0.14660878669206293,
+          "median_m": 0.09202158329472017,
+          "p90_m": 0.25282388271460476
+        },
+        "frame_snapped": {
+          "n": 3,
+          "mean_m": 0.11048750181317007,
+          "median_m": 0.12209671494359775,
+          "p90_m": 0.14808772001593537
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 3,
+          "mean_m": 0.19842929488375016,
+          "median_m": 0.19533650747135922,
+          "p90_m": 0.2447283136522876
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 3,
+          "mean_m": 0.15828898776093367,
+          "median_m": 0.1478502143391412,
+          "p90_m": 0.235231055025844
+        },
+        "subframe_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.19252302043214803,
+          "median_m": 0.19252302043214803,
+          "p90_m": 0.27292417014209036
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.13834109311380877,
+          "median_m": 0.13834109311380877,
+          "p90_m": 0.1513365956499776
+        },
+        "intervals_and_calls": {
+          "intervals": 3,
+          "covered": 3,
+          "coverage": 1.0,
+          "calls": 3,
+          "agreement_among_issued": 0.6666666666666666,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.3333333333333333
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip7",
+      "court_audit_sha256": "3316c608f6141e2f25530213c1fa284e97c2ff4936abf497dccbc0e5a2129e06",
+      "court_rms_proxy_px": 0.8713579602013103,
+      "status_2_frames": 2,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 2
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1,
+        "subframe_trajectory_intersection": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 2,
+          "paired_positions": 2,
+          "reference_subframe": 2,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 2,
+          "mean_m": 0.36657602411708473,
+          "median_m": 0.36657602411708473,
+          "p90_m": 0.5566602608534141
+        },
+        "frame_snapped": {
+          "n": 2,
+          "mean_m": 0.2221117220381184,
+          "median_m": 0.2221117220381184,
+          "p90_m": 0.2966245171112747
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.18325694650357097,
+          "median_m": 0.18325694650357097,
+          "p90_m": 0.2814552181877685
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.07211953362598453,
+          "median_m": 0.07211953362598453,
+          "p90_m": 0.08140787500811292
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.6041813200374965,
+          "median_m": 0.6041813200374965,
+          "p90_m": 0.6041813200374965
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.31525271587956377,
+          "median_m": 0.31525271587956377,
+          "p90_m": 0.31525271587956377
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip8",
+      "court_audit_sha256": "3e5237e5e95ef4c21fa49ed8b617bf2ad3eefc2a0c168d0079c62dcec03a1f8e",
+      "court_rms_proxy_px": 1.2277101089953006,
+      "status_2_frames": 1,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 1,
+          "paired_positions": 1,
+          "reference_subframe": 1,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 1,
+          "mean_m": 0.6221701171386811,
+          "median_m": 0.6221701171386811,
+          "p90_m": 0.6221701171386811
+        },
+        "frame_snapped": {
+          "n": 1,
+          "mean_m": 1.8267740505686325,
+          "median_m": 1.8267740505686325,
+          "p90_m": 1.8267740505686325
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.3139273249523111,
+          "median_m": 0.3139273249523111,
+          "p90_m": 0.3139273249523111
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.9123982883660693,
+          "median_m": 0.9123982883660693,
+          "p90_m": 0.9123982883660693
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.6221701171386811,
+          "median_m": 0.6221701171386811,
+          "p90_m": 0.6221701171386811
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 1.8267740505686325,
+          "median_m": 1.8267740505686325,
+          "p90_m": 1.8267740505686325
+        },
+        "intervals_and_calls": {
+          "intervals": 1,
+          "covered": 1,
+          "coverage": 1.0,
+          "calls": 1,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game9/Clip9",
+      "court_audit_sha256": "153756a50889dd281969b5942bd1589bc1561af8837ff3ee808a73bf7a11b176",
+      "court_rms_proxy_px": 1.1392117530059804,
+      "status_2_frames": 6,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 6
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 4,
+        "insufficient_trajectory_support": 1,
+        "ill_conditioned_trajectory_fit": 1
+      },
+      "measurement_reasons": {
+        "trajectory_quality_insufficient": 2
+      },
+      "metrics": {
+        "availability": {
+          "reference_bounces": 6,
+          "paired_positions": 6,
+          "reference_subframe": 6,
+          "prediction_subframe": 4,
+          "paired_position_rate": 1.0,
+          "interval_rate": 0.6666666666666666,
+          "issued_call_rate": 0.6666666666666666
+        },
+        "subframe_or_fallback": {
+          "n": 6,
+          "mean_m": 0.4361243271704405,
+          "median_m": 0.13571486549942205,
+          "p90_m": 1.127311023628664
+        },
+        "frame_snapped": {
+          "n": 6,
+          "mean_m": 0.47296267361407834,
+          "median_m": 0.2402028201600907,
+          "p90_m": 1.127311023628664
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 6,
+          "mean_m": 0.31157841482498877,
+          "median_m": 0.206795425989435,
+          "p90_m": 0.6249127576289641
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 6,
+          "mean_m": 0.27998526660795126,
+          "median_m": 0.16272306073626927,
+          "p90_m": 0.6249127576289641
+        },
+        "subframe_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.09053097894132855,
+          "median_m": 0.0667645309430688,
+          "p90_m": 0.16314087538304656
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.14578849860678544,
+          "median_m": 0.1497078547416029,
+          "p90_m": 0.2445351650537593
+        },
+        "intervals_and_calls": {
+          "intervals": 4,
+          "covered": 4,
+          "coverage": 1.0,
+          "calls": 4,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip1",
+      "court_audit_sha256": "d55f13e49dc4792818b279a795bce2d50093190b7a84077194b9670fcf9ef60f",
+      "court_rms_proxy_px": 0.7990880664652493,
+      "status_2_frames": 8,
+      "omissions": {
+        "predicted_pixel_unavailable": 1
+      },
+      "reference_methods": {
+        "subframe_trajectory_intersection": 6,
+        "intersection_outside_frame_bracket": 1,
+        "insufficient_trajectory_support": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 2,
+        "insufficient_trajectory_support": 5
+      },
+      "measurement_reasons": {
+        "trajectory_quality_insufficient": 1
+      },
+      "metrics": {
+        "availability": {
+          "reference_bounces": 8,
+          "paired_positions": 7,
+          "reference_subframe": 6,
+          "prediction_subframe": 2,
+          "paired_position_rate": 0.875,
+          "interval_rate": 0.75,
+          "issued_call_rate": 0.75
+        },
+        "subframe_or_fallback": {
+          "n": 7,
+          "mean_m": 0.3290842868847007,
+          "median_m": 0.16630542436921458,
+          "p90_m": 0.7433055543554273
+        },
+        "frame_snapped": {
+          "n": 7,
+          "mean_m": 0.3191743154350277,
+          "median_m": 0.12845762968905078,
+          "p90_m": 0.7433055543554273
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.2856425225547443,
+          "median_m": 0.252654749488041,
+          "p90_m": 0.605559761298412
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.19271962486642047,
+          "median_m": 0.12199019408028723,
+          "p90_m": 0.4109262321726096
+        },
+        "subframe_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.19788211584253385,
+          "median_m": 0.19788211584253385,
+          "p90_m": 0.22314346902118928
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.16319721576867846,
+          "median_m": 0.16319721576867846,
+          "p90_m": 0.25687595500663446
+        },
+        "intervals_and_calls": {
+          "intervals": 6,
+          "covered": 6,
+          "coverage": 1.0,
+          "calls": 6,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip2",
+      "court_audit_sha256": "7c0aa59ecb4de5d9e3003cfbdd099c3f041b8d7a37ecf189c08e6e85afd48ec0",
+      "court_rms_proxy_px": 0.3614432955530698,
+      "status_2_frames": 2,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 2
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 1,
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 2,
+          "paired_positions": 2,
+          "reference_subframe": 2,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 2,
+          "mean_m": 0.1884697274579935,
+          "median_m": 0.1884697274579935,
+          "p90_m": 0.2835463815740285
+        },
+        "frame_snapped": {
+          "n": 2,
+          "mean_m": 0.09176186497576326,
+          "median_m": 0.09176186497576326,
+          "p90_m": 0.10947222910601406
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.28778600185191217,
+          "median_m": 0.28778600185191217,
+          "p90_m": 0.45828543035673464
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.09188369881483219,
+          "median_m": 0.09188369881483219,
+          "p90_m": 0.10566128488999059
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.30731554510303727,
+          "median_m": 0.30731554510303727,
+          "p90_m": 0.30731554510303727
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.11389982013857676,
+          "median_m": 0.11389982013857676,
+          "p90_m": 0.11389982013857676
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 0.5,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.5
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip3",
+      "court_audit_sha256": "08e3a84a0d78f50faaded642ecb4d7a7fbb45c89470c369f5614f171c5b09824",
+      "court_rms_proxy_px": 0.31079827374720503,
+      "status_2_frames": 7,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 6,
+        "insufficient_trajectory_support": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 4,
+        "subframe_trajectory_intersection": 2,
+        "ill_conditioned_trajectory_fit": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 7,
+          "paired_positions": 7,
+          "reference_subframe": 6,
+          "prediction_subframe": 2,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 7,
+          "mean_m": 0.09113814343753811,
+          "median_m": 0.07298725941886507,
+          "p90_m": 0.16884440951597712
+        },
+        "frame_snapped": {
+          "n": 7,
+          "mean_m": 0.10667435316066431,
+          "median_m": 0.07298725941886507,
+          "p90_m": 0.2190219252550848
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.13028593951424616,
+          "median_m": 0.09540963225164464,
+          "p90_m": 0.24102175663476139
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.0939407682502913,
+          "median_m": 0.09540963225164464,
+          "p90_m": 0.1287018309888333
+        },
+        "subframe_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.0696195121671446,
+          "median_m": 0.0696195121671446,
+          "p90_m": 0.09829764832423074
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.12399624619808629,
+          "median_m": 0.12399624619808629,
+          "p90_m": 0.17607634944922934
+        },
+        "intervals_and_calls": {
+          "intervals": 7,
+          "covered": 7,
+          "coverage": 1.0,
+          "calls": 7,
+          "agreement_among_issued": 0.8571428571428571,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.14285714285714285
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip4",
+      "court_audit_sha256": "415bcd3fc88a130106a79f73cb4893be6aef2563edd930e98552af0e55fb0b0d",
+      "court_rms_proxy_px": 0.5658515675018426,
+      "status_2_frames": 1,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 1,
+          "paired_positions": 1,
+          "reference_subframe": 1,
+          "prediction_subframe": 1,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 1,
+          "mean_m": 0.16962317420684286,
+          "median_m": 0.16962317420684286,
+          "p90_m": 0.16962317420684286
+        },
+        "frame_snapped": {
+          "n": 1,
+          "mean_m": 0.29317953838889954,
+          "median_m": 0.29317953838889954,
+          "p90_m": 0.29317953838889954
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.528517998713542,
+          "median_m": 0.528517998713542,
+          "p90_m": 0.528517998713542
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.08887946298377958,
+          "median_m": 0.08887946298377958,
+          "p90_m": 0.08887946298377958
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.16962317420684286,
+          "median_m": 0.16962317420684286,
+          "p90_m": 0.16962317420684286
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.29317953838889954,
+          "median_m": 0.29317953838889954,
+          "p90_m": 0.29317953838889954
+        },
+        "intervals_and_calls": {
+          "intervals": 1,
+          "covered": 1,
+          "coverage": 1.0,
+          "calls": 1,
+          "agreement_among_issued": 0.0,
+          "agreement_among_decisive": null,
+          "uncertain_rate": 1.0
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip5",
+      "court_audit_sha256": "5f916277fe9da3b19594b314709bbb00f297b39036843d9783c153377a04267e",
+      "court_rms_proxy_px": 0.955622541504345,
+      "status_2_frames": 2,
+      "omissions": {},
+      "reference_methods": {
+        "intersection_outside_frame_bracket": 2
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1,
+        "intersection_outside_frame_bracket": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 2,
+          "paired_positions": 2,
+          "reference_subframe": 0,
+          "prediction_subframe": 0,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 2,
+          "mean_m": 0.055913427373349145,
+          "median_m": 0.055913427373349145,
+          "p90_m": 0.08759103342885005
+        },
+        "frame_snapped": {
+          "n": 2,
+          "mean_m": 0.055913427373349145,
+          "median_m": 0.055913427373349145,
+          "p90_m": 0.08759103342885005
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.055913427373349145,
+          "median_m": 0.055913427373349145,
+          "p90_m": 0.08759103342885005
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.055913427373349145,
+          "median_m": 0.055913427373349145,
+          "p90_m": 0.08759103342885005
+        },
+        "subframe_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip6",
+      "court_audit_sha256": "c1d938fe550629ba1d859ccbabcdc4a72f56432bdbc710cdd6902d6e6048b13b",
+      "court_rms_proxy_px": 0.7668336670367286,
+      "status_2_frames": 8,
+      "omissions": {
+        "tracknet_window_unavailable": 1
+      },
+      "reference_methods": {
+        "insufficient_trajectory_support": 1,
+        "subframe_trajectory_intersection": 6,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 5,
+        "insufficient_trajectory_support": 2
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 8,
+          "paired_positions": 7,
+          "reference_subframe": 6,
+          "prediction_subframe": 5,
+          "paired_position_rate": 0.875,
+          "interval_rate": 0.875,
+          "issued_call_rate": 0.875
+        },
+        "subframe_or_fallback": {
+          "n": 7,
+          "mean_m": 0.260025421357203,
+          "median_m": 0.12012217808708094,
+          "p90_m": 0.565406339254139
+        },
+        "frame_snapped": {
+          "n": 7,
+          "mean_m": 0.25403554308488,
+          "median_m": 0.12012217808708094,
+          "p90_m": 0.5168237784315315
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.5095731770549446,
+          "median_m": 0.6140884650860586,
+          "p90_m": 1.0433223755138523
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 7,
+          "mean_m": 0.10253675949702727,
+          "median_m": 0.10731340637527,
+          "p90_m": 0.16006836193722485
+        },
+        "subframe_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.14187439739249189,
+          "median_m": 0.1409423839741274,
+          "p90_m": 0.20620543939470834
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 4,
+          "mean_m": 0.37652919598139156,
+          "median_m": 0.28933328613578,
+          "p90_m": 0.6839786209547208
+        },
+        "intervals_and_calls": {
+          "intervals": 7,
+          "covered": 7,
+          "coverage": 1.0,
+          "calls": 7,
+          "agreement_among_issued": 0.7142857142857143,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.2857142857142857
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip7",
+      "court_audit_sha256": "05bcfe76dc89ec5353d9cc23a14b095c379936e756ed44eed2a033762eb01df2",
+      "court_rms_proxy_px": 0.6474813855349171,
+      "status_2_frames": 4,
+      "omissions": {},
+      "reference_methods": {
+        "subframe_trajectory_intersection": 3,
+        "intersection_outside_frame_bracket": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1,
+        "subframe_trajectory_intersection": 3
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 4,
+          "paired_positions": 4,
+          "reference_subframe": 3,
+          "prediction_subframe": 3,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 4,
+          "mean_m": 0.14547729409594717,
+          "median_m": 0.11267410955860838,
+          "p90_m": 0.23707064101194003
+        },
+        "frame_snapped": {
+          "n": 4,
+          "mean_m": 0.17985928984215951,
+          "median_m": 0.08905390117485186,
+          "p90_m": 0.37944086474413297
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 4,
+          "mean_m": 0.30079771341376216,
+          "median_m": 0.24661461629886872,
+          "p90_m": 0.5590806906045269
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 4,
+          "mean_m": 0.08444308972915679,
+          "median_m": 0.0902660628042487,
+          "p90_m": 0.12031259689710774
+        },
+        "subframe_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.08894422668704118,
+          "median_m": 0.08894422668704118,
+          "p90_m": 0.10657969044147277
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 2,
+          "mean_m": 0.2706646785094671,
+          "median_m": 0.2706646785094671,
+          "p90_m": 0.4485706110424558
+        },
+        "intervals_and_calls": {
+          "intervals": 4,
+          "covered": 4,
+          "coverage": 1.0,
+          "calls": 4,
+          "agreement_among_issued": 0.75,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.25
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip8",
+      "court_audit_sha256": "784d2ae536b7a6e30cb8dd4a702d109ba64ff1527123e07f927362ccaf7eccdc",
+      "court_rms_proxy_px": 0.7001967394769698,
+      "status_2_frames": 3,
+      "omissions": {
+        "predicted_pixel_unavailable": 1
+      },
+      "reference_methods": {
+        "insufficient_trajectory_support": 2,
+        "subframe_trajectory_intersection": 1
+      },
+      "prediction_methods": {
+        "subframe_trajectory_intersection": 1,
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 3,
+          "paired_positions": 2,
+          "reference_subframe": 1,
+          "prediction_subframe": 1,
+          "paired_position_rate": 0.6666666666666666,
+          "interval_rate": 0.6666666666666666,
+          "issued_call_rate": 0.6666666666666666
+        },
+        "subframe_or_fallback": {
+          "n": 2,
+          "mean_m": 0.11258731741083948,
+          "median_m": 0.11258731741083948,
+          "p90_m": 0.12365766143884742
+        },
+        "frame_snapped": {
+          "n": 2,
+          "mean_m": 0.15882512336334276,
+          "median_m": 0.15882512336334276,
+          "p90_m": 0.20688571215335333
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.33968859291791553,
+          "median_m": 0.33968859291791553,
+          "p90_m": 0.5324399573515843
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 2,
+          "mean_m": 0.1814748721065964,
+          "median_m": 0.1814748721065964,
+          "p90_m": 0.2476552598912099
+        },
+        "subframe_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.1264252474458494,
+          "median_m": 0.1264252474458494,
+          "p90_m": 0.1264252474458494
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 1,
+          "mean_m": 0.21890085935085596,
+          "median_m": 0.21890085935085596,
+          "p90_m": 0.21890085935085596
+        },
+        "intervals_and_calls": {
+          "intervals": 2,
+          "covered": 2,
+          "coverage": 1.0,
+          "calls": 2,
+          "agreement_among_issued": 0.5,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.5
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip9",
+      "court_audit_sha256": "b77c2e490609484ac4f7804fa9d59e670c5ef53b23d3e36c8b311874e389288e",
+      "court_rms_proxy_px": 0.5141618807855215,
+      "status_2_frames": 1,
+      "omissions": {},
+      "reference_methods": {
+        "insufficient_trajectory_support": 1
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 1,
+          "paired_positions": 1,
+          "reference_subframe": 0,
+          "prediction_subframe": 0,
+          "paired_position_rate": 1.0,
+          "interval_rate": 1.0,
+          "issued_call_rate": 1.0
+        },
+        "subframe_or_fallback": {
+          "n": 1,
+          "mean_m": 0.12147929927206746,
+          "median_m": 0.12147929927206746,
+          "p90_m": 0.12147929927206746
+        },
+        "frame_snapped": {
+          "n": 1,
+          "mean_m": 0.12147929927206746,
+          "median_m": 0.12147929927206746,
+          "p90_m": 0.12147929927206746
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.12147929927206746,
+          "median_m": 0.12147929927206746,
+          "p90_m": 0.12147929927206746
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.12147929927206746,
+          "median_m": 0.12147929927206746,
+          "p90_m": 0.12147929927206746
+        },
+        "subframe_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "intervals_and_calls": {
+          "intervals": 1,
+          "covered": 1,
+          "coverage": 1.0,
+          "calls": 1,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    },
+    {
+      "clip": "game10/Clip11",
+      "court_audit_sha256": "3d6f62991daa642c5052ccaaa78e20b4a0e950eaa681bf1fe7f1f2b6ab855bd1",
+      "court_rms_proxy_px": 0.2435479478947491,
+      "status_2_frames": 2,
+      "omissions": {
+        "predicted_pixel_unavailable": 1
+      },
+      "reference_methods": {
+        "subframe_trajectory_intersection": 2
+      },
+      "prediction_methods": {
+        "insufficient_trajectory_support": 1
+      },
+      "measurement_reasons": {},
+      "metrics": {
+        "availability": {
+          "reference_bounces": 2,
+          "paired_positions": 1,
+          "reference_subframe": 2,
+          "prediction_subframe": 0,
+          "paired_position_rate": 0.5,
+          "interval_rate": 0.5,
+          "issued_call_rate": 0.5
+        },
+        "subframe_or_fallback": {
+          "n": 1,
+          "mean_m": 0.4866018046893801,
+          "median_m": 0.4866018046893801,
+          "p90_m": 0.4866018046893801
+        },
+        "frame_snapped": {
+          "n": 1,
+          "mean_m": 0.4866018046893801,
+          "median_m": 0.4866018046893801,
+          "p90_m": 0.4866018046893801
+        },
+        "subframe_or_fallback_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.1784653871984371,
+          "median_m": 0.1784653871984371,
+          "p90_m": 0.1784653871984371
+        },
+        "frame_snapped_vs_gt_pixel": {
+          "n": 1,
+          "mean_m": 0.1784653871984371,
+          "median_m": 0.1784653871984371,
+          "p90_m": 0.1784653871984371
+        },
+        "subframe_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "frame_snapped_both_fits_supported": {
+          "n": 0,
+          "mean_m": null,
+          "median_m": null,
+          "p90_m": null
+        },
+        "intervals_and_calls": {
+          "intervals": 1,
+          "covered": 1,
+          "coverage": 1.0,
+          "calls": 1,
+          "agreement_among_issued": 1.0,
+          "agreement_among_decisive": 1.0,
+          "uncertain_rate": 0.0
+        }
+      }
+    }
+  ],
+  "confusion_matrix": {
+    "in": {
+      "in": 56,
+      "out": 0,
+      "uncertain": 9,
+      "unavailable": 6
+    },
+    "out": {
+      "in": 0,
+      "out": 0,
+      "uncertain": 4,
+      "unavailable": 4
+    }
+  },
+  "pixel_fit_games": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "interval_fit_games": [
+    8
+  ],
+  "event_anchor": "labelled_status_2_frame",
+  "sigma": {
+    "schema_version": "tennis-engine.ball-sigma.v1",
+    "fit": [
+      {
+        "confidence": 0.2351587059196039,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.39895004744223717,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.5109102887599298,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.6097769893580987,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.6901441912427824,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.7483517728248478,
+        "sigma_px": 1.9331105149201402
+      },
+      {
+        "confidence": 0.7978498079417042,
+        "sigma_px": 1.712141136725828
+      },
+      {
+        "confidence": 0.8378916370943432,
+        "sigma_px": 1.4894017524421042
+      }
+    ],
+    "tracknet_sha256": "3762d04d26f4dfc4660a4f225587606419f3f6f361ed4e12f2e06aac0add3659",
+    "smoke": false,
+    "predictor": "trajectory_quality",
+    "min_quality": 0.35,
+    "residual_weight": 0.2,
+    "interval_scale": 7.456487242472766,
+    "frame_size_px": [
+      1280,
+      720
+    ]
+  },
+  "protocol": "The reference uses auto-labelled court homographies and ground-truth ball pixel labels. This measures internal pipeline consistency and has no independent Hawk-Eye comparison.",
+  "conditions": {
+    "raw_replay": {
+      "availability": {
+        "reference_bounces": 79,
+        "paired_positions": 78,
+        "reference_subframe": 62,
+        "prediction_subframe": 36,
+        "paired_position_rate": 0.9873417721518988,
+        "interval_rate": 0.9240506329113924,
+        "issued_call_rate": 0.9240506329113924,
+        "ci95": {
+          "paired_position_rate": {
+            "interval": [
+              0.9615384615384616,
+              1.0
+            ],
+            "valid_replicates": 2000
+          },
+          "interval_rate": {
+            "interval": [
+              0.8735632183908046,
+              0.9661016949152542
+            ],
+            "valid_replicates": 2000
+          },
+          "issued_call_rate": {
+            "interval": [
+              0.8735632183908046,
+              0.9661016949152542
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "subframe_or_fallback": {
+        "n": 78,
+        "mean_m": 1.712629806862454,
+        "median_m": 0.13910660755419435,
+        "p90_m": 1.122741339462819,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.7114137881589898,
+              3.0560365808194514
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.10991342255031918,
+              0.2241135666451721
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.5748094612408537,
+              16.434975706442394
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "frame_snapped": {
+        "n": 78,
+        "mean_m": 1.7535971401703212,
+        "median_m": 0.1287141789428619,
+        "p90_m": 1.510324333020831,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.7155290406586519,
+              3.1072517795626693
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.11435966273713608,
+              0.22937195792591925
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.5072287705201974,
+              16.434975706442394
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "subframe_or_fallback_vs_gt_pixel": {
+        "n": 78,
+        "mean_m": 1.7383383278095554,
+        "median_m": 0.16349048816805684,
+        "p90_m": 1.0338419940324404,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.7233944993901351,
+              3.0787691643121105
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.11555550503772541,
+              0.22974024020872638
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.6746778408649837,
+              16.344927334354097
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "frame_snapped_vs_gt_pixel": {
+        "n": 78,
+        "mean_m": 1.653643781948532,
+        "median_m": 0.0926841799909179,
+        "p90_m": 1.0093290150777858,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.6229242600585783,
+              3.0139918163918584
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.07281586997878362,
+              0.10731340637527
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.18326951635935038,
+              16.344927334354097
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "subframe_both_fits_supported": {
+        "n": 31,
+        "mean_m": 0.19562149669294746,
+        "median_m": 0.13295791493191864,
+        "p90_m": 0.3966911961601562,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.144048891558622,
+              0.25721191775683494
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.10236188106515072,
+              0.19755541383539219
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.22945880731585314,
+              0.6041813200374965
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "frame_snapped_both_fits_supported": {
+        "n": 31,
+        "mean_m": 0.36873901625664296,
+        "median_m": 0.19532118204680596,
+        "p90_m": 0.6923510281275173,
+        "ci95": {
+          "mean_m": {
+            "interval": [
+              0.18312483555149262,
+              0.5956408766187709
+            ],
+            "valid_replicates": 2000
+          },
+          "median_m": {
+            "interval": [
+              0.12012217808708094,
+              0.2665037382939146
+            ],
+            "valid_replicates": 2000
+          },
+          "p90_m": {
+            "interval": [
+              0.2975563410685692,
+              1.394810048189903
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      },
+      "intervals_and_calls": {
+        "intervals": 73,
+        "covered": 72,
+        "coverage": 0.9863013698630136,
+        "calls": 73,
+        "agreement_among_issued": 0.136986301369863,
+        "agreement_among_decisive": 1.0,
+        "uncertain_rate": 0.863013698630137,
+        "ci95": {
+          "coverage": {
+            "interval": [
+              0.9482758620689655,
+              1.0
+            ],
+            "valid_replicates": 2000
+          },
+          "agreement_among_issued": {
+            "interval": [
+              0.06779661016949153,
+              0.1951219512195122
+            ],
+            "valid_replicates": 2000
+          },
+          "agreement_among_decisive": {
+            "interval": [
+              1.0,
+              1.0
+            ],
+            "valid_replicates": 1999
+          },
+          "uncertain_rate": {
+            "interval": [
+              0.8048780487804879,
+              0.9322033898305084
+            ],
+            "valid_replicates": 2000
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "The reference uses auto-labelled court homographies and ground-truth ball pixel labels. This measures internal pipeline consistency and has no independent Hawk-Eye comparison.",
+    "The held-out footage is broadcast video. The cleaned run issued no decisive OUT calls."
+  ]
+}
