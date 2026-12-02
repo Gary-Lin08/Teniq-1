@@ -40,7 +40,8 @@ def resting_candidates(
         for offset, transform in enumerate(transforms):
             row = []
             for index, point in enumerate(candidates[start + offset]):
-                if point.interpolated or (point.confidence or 0.) < min_peak:
+                if (point.interpolated or (point.confidence or 0.) < min_peak
+                        or (views[offset] is not None and not views[offset].supports_pixel(point.xy))):
                     continue
                 x, y = point.xy
                 if transform is not None:

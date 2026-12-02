@@ -127,4 +127,6 @@ class CourtCameras:
         if segment is None or segment.tracking_gap:
             return None
         calibration = self.court.calibration_at(frame)
-        return (self._recover(tuple(calibration.court_to_image.ravel())) if calibration is not None else None)
+        if calibration is None or calibration.support_polygon_px is not None:
+            return None
+        return self._recover(tuple(calibration.court_to_image.ravel()))

@@ -234,6 +234,8 @@ def _average_to_bounce(
     hit_calibration = court.calibration_at(shot.frame)
     if hit_calibration is None:
         return unavailable("court_untracked")
+    if hit_calibration.support_polygon_px is not None:
+        return unavailable("partial_court_support")
     if player is not None and player.foot_m is not None:
         contact_source = "tracked_feet"
         foot = np.asarray(player.foot_m)

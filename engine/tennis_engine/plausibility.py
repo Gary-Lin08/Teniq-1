@@ -22,6 +22,10 @@ def plausible_bounce(point: BallPoint, fit: Calibration | None) -> bool:
     margin = BOUNCE_MARGIN_M
     if not (-margin <= x <= DOUBLES_WIDTH_M + margin and -margin <= y <= LENGTH_M + margin):
         return False
+    if fit.support_polygon_px is not None:
+        # The crop has already restricted projection to a bounded, observed
+        # court patch. A full-width net or the far runoff may be outside it.
+        return True
     # The near-side floor lies below the net tape. Far-side bounces can appear
     # above the tape, so bound those by the projected far run-off instead.
     net_left, net_right = fit.unproject((0, NET_Y_M)), fit.unproject((DOUBLES_WIDTH_M, NET_Y_M))

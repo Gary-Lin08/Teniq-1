@@ -242,6 +242,14 @@ class CourtInfo(EngineModel):
     corners_px: tuple[Point, Point, Point, Point]
     image_to_court: Matrix3
     court_to_image: Matrix3
+    support_polygon_px: Annotated[tuple[Point, ...], Field(min_length=3)] | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unavailable_support(self, serialize):
+        data = serialize(self)
+        if self.support_polygon_px is None:
+            data.pop("support_polygon_px", None)
+        return data
 
 
 class CourtAlignmentInfo(EngineModel):
@@ -270,6 +278,8 @@ class CourtKeyframeInfo(CourtInfo):
         data = serialize(self)
         if self.reprojection is None:
             data.pop("reprojection", None)
+        if self.support_polygon_px is None:
+            data.pop("support_polygon_px", None)
         return data
 
 

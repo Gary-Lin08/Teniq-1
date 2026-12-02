@@ -10,10 +10,13 @@ from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, Calibration, calibrate, court_lines, project_points
 from .court_alignment import CourtAlignment, PaintDistance, estimate_reprojection, paint_contrast, refine_alignment
 
+from .court_partial import partial_masks, partial_seeds
+
 _LINES = court_lines() / np.array([DOUBLES_WIDTH_M, LENGTH_M], dtype=np.float32)
 _CORNERS = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
 _X_PAIRS = np.array(list(combinations(sorted(set(_LINES[[2, 3, 4, 5, 8], 0, 0])), 2)))
 _Y_PAIRS = np.array(list(combinations(sorted(set(_LINES[[0, 1, 6, 7], 0, 1])), 2)))
+_NET_PAIRS = np.array([[float(_LINES[6, 0, 1]), .5], [.5, float(_LINES[7, 0, 1])]])
 _FRACTIONS = np.linspace(.04, .96, 10, dtype=np.float32)[None, :, None]
 _SAMPLES = (_LINES[:, :1] + _FRACTIONS * (_LINES[:, 1:] - _LINES[:, :1])).reshape(-1, 2)
 _INTERIOR = np.array([(x, y) for x in (.11, .23, .39, .61, .77, .89)
@@ -152,12 +155,43 @@ def _grids(lines: np.ndarray, groups: list[np.ndarray], size: np.ndarray, weight
             turns = edges[..., 0] * np.roll(edges[..., 1], -1, axis=1) - edges[..., 1] * np.roll(edges[..., 0], -1, axis=1)
         # Seed intersections may be outside a crop, but should occupy real area
         # at plausible scale rather than converge along an image horizon.
-        keep = ((np.all(turns > 0, axis=1) | np.all(turns < 0, axis=1))
+        valid = np.all(np.isfinite(turns), axis=1)
+        area = np.zeros(len(turns))
+        area[valid] = np.abs(turns[valid].sum(axis=1))
+        keep = (valid & (np.all(turns > 0, axis=1) | np.all(turns < 0, axis=1))
                 & np.all(np.abs(points - size / 2) < size * 1.6, axis=(1, 2))
-                & (np.abs(turns.sum(axis=1)) > .006 * np.prod(size)))
+                & (area > .006 * np.prod(size)))
         if keep.any():
             strength = np.sqrt(weights[indices[keep]]).sum(axis=(1, 2))
             yield crossings[keep][np.argsort(-strength, kind="stable")[:48]]
+
+
+def _net_grids(lines, centers, weights, dark_lines, dark_centers, dark_weights, size):
+    """Pair long dark net-foot candidates with painted transverse stripes."""
+    long_paint = np.flatnonzero(weights >= .065 * min(size))[:35]
+    for dark, center, weight in zip(dark_lines[:10], dark_centers[:10], dark_weights[:10], strict=True):
+        if weight < .18 * min(size):
+            continue
+        # Require the two transverse strokes to be separate, approximately
+        # parallel locally, and in the court-bearing part of the frame.
+        transverse = long_paint[(np.abs(lines[long_paint, :2] @ dark[:2]) > .94)
+                                & (np.abs(lines[long_paint, :2] @ center + lines[long_paint, 2]) > 18.)]
+        longitudinal = long_paint[np.abs(lines[long_paint, :2] @ dark[:2]) < .98]
+        if len(transverse) == 0 or len(longitudinal) < 2:
+            continue
+        a, b = np.array(list(combinations(longitudinal, 2))).T
+        for cross in transverse[:10]:
+            b_lines = np.stack((dark, lines[cross]))
+            crossings = np.cross(lines[np.stack((a, b), axis=1)][:, None], b_lines[:, None, :])
+            crossings = crossings.reshape(-1, 4, 3)[:, [0, 1, 3, 2]]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                xy = crossings[..., :2] / crossings[..., 2:]
+            keep = (np.all(np.abs(xy - size / 2) < 1.5 * size, axis=(1, 2))
+                    & (np.linalg.norm(xy[:, 0] - xy[:, 1], axis=1) >= 30.))
+            grid = crossings[keep]
+            for start in range(0, len(grid), 24):
+                chunk = grid[start:start + 24]
+                yield np.concatenate((chunk, chunk[:, [3, 2, 1, 0]]))
 
 
 def _score(matrix: np.ndarray, paint: PaintDistance, size: np.ndarray, surface: np.ndarray):
@@ -240,6 +274,7 @@ def _oriented(corners: np.ndarray) -> np.ndarray:
 
 def fit_geometric(
     frame: np.ndarray, paint: np.ndarray, distance: PaintDistance, *, previous: Calibration | None = None,
+    allow_partial: bool = True,
 ) -> GeometricCourt | None:
     """Propose from reduced-resolution line evidence, then score and refine in source pixels."""
     fit = _fit_geometric(frame, paint, distance, previous)
@@ -249,14 +284,21 @@ def fit_geometric(
     # liberal paint threshold, that can turn background texture into ridges.
     # Retry with stronger paint and apply the same geometric acceptance checks.
     strong_paint = paint & cv2.inRange(paint_contrast(frame), 8, 255)
-    if np.array_equal(strong_paint, paint):
+    if not np.array_equal(strong_paint, paint):
+        strong_distance = PaintDistance(strong_paint, distance.excluded)
+        fit = _fit_geometric(frame, strong_paint, strong_distance, previous)
+        if fit is not None:
+            return fit
+    if not allow_partial:
         return None
-    strong_distance = PaintDistance(strong_paint, distance.excluded)
-    return _fit_geometric(frame, strong_paint, strong_distance, previous)
+    cropped_paint, dark = partial_masks(frame)
+    cropped_distance = PaintDistance(cropped_paint, distance.excluded, net_floor=dark)
+    return _fit_geometric(frame, cropped_paint, cropped_distance, previous, partial=True)
 
 
 def _fit_geometric(
     frame: np.ndarray, paint: np.ndarray, distance: PaintDistance, previous: Calibration | None,
+    *, partial: bool = False,
 ) -> GeometricCourt | None:
     height, width = paint.shape
     scale = min(1., 960 / max(width, height))
@@ -284,16 +326,33 @@ def _fit_geometric(
     pencils = _pencils(lines, centers, weights)
     coarse = PaintDistance(working, excluded)
     ranked = []
+    if partial:
+        dark = cv2.resize(distance.net_floor, size, interpolation=cv2.INTER_AREA)
+        dark = cv2.inRange(dark, 52, 255)
+        if excluded is not None:
+            dark &= ~excluded
+        dark_lines, dark_centers, dark_weights = _segments(dark)
+        candidates = _net_grids(lines, centers, weights, dark_lines, dark_centers, dark_weights, size)
+    else:
+        candidates = ()
     # Normalize the homogeneous grid algebra to keep near-parallel pencils stable.
     unit = float(max(size))
     normalization = np.diag(np.array([1 / unit, 1 / unit, 1.], dtype=np.float32))
     denormalization = np.diag(np.array([unit, unit, 1.], dtype=np.float32))
+    for grids in candidates:
+        matrix = denormalization @ _grid_homographies(grids @ normalization, _X_PAIRS, _NET_PAIRS)
+        ranked.extend(partial_seeds(matrix, coarse, surface, with_net=True))
     for grids in _grids(lines, pencils, size, weights):
         grids = grids @ normalization
         for order in ((0, 1, 2, 3), (0, 3, 2, 1)):
             for start in range(0, len(grids), 64):
                 matrix = denormalization @ _grid_homographies(grids[start:start + 64, order], _X_PAIRS, _Y_PAIRS)
-                ranked.extend(_score(matrix, coarse, size, surface))
+                if partial:
+                    ranked.extend(partial_seeds(matrix, coarse, surface, with_net=bool(len(dark_lines))))
+                else:
+                    ranked.extend(_score(matrix, coarse, size, surface))
+    if partial:
+        return _fit_partial(ranked, distance, size)
     best = None
     chosen = []
     best_score = (-np.inf, -np.inf)
@@ -316,7 +375,8 @@ def _fit_geometric(
                 fit, alignment = refine_alignment(seed, distance, max_update_px=12.)
             except (ValueError, np.linalg.LinAlgError):
                 continue
-            if (not alignment.automatic or alignment.within_4px < (.74 if singles_only else .82)
+            if (not alignment.automatic or not alignment.supported_lines
+                    or alignment.within_4px < (.74 if singles_only else .82)
                     or not (singles_only or alignment.painted_alley)):
                 continue
             camera = recover_camera(fit.court_to_image, (width, height))
@@ -335,3 +395,63 @@ def _fit_geometric(
     if best is None:
         return None
     return replace(best, calibration=estimate_reprojection(best.calibration, best.alignment, distance))
+
+
+def _fit_partial(ranked, paint: PaintDistance, size: np.ndarray) -> GeometricCourt | None:
+    """Refuse distinct explanations of the same cropped evidence."""
+    width, height = paint.width, paint.height
+    best = None
+    best_support = -np.inf
+    seen = set()
+    for _, corners, kind in sorted(ranked, key=lambda item: item[0], reverse=True):
+        corners = _oriented(corners) * (np.array([width, height]) / size)
+        # Quantization combines sub-stripe jitter. Distinct court assignments
+        # still reach the independent checks below.
+        key = kind, *np.floor(corners.ravel() / 2).astype(int)
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            if kind == "singles":
+                transform = cv2.getPerspectiveTransform(_CORNERS, corners.astype(np.float32))
+                corners = project_points(_SINGLES, transform)
+            seed = replace(calibrate(corners, kind, source="geometric"), support_polygon_px=())
+            # Refinement uses the same painted-line distance objective as the
+            # full court, then repeats the finite-stripe checks.
+            updated, quality = refine_alignment(seed, paint, max_update_px=8.)
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+        if not quality.automatic:
+            continue
+        camera = recover_camera(updated.court_to_image, (width, height))
+        if camera is None or camera.plane_rms_px > .026 * np.hypot(width, height):
+            continue
+        updated = estimate_reprojection(updated, quality, paint)
+        if updated.reprojection is None:
+            continue
+        if best is not None and _different_partial_court(best.calibration, updated, (width, height)):
+            return None
+        support = paint.support(updated)
+        if support > best_support:
+            best, best_support = GeometricCourt(updated, quality), support
+    return best
+
+
+def _different_partial_court(first: Calibration, second: Calibration, size: tuple[int, int]) -> bool:
+    if first.corner_lines != second.corner_lines:
+        return True
+    world = np.vstack((_SAMPLES, _INTERIOR)) * [DOUBLES_WIDTH_M, LENGTH_M]
+    a = project_points(world, first.court_to_image)
+    b = project_points(world, second.court_to_image)
+    delta = np.linalg.norm(a - b, axis=1)
+    supported = np.array([first.supports_pixel(p) and second.supports_pixel(q) for p, q in zip(a, b, strict=True)])
+    # Slightly different stripe centres are the same explanation if the
+    # disagreement fits inside their local errors. Extrapolated corners are
+    # deliberately not used to compare near-equivalent fits.
+    if supported.sum() < 12:
+        return True
+    errors = np.maximum(first.reprojection.rms_at(a[supported]), second.reprojection.rms_at(b[supported]))
+    cap = max(6., .016 * max(size))
+    difference = delta[supported]
+    return bool(np.quantile(difference / np.clip(2. * errors, 5., cap), .95) > 1
+                or difference.max() > 1.5 * cap)

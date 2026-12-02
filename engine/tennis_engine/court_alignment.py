@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 import cv2
 import numpy as np
 
-from .court import (COURT_KEYPOINTS, Calibration, CourtReprojection, calibrate, court_lines,
+from .court import (COURT_KEYPOINTS, NET_Y_M, Calibration, CourtReprojection, calibrate, court_lines,
                     image_warp_jacobian, project_points, sidelines)
 
 _LINES = court_lines().astype(float)
@@ -39,6 +39,7 @@ class CourtAlignment:
     court_evidence: bool = False
     painted_alley: bool = False
     matched_fraction: float = 0.
+    net_ground: bool = False
 
     @property
     def accepted(self) -> bool:
@@ -103,16 +104,19 @@ def exclusion_mask(
 class PaintDistance:
     """Reuse one frame's distance transform for scoring and bounded optimization."""
 
-    def __init__(self, paint: np.ndarray, excluded: np.ndarray | None = None) -> None:
+    def __init__(self, paint: np.ndarray, excluded: np.ndarray | None = None, *,
+                 net_floor: np.ndarray | None = None) -> None:
         self.paint = paint if excluded is None else paint & ~excluded
         self.distance = cv2.distanceTransform(255 - self.paint, cv2.DIST_L2, cv2.DIST_MASK_3)
         self.excluded = excluded
         self.height, self.width = paint.shape
         self._paint_points = None
+        self.net_floor = net_floor
 
     @classmethod
-    def from_mask(cls, paint: np.ndarray, player_boxes: Sequence[tuple[float, float, float, float]]) -> "PaintDistance":
-        return cls(paint, exclusion_mask(paint.shape[::-1], player_boxes, padding=3))
+    def from_mask(cls, paint: np.ndarray, player_boxes: Sequence[tuple[float, float, float, float]], *,
+                  net_floor: np.ndarray | None = None) -> "PaintDistance":
+        return cls(paint, exclusion_mask(paint.shape[::-1], player_boxes, padding=3), net_floor=net_floor)
 
     def visible(self, points: np.ndarray) -> np.ndarray:
         x, y = points.T
@@ -314,27 +318,46 @@ def measure_alignment(
     return PaintDistance.from_mask(paint_mask(frame), player_boxes).measure(court_to_image)
 
 
+def _restrict_to_support(fit: Calibration, points: np.ndarray, visible: np.ndarray) -> None:
+    if fit.support_polygon_px == ():
+        visible[:] = False
+    elif fit.support_polygon_px is not None:
+        polygon = np.asarray(fit.support_polygon_px, dtype=np.float32)
+        visible[visible] = [cv2.pointPolygonTest(polygon, tuple(p), True) >= -2.
+                            for p in points[visible]]
+
+
 def estimate_reprojection(
     fit: Calibration, alignment: CourtAlignment, paint: PaintDistance, *,
     neighbors: Sequence[np.ndarray] = (),
 ) -> Calibration:
     """Attach uncertainty after choosing a geometric hypothesis."""
     fit = replace(fit, reprojection_rms_px=None, reprojection=None)
-    if not alignment.automatic:
+    if not alignment.automatic or fit.support_polygon_px == ():
         return fit
     singles = fit.corner_lines == "singles"
     world = _SINGLES_SAMPLES if singles else _SAMPLES
+    line_index = _LINE_INDEX
+    horizontal = _HORIZONTAL
+    net_index = len(_LINES)
+    if alignment.net_ground and paint.net_floor is not None:
+        left, right = sidelines(fit.corner_lines)
+        x = np.linspace(left, right, _FRACTIONS.shape[1])
+        world = np.vstack((world, np.column_stack((x, np.full_like(x, NET_Y_M)))))
+        line_index = np.r_[line_index, np.full(len(x), net_index)]
+        horizontal = np.r_[horizontal, net_index]
     projected = project_points(world, fit.court_to_image)
     visible = paint.visible(projected)
     if singles:
-        visible &= ~np.isin(_LINE_INDEX, [2, 3])
-    endpoints = projected.reshape(len(_LINES), -1, 2)[:, [0, -1]]
+        visible &= ~np.isin(line_index, [2, 3])
+    _restrict_to_support(fit, projected, visible)
+    endpoints = projected.reshape(-1, _FRACTIONS.shape[1], 2)[:, [0, -1]]
     tangent = endpoints[:, 1] - endpoints[:, 0]
     length = np.linalg.norm(tangent, axis=1)
     normals = tangent[:, ::-1] * [-1, 1] / np.maximum(1., length[:, None])
     # Exclude line ends and junctions, where a crossing stripe can dominate
     # the normal profile. Use the midpoint of the nearest painted stripe.
-    points, lines = projected[visible], _LINE_INDEX[visible]
+    points, lines = projected[visible], line_index[visible]
     junctions = project_points(np.asarray(COURT_KEYPOINTS), fit.court_to_image)
     away = np.all(np.linalg.norm(points[:, None] - junctions, axis=2) > 9., axis=1)
     points, lines = points[away], lines[away]
@@ -345,6 +368,9 @@ def estimate_reprojection(
     if paint.excluded is not None:
         inside &= ~np.any(paint.excluded[row, col], axis=1)
     stripes = paint.paint[row, col] != 0
+    on_net = lines == net_index
+    if on_net.any():
+        stripes[on_net] = paint.net_floor[row[on_net], col[on_net]] != 0
     nearest = np.abs(_NORMAL_OFFSETS) + (~stripes) * 100.
     peak = nearest.argmin(axis=1)
     offsets = np.arange(len(_NORMAL_OFFSETS))
@@ -357,7 +383,7 @@ def estimate_reprojection(
     considered = np.bincount(lines[inside], minlength=len(_LINES))
     counts = np.bincount(lines[inlier], minlength=len(_LINES))
     supported = (counts >= 12) & (counts >= .50 * considered)
-    if supported[_HORIZONTAL].sum() < 2 or supported[_LONGITUDINAL].sum() < 2:
+    if supported[horizontal].sum() < 2 or supported[_LONGITUDINAL].sum() < 2:
         return fit
     keep = inlier & supported[lines]
     points, lines, residual = points[keep], lines[keep], residual[keep]
@@ -365,7 +391,9 @@ def estimate_reprojection(
     # Dense samples on one painted stripe share systematic errors. Give
     # each supported stripe one unit of information, with its samples
     # supplying the geometry along the stripe.
-    weights = 1. / counts[lines]
+    # The bottom of a net is less sharply defined than the centre of a
+    # painted stripe. Allow twice the localization noise for that evidence.
+    weights = np.where(lines == net_index, .25, 1.) / counts[lines]
     residual_rms = float(np.sqrt(np.average(residual**2, weights=weights)))
     design = np.einsum("pi,pij->pj", normals[lines], image_warp_jacobian(points, center))
     _, singular, basis = np.linalg.svd(design * np.sqrt(weights[:, None]), full_matrices=False)
@@ -392,11 +420,21 @@ def refine_alignment(
     """Minimize a robust chamfer cost with damped, bounded projective updates."""
     singles_only = fit.source == "geometric" and fit.corner_lines == "singles"
     options = {"singles_only": True} if singles_only else {}
-    initial = paint.measure(fit.court_to_image, **options)
+    partial = fit.support_polygon_px is not None
+    if partial:
+        # Imported here because the cropped validator shares PaintDistance.
+        from .court_partial import partial_alignment
+
+        fit, initial = partial_alignment(fit, paint)
+        if not initial.automatic:
+            return fit, initial
+    else:
+        initial = paint.measure(fit.court_to_image, **options)
     points = project_points(_SINGLES_SAMPLES if singles_only else _SAMPLES, fit.court_to_image)
     visible = paint.visible(points)
     if singles_only:
         visible &= ~np.isin(_LINE_INDEX, [2, 3])
+    _restrict_to_support(fit, points, visible)
     if visible.sum() < _MIN_SAMPLES:
         return fit, initial
     # Freeze sample membership and keep optimization away from exclusion boundaries.
@@ -474,7 +512,10 @@ def refine_alignment(
         refined = calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=rms)
     except (ValueError, np.linalg.LinAlgError):
         return fit, initial
-    result = paint.measure(refined.court_to_image, **options)
+    if partial:
+        refined, result = partial_alignment(refined, paint)
+    else:
+        result = paint.measure(refined.court_to_image, **options)
     if (result.median_px is None or result.median_px > initial.median_px + .5
             or result.within_4px < initial.within_4px - .02 or (initial.accepted and not result.accepted)
             or (initial.automatic and not result.automatic)):
