@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Teniq-1: open models and benchmarks for tennis video analysis, by Cerebel">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Teniq-1: models and benchmarks for tennis video analysis, by Cerebel">
   <rect x="0.5" y="0.5" width="1199" height="279" rx="12" fill="#FFFFFF" stroke="#D0D7DE"/>
   <text x="56" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="2" fill="#0B6B45">CEREBEL · MODEL FAMILY</text>
   <text x="54" y="148" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2" fill="#111418">Teniq-1</text>
-  <text x="56" y="188" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111418">Open models and benchmarks for tennis video analysis</text>
-  <text x="56" y="218" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#57606A">Court · ball · players · bounces · line calls · 3D speed, each reported with its uncertainty</text>
+  <text x="56" y="188" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111418">Models and benchmarks for tennis video analysis</text>
+  <text x="56" y="218" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#57606A">Court · ball · players · bounces · line calls · 3D shot speed with ranges</text>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#57606A">
-    <text x="56" y="248">Teniq-1-Lite <tspan fill="#0B6B45">open weights</tspan>   ·   Teniq-1-Pro   ·   Apache-2.0 code</text>
+    <text x="56" y="248">Teniq-1-Lite   ·   Teniq-1-Pro   ·   runs locally</text>
   </g>
   <line x1="720" y1="40" x2="720" y2="240" stroke="#D0D7DE"/>
   

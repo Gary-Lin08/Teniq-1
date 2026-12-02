@@ -28,14 +28,14 @@ def banner(t):
     <text x="922" y="104" font-family="{mono}" font-size="11" fill="{sub}">bounce</text>
     <text x="1040" y="232" font-family="{mono}" font-size="11" fill="{sub}">60 km/h [48, 74]</text>
     """.format(**t, mono=MONO)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Teniq-1: open models and benchmarks for tennis video analysis, by Cerebel">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Teniq-1: models and benchmarks for tennis video analysis, by Cerebel">
   <rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="12" fill="{t['bg']}" stroke="{t['rule']}"/>
   <text x="56" y="70" font-family="{MONO}" font-size="12" letter-spacing="2" fill="{t['accent']}">CEREBEL · MODEL FAMILY</text>
   <text x="54" y="148" font-family="{FONT}" font-size="76" font-weight="700" letter-spacing="-2" fill="{t['ink']}">Teniq-1</text>
-  <text x="56" y="188" font-family="{FONT}" font-size="20" fill="{t['ink']}">Open models and benchmarks for tennis video analysis</text>
-  <text x="56" y="218" font-family="{FONT}" font-size="15" fill="{t['sub']}">Court · ball · players · bounces · line calls · 3D speed, each reported with its uncertainty</text>
+  <text x="56" y="188" font-family="{FONT}" font-size="20" fill="{t['ink']}">Models and benchmarks for tennis video analysis</text>
+  <text x="56" y="218" font-family="{FONT}" font-size="15" fill="{t['sub']}">Court · ball · players · bounces · line calls · 3D shot speed with ranges</text>
   <g font-family="{MONO}" font-size="12" fill="{t['sub']}">
-    <text x="56" y="248">Teniq-1-Lite <tspan fill="{t['accent']}">open weights</tspan>   ·   Teniq-1-Pro   ·   Apache-2.0 code</text>
+    <text x="56" y="248">Teniq-1-Lite   ·   Teniq-1-Pro   ·   runs locally</text>
   </g>
   <line x1="720" y1="40" x2="720" y2="240" stroke="{t['rule']}"/>
   {court}

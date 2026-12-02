@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.svg">
-  <img src="docs/media/banner-light.svg" width="100%" alt="Teniq-1: open models and benchmarks for tennis video analysis, by Cerebel">
+  <img src="docs/media/banner-light.svg" width="100%" alt="Teniq-1: models and benchmarks for tennis video analysis, by Cerebel">
 </picture>
 
 <p align="center">
@@ -12,26 +12,48 @@
 
 <p align="center">
   <img src="docs/media/demo-pro.gif" width="92%" alt="Professional practice rally on a hard court: tracked court lines, players, ball trail, bounce calls, court map and measured shot speeds with ranges" /><br/>
-  <sub>Professional practice rally, single fixed camera, no manual input. Every value on screen comes from <code>analysis.json</code>; speeds are shown only when the 3D fit passes, with their range.</sub>
+  <sub>Professional practice rally, one fixed camera, no manual input. All values on screen come from <code>analysis.json</code>.</sub>
 </p>
 
-Teniq-1 (Tennis + IQ, first generation) is the **model family, analysis engine and benchmark suite** behind the Tennis AI app. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
+Teniq-1 is a set of models and an analysis engine for tennis match video. From a single fixed or handheld camera it calibrates the court, tracks the ball and both players, detects hits and bounces, calls lines and estimates shot speed. Speeds and line calls are reported with a range; when the evidence is too weak, the value is withheld instead of guessed.
 
-The goal is a model that is measurably better than commercial tennis-analysis apps, checked on public, reproducible benchmarks. The web and macOS apps built on this engine live in [Gary-Lin08/tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app).
+The web and macOS apps built on the engine are in [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app).
 
-## Highlights
+## Install
 
-- **Court calibration from any angle.** A learned keypoint model handles broadcast views. A geometric line fitter handles everything else: behind the baseline, side-on, handheld and top-down drone. The court is then tracked through every frame of a moving camera, and frames where it can't be tracked are marked lost.
-- **Ball tracking.** A TrackNet-style heatmap network plus a physics-aware trajectory cleaner. On the same checkpoint, the cleaner lifts F1 from 0.73 to **0.83**.
-- **Hits, bounces and line calls.** A temporal event model with physical constraints. Line calls carry a propagated confidence interval; close or ambiguous calls are marked *uncertain* instead of being guessed.
-- **3D shot speed.** A ballistic flight fit with gravity and drag, using a per-frame camera so a moving phone works too. RANSAC arc association rejects spare balls lying on court. Speeds are published only with a range and only when the fit passes its gates.
-- **Spin (experimental).** Top/back and side spin from the 3D flight fit, published only when the data support a Magnus model, with a 95 % range.
-- **Private by design.** No telemetry, no cloud calls, no account. Runs offline on CPU, CUDA or Apple Silicon.
+Python 3.11 or newer.
 
+```sh
+pip install "git+https://github.com/Gary-Lin08/Teniq-1.git#subdirectory=engine"
+```
+
+## Quick start
+
+```sh
+teniq analyze match.mp4 -o out/ --overlay --download-detector
+```
+
+This writes `out/analysis.json` and `out/overlay.mp4`. `--download-detector` fetches the TorchVision person detector on first use.
+
+Without model weights the engine calibrates the court and tracks players; ball, bounce, line-call and speed results are marked unavailable. With weights:
+
+```sh
+teniq analyze match.mp4 -o out/ --overlay \
+  --weights tracknet.pt --court-weights court.pt --event-weights events.pt
+```
+
+Teniq-1 weights are not published yet (dataset licence review). [MODEL_CARD.md](MODEL_CARD.md) covers training data and status, and [engine/TRAINING.md](engine/TRAINING.md) explains how to train your own. The output format and all CLI options are in [engine/README.md](engine/README.md).
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/pipeline-dark.svg">
+  <img src="docs/media/pipeline-light.svg" width="100%" alt="Teniq-1 pipeline: video to court, ball and players, then events, then a 3D flight fit, then line calls and analysis.json">
+</picture>
 
 ## Benchmarks
 
-Broadcast numbers use held-out games of the public TrackNet tennis dataset (Huang et al., 2019), with 2,000-sample clip-level bootstrap. Full protocol and confidence intervals: [engine/BENCHMARKS.md](engine/BENCHMARKS.md) · raw results in [`models/benchmarks/`](models/benchmarks).
+Held-out games of the public TrackNet tennis dataset (Huang et al., 2019), clip-level bootstrap. Protocol and confidence intervals: [engine/BENCHMARKS.md](engine/BENCHMARKS.md).
 
 | Task | Metric | Result |
 |---|---|---|
@@ -43,67 +65,30 @@ Broadcast numbers use held-out games of the public TrackNet tennis dataset (Huan
 | Shot speed (synthetic, spin-free flights) | Median / p90 error · range covers truth | 1.9 % / 5.4 % · 100 % |
 | Shot speed (synthetic, mixed spin) | Median / p90 error · range covers truth | 2.5 % / 7.5 % · 99 % (30 fps); 2.1 % / 7.2 % · 98 % (60 fps) |
 
-**On real amateur phone footage** (10 free-licence clips, no manual help):
+On phone and tripod footage with no manual input:
 
-| | Result |
-|---|---|
-| Court | 4 / 4 clips with a visible court calibrated automatically; 6 / 6 partial or close-up views correctly refused |
-| Court tracking | Independent per-frame check: ≥ 98 % line coverage and ≤ 2 px frame-to-frame jitter on a static drone shot |
-| Shot speed | Published for 2 / 17 shots; the rest are withheld (ball out of frame, 24–25 fps, too few detections) |
+| Footage | Court | Published shot speeds |
+|---|---|---|
+| 10 amateur clips (Pexels, Mixkit) | 4 / 4 with a full court calibrated; 6 / 6 partial or close-up views refused | 3 / 12 shots |
+| 1 professional practice clip (demo above) | Calibrated on every frame | 8 / 16 shots |
 
-We report what fails as well as what works. The amateur numbers above are the honest baseline we are working to raise.
+Unpublished speeds are withheld for a stated reason, such as the ball leaving the frame, a low frame rate or too few detections.
 
-### Comparison with other models
-
-A head-to-head against open models (TrackNet v1–v3, WASB, MonoTrack, TennisCourtDetector, E2E-Spot) and commercial apps on the same held-out clips is in progress. Results will be added here only once every system has been run under the same protocol.
-
-## Quick start
-
-```sh
-pip install ./engine
-tennis-engine analyze match.mp4 -o out/match \
-  --weights models/tracknet.pt --court-weights models/court.pt \
-  --event-weights models/events.pt --overlay
-```
-
-Outputs `analysis.json` (frame-indexed ball, players, court track, shots, bounces, line calls, rallies) and an annotated video. The schema is documented in [engine/README.md](engine/README.md). For a review UI (timeline, overlay, minimap, bounce map), use the [Tennis AI app](https://github.com/Gary-Lin08/tennis-ai-app).
-
-**Model weights:** this repository ships code, not weights. See [MODEL_CARD.md](MODEL_CARD.md) for training data, licence status and how to train your own with [engine/TRAINING.md](engine/TRAINING.md). The court geometric fitter needs no weights.
-
-## How it works
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/pipeline-dark.svg">
-  <img src="docs/media/pipeline-light.svg" width="100%" alt="Teniq-1 pipeline: video to court, ball and players, then events, then a 3D flight fit, then line calls and analysis.json">
-</picture>
-
-| Path | What's there |
-|---|---|
-| [`engine/`](engine) | Python analysis engine: models, calibration, tracking, flight physics, benchmarks, CLI |
-| [`models/benchmarks/`](models/benchmarks) | Published benchmark results |
-| [`legacy/ios-app/`](legacy/ios-app) | First prototype (March 2026): SwiftUI app with on-device Core ML ball and pose models |
+A same-protocol comparison with other open models and commercial apps is in progress and will be added when complete.
 
 ## Roadmap
 
-- [ ] Open amateur benchmark: our own labelled phone footage (hits, bounces, shot types, radar-gun speeds, high-speed-camera line references), released with labels and scripts
-- [ ] Hit detection F1 ≥ 0.95, plus shot-type classification (forehand, backhand, serve, volley, overhead, slice)
-- [ ] Speed coverage ≥ 90 % of shots at 60 fps
-- [ ] Automatic scoring and highlight cuts
-- [ ] Spin estimation from trajectory curvature; 3D replay viewer
-- [ ] Two-phone fusion for true 3D line calls
-- [ ] Head-to-head results against open and commercial models (see above)
+- Open amateur benchmark with labelled phone footage, radar-gun speeds and line references
+- Hit detection and shot-type classification (current hit F1 is 0.58)
+- Published speeds for most shots at 60 fps
+- Release of Teniq-1-Lite weights
 
-Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Project history
-
-- **March 2026:** first prototype, an iOS app running ball detection and pose-based shot recognition on device with Core ML (preserved in [`legacy/ios-app/`](legacy/ios-app) and in this repository's commit history).
-- **December 2026:** the Python analysis engine and benchmark suite are published here, and the repository is renamed from Tennis-AI to Teniq-1, after the first model generation (Teniq-1-Lite, Teniq-1-Pro). The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Acknowledgements
 
-TrackNet (Huang et al., 2019) for the ball-network design and dataset · TorchVision for the person detector · demo footage from [Pexels](https://www.pexels.com/video/10378830/) under the Pexels licence. See [NOTICE](NOTICE).
+TrackNet (Huang et al., 2019) · TorchVision · demo footage from [Pexels](https://www.pexels.com/video/10378830/). See [NOTICE](NOTICE).
 
 ## License
 
-Code is licensed under [Apache-2.0](LICENSE). Model weights are not distributed; see [MODEL_CARD.md](MODEL_CARD.md).
+Code: [Apache-2.0](LICENSE).
