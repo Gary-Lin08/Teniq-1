@@ -1,0 +1,157 @@
+name: ci
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Backend base URL (e.g. https://api.example.com)"
+        required: false
+        default: ""
+        type: string
+      actor_key:
+        description: "Actor key used by smoke script"
+        required: false
+        default: ""
+        type: string
+      video_url:
+        description: "Optional public video URL for /analysis/videos smoke"
+        required: false
+        default: ""
+        type: string
+      strict_stage_order:
+        description: "Enable strict stage-order validation"
+        required: true
+        default: true
+        type: boolean
+      poll_timeout_sec:
+        description: "Polling timeout in seconds"
+        required: true
+        default: "900"
+        type: string
+
+jobs:
+  smoke-script-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate script syntax
+        run: python -m py_compile ai/backend/smoke_api_check.py
+
+      - name: Smoke script help
+        run: python ai/backend/smoke_api_check.py --help
+
+      - name: Validate required docs exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          required = [
+              "README.md",
+              "docs/architecture.md",
+              "docs/architecture-overview.md",
+              "docs/integration-playbook.md",
+              "ai/backend/smoke_api_check.py",
+          ]
+
+          missing = [p for p in required if not Path(p).exists()]
+          if missing:
+              raise SystemExit(f"Missing required files: {missing}")
+
+          print("All required baseline files exist.")
+          PY
+
+  backend-smoke-manual:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Resolve runtime inputs (with secrets fallback)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BASE_URL="${{ inputs.base_url }}"
+          ACTOR_KEY="${{ inputs.actor_key }}"
+          VIDEO_URL_INPUT="${{ inputs.video_url }}"
+
+          if [[ -z "${BASE_URL}" ]]; then
+            BASE_URL="${{ secrets.SMOKE_BASE_URL }}"
+          fi
+          if [[ -z "${ACTOR_KEY}" ]]; then
+            ACTOR_KEY="${{ secrets.SMOKE_ACTOR_KEY }}"
+          fi
+          if [[ -z "${VIDEO_URL_INPUT}" ]]; then
+            VIDEO_URL_INPUT="${{ secrets.SMOKE_VIDEO_URL }}"
+          fi
+
+          if [[ -z "${BASE_URL}" ]]; then
+            echo "base_url is empty, and secret SMOKE_BASE_URL is not set."
+            exit 1
+          fi
+          if [[ -z "${ACTOR_KEY}" ]]; then
+            echo "actor_key is empty, and secret SMOKE_ACTOR_KEY is not set."
+            exit 1
+          fi
+
+          echo "RESOLVED_BASE_URL=${BASE_URL}" >> "$GITHUB_ENV"
+          echo "RESOLVED_ACTOR_KEY=${ACTOR_KEY}" >> "$GITHUB_ENV"
+          echo "RESOLVED_VIDEO_URL=${VIDEO_URL_INPUT}" >> "$GITHUB_ENV"
+
+      - name: Prepare optional video input
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${RESOLVED_VIDEO_URL}" ]]; then
+            curl -fL --retry 3 --retry-delay 2 "${RESOLVED_VIDEO_URL}" -o /tmp/smoke_video.mp4
+            echo "SMOKE_VIDEO_PATH=/tmp/smoke_video.mp4" >> "$GITHUB_ENV"
+          else
+            echo "SMOKE_VIDEO_PATH=" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run backend smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          CMD=(python ai/backend/smoke_api_check.py
+            --base-url "${RESOLVED_BASE_URL}"
+            --actor-key "${RESOLVED_ACTOR_KEY}"
+            --poll-timeout-sec "${{ inputs.poll_timeout_sec }}"
+            --summary-out "smoke_summary.json")
+
+          if [[ "${{ inputs.strict_stage_order }}" == "true" ]]; then
+            CMD+=(--strict-stage-order)
+          fi
+
+          if [[ -n "${SMOKE_VIDEO_PATH}" ]]; then
+            CMD+=(--video-path "${SMOKE_VIDEO_PATH}")
+          else
+            CMD+=(--skip-analysis-upload)
+          fi
+
+          "${CMD[@]}"
+
+      - name: Upload smoke summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-summary
+          path: smoke_summary.json
+          if-no-files-found: warn
