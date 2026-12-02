@@ -22,7 +22,7 @@ from .camera import CourtCameras
 from .court import NET_Y_M, Calibration, CourtKind, detect_court
 from .court_alignment import PaintDistance, estimate_reprojection, paint_mask, refine_alignment
 from .court_geometric import fit_geometric
-from .coreml import CoreMLHeatmaps, ball_geometry
+from .coreml import CoreMLHeatmaps, CoreMLWindow, ball_geometry
 from .court_keypoints import CourtFit, fit_keypoints, load_court_model, predict_keypoints
 from .court_propagation import CourtObstacles, propagate_court
 from .court_track import COURT_STRIDE, BackgroundMotion, CameraCuts, CourtKeyframe, CourtSampler, CourtSegment, CourtTrack
@@ -421,28 +421,32 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
     candidates: list[list[BallPoint]] = []
     detections: dict[int, list[Detection]] = {}
     history: deque[np.ndarray] = deque(maxlen=3)
+    coreml_window = CoreMLWindow(ball_size) if coreml_ball is not None else None
     pending_ball: list[tuple[int, tuple[np.ndarray, ...], int]] = []
     estimated_frames = 0
 
+    def decode_window(start: int, maps: np.ndarray, valid: int) -> None:
+        if len(maps) != ball_outputs:
+            raise ValueError("TrackNet produced an unexpected number of output heatmaps")
+        for offset, heatmap in enumerate(maps[:valid]):
+            if config.trajectory_cleaning:
+                candidates[start + offset] = decode_candidates(heatmap, (width, height), k=CANDIDATE_COUNT)
+            else:
+                ball_points[start + offset] = decode_heatmap(heatmap, (width, height))
+
+    def infer_coreml(start: int, valid: int) -> None:
+        (maps,) = coreml_ball.predict(coreml_window.inputs())
+        timings.record_inference("ball_tracking", valid)
+        decode_window(start, maps, valid)
+
     def flush_ball() -> None:
         windows = [window for _, window, _ in pending_ball]
-        if coreml_ball is not None:
-            inputs = np.concatenate(windows[0], dtype=np.float32)[None]
-            inputs /= 255
-            heatmaps = coreml_ball.predict(inputs)
-        else:
-            inputs = (analysis_batch(windows, device) if optimized_ball
-                      else model_input(stack_frames(windows[0]).unsqueeze(0), device))
-            heatmaps = model(inputs).sigmoid().cpu().numpy()
+        inputs = (analysis_batch(windows, device) if optimized_ball
+                  else model_input(stack_frames(windows[0]).unsqueeze(0), device))
+        heatmaps = model(inputs).sigmoid().cpu().numpy()
         timings.record_inference("ball_tracking", sum(valid for _, _, valid in pending_ball))
         for (start, _, valid), maps in zip(pending_ball, heatmaps, strict=True):
-            if len(maps) != ball_outputs:
-                raise ValueError("TrackNet produced an unexpected number of output heatmaps")
-            for offset, heatmap in enumerate(maps[:valid]):
-                if config.trajectory_cleaning:
-                    candidates[start + offset] = decode_candidates(heatmap, (width, height), k=CANDIDATE_COUNT)
-                else:
-                    ball_points[start + offset] = decode_heatmap(heatmap, (width, height))
+            decode_window(start, maps, valid)
         pending_ball.clear()
 
     def queue_ball(start: int, window: tuple[np.ndarray, ...], valid: int) -> None:
@@ -451,7 +455,12 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             flush_ball()
 
     def finish_ball_scene(end: int) -> None:
-        if ball_outputs == 3 and history:
+        if coreml_window is not None:
+            if ball_outputs == 3 and coreml_window.count:
+                valid = coreml_window.count
+                infer_coreml(end - valid, valid)
+            coreml_window.clear()
+        elif ball_outputs == 3 and history:
             valid = len(history)
             padded = tuple(history) + (history[-1],) * (3 - valid)
             queue_ball(end - valid, padded, valid)
@@ -462,9 +471,17 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         with timings.measure("ball_tracking", 1):
             if cut:
                 finish_ball_scene(index)
-            history.append(prepare_frame(frame, ball_size))
+            prepared = prepare_frame(frame, ball_size)
             ball_points.append(None)
             candidates.append([])
+            if coreml_window is not None:
+                coreml_window.append(prepared)
+                if coreml_window.count == 3:
+                    infer_coreml(index - ball_outputs + 1, ball_outputs)
+                    if ball_outputs == 3:
+                        coreml_window.clear()
+                return
+            history.append(prepared)
             if len(history) == 3:
                 queue_ball(index - ball_outputs + 1, tuple(history), ball_outputs)
                 if ball_outputs == 3:
@@ -663,7 +680,8 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             cached.video.width_px, cached.video.height_px, cached.video.frames, cached.video.fps
         ):
             raise ValueError("Cached observations do not match the source video")
-        if model is not None and (pending_ball or (ball_outputs == 3 and history)):
+        staged_frames = coreml_window.count if coreml_window is not None else len(history)
+        if model is not None and (pending_ball or (ball_outputs == 3 and staged_frames)):
             with timings.measure("ball_tracking"):
                 finish_ball_scene(count)
             if pending_ball:

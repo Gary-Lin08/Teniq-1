@@ -186,7 +186,8 @@ def test_profile_cli_records_real_pipeline_and_missing_models(tmp_path, monkeypa
         assert profile["peak_rss_bytes"] > 0
     assert profile["torch_version"] == torch.__version__
     assert set(profile["stages"]) == set(profiling.STAGES)
-    assert profile["stages"]["decode"]["frames"] == 22
+    # Analysis, geometric court probes, and overlay each traverse the clip.
+    assert profile["stages"]["decode"]["frames"] == 33
     assert profile["stages"]["overlay_render"]["frames"] == 11
     assert profile["stages"]["ball_tracking"]["frames_per_s"] is None
     assert profile["unavailable"]["ball"] == "ball_weights_unavailable"
@@ -247,6 +248,65 @@ def test_lite_clip_windows_align_to_real_frames(tmp_path, monkeypatch, scene_len
     assert timings.stages["ball_tracking"].inference_frames == len(frames)
     calls = len(expected_windows) if backend == "coreml" else (len(expected_windows) + 1) // 2
     assert timings.stages["ball_tracking"].inference_calls == calls
+
+
+@pytest.mark.parametrize("options,sequential,units", [
+    ({}, True, "ALL"),
+    ({"ball_backend": "coreml", "coreml_compute_units": "CPU_ONLY"}, False, "CPU_ONLY"),
+])
+def test_full_coreml_window_order_and_backend(tmp_path, monkeypatch, options, sequential, units):
+    rng = np.random.default_rng(12)
+    frames = rng.integers(0, 256, (20, 48, 64, 3), dtype=np.uint8)
+    scene_bounds = (0, 8, 10, len(frames))
+    for index, frame in enumerate(frames):
+        frame[0, 0, 0] = index
+    newest = [index for begin, end in zip(scene_bounds[:-1], scene_bounds[1:], strict=True)
+              for index in range(begin + 2, end)]
+    expected = [
+        np.concatenate([prepare_frame(frame, (32, 24)) for frame in frames[index - 2:index + 1]],
+                       dtype=np.float32)[None] / 255
+        for index in newest
+    ]
+
+    @contextmanager
+    def video(*args, **kwargs):
+        yield 25, iter(frames)
+
+    class BallStub:
+        metadata = {"tennis_engine_model": "tracknet", "format": CHECKPOINT_FORMAT,
+                    "arch": "tracknet", "input_size": "[32, 24]", "base_channels": "16",
+                    "checkpoint_sha256": "test", "run_kind": "training"}
+
+        def __init__(self, path, compute_units):
+            assert (path, compute_units) == (package, units)
+
+        def predict(self, inputs):
+            assert inputs.flags.c_contiguous
+            np.testing.assert_array_equal(inputs, expected[len(seen)])
+            seen.append(newest[len(seen)])
+            heatmaps = np.zeros((1, 1, 24, 32), dtype=np.float32)
+            heatmaps[0, 0, 10, 12:14] = 1
+            return heatmaps
+
+    package = tmp_path / "tracknet.mlpackage"
+    package.mkdir()
+    seen = []
+    monkeypatch.setattr(analysis, "open_video", video)
+    monkeypatch.setattr(analysis.CameraCuts, "update",
+                        lambda _, frame: int(frame[0, 0, 0]) in scene_bounds[1:-1])
+    monkeypatch.setattr(analysis.BackgroundMotion, "update", lambda *args, **kwargs: None)
+    monkeypatch.setattr(analysis, "detect_court", lambda _: None)
+    monkeypatch.setattr(analysis, "CoreMLHeatmaps", BallStub)
+    timings = profiling.StageTimings()
+    report = analyze(AnalysisConfig(
+        tmp_path / "clip.mp4", tmp_path, ball_package=package, device="cpu",
+        court=calibrate([(20, 10), (44, 10), (60, 44), (4, 44)]),
+        track_players=False, trajectory_cleaning=False, sequential=sequential, **options,
+    ), timings=timings)
+    assert seen == newest
+    assert [row.frame for row in report.ball if row.position_px is not None] == newest
+    assert timings.backends["ball_tracking"] == "coreml"
+    assert timings.stages["ball_tracking"].inference_calls == len(newest)
 
 
 def test_concurrent_stages_overlap_and_match_sequential_report(tmp_path, monkeypatch):

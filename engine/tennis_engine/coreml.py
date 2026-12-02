@@ -36,6 +36,38 @@ def ball_geometry(metadata: Mapping[str, str]) -> tuple[tuple[int, int], int]:
     return (size[0], size[1]), outputs
 
 
+class CoreMLWindow:
+    """Reuse each normalized RGB frame in three contiguous, chronological windows."""
+
+    def __init__(self, input_size: tuple[int, int]) -> None:
+        self._frames = np.empty((5, 3, *input_size[::-1]), dtype=np.float32)
+        self.clear()
+
+    def clear(self) -> None:
+        self.count = 0
+        self._next = 0
+
+    def append(self, rgb: np.ndarray) -> None:
+        slot = self._next
+        np.divide(rgb, 255, dtype=np.float32, out=self._frames[slot])
+        # Mirror the first two slots so a window never crosses the end of storage.
+        if slot < 2:
+            self._frames[slot + 3] = self._frames[slot]
+        self._next = (slot + 1) % 3
+        self.count = min(self.count + 1, 3)
+
+    def inputs(self) -> np.ndarray:
+        """Borrow a batch-one view until the next append, padding a short Lite window."""
+        if self.count == 0:
+            raise ValueError("Core ML input requires at least one RGB frame")
+        if self.count < 3:
+            self._frames[self.count:3] = self._frames[self.count - 1]
+            start = 0
+        else:
+            start = self._next
+        return self._frames[start:start + 3].reshape(1, 9, *self._frames.shape[-2:])
+
+
 class CoreMLHeatmaps:
     """Read normalized RGB input as NCHW float32 and return probability heatmaps."""
 

@@ -42,7 +42,7 @@ Both `analyze` and `profile` accept the following options.
 | `--player-stride` | 15 frames. The CPU detector also runs at calibrated segment endpoints and within two frames of each hit or bounce candidate. The sampler checks intermediate frames when two anchors disagree. |
 | `--player-short-side` | 480 pixels, capped at the original short side. Reduced-resolution detections use a 0.35 confidence floor. Set this to 0 to use the original TorchVision resize and 0.65 floor. |
 | `--court-stride` | 6 frames during stable learned calibration. Camera motion and unstable fits trigger dense inference. Set this to 1 for full-rate inference. |
-| `--ball-batch-size` | 2 windows in a channels-last Torch batch. Each Core ML prediction has a fixed batch of 1. |
+| `--ball-batch-size` | 2 windows in a channels-last Torch batch. The analyzer sends one window per Core ML call. |
 | `--ball-backend` | Selects Core ML when a matching package loads successfully, then falls back to Torch if needed. `--ball-backend coreml` requires the package and runtime. |
 | `--coreml-compute-units` | `ALL`. Core ML chooses the hardware within this policy. `CPU_AND_NE` limits its choices to CPU and Neural Engine. |
 | `--sequential` | Disables analysis workers for a matched timing or output comparison. |
@@ -68,6 +68,8 @@ PYTHONPATH=engine /opt/miniconda3/bin/python3 -m tennis_engine export-coreml \
 
 The analyzer discovers the TrackNet package next to `--weights` or in the default models directory. Use `--ball-package` for a separate location. The court export is available for use by Core ML consumers. Analysis uses the Torch court checkpoint.
 
+The Core ML analysis path normalizes each resized RGB frame to FP32 once. It reuses contiguous input storage across consecutive three-frame windows and resets it at each camera cut. Lite windows still repeat the last frame for a short scene or clip tail and decode only the real frames.
+
 On 23 windows from `869.mp4`, CPU-only Core ML FP16 had a maximum probability error of 0.106652. Twenty-one peaks were within one heatmap pixel of Torch FP32. The full FP16 run produced 53 observed ball frames. The Torch reference had 9.
 
 `--precision mixed` uses FP16 for the deepest encoder block and first decoder convolution. On the same 23 windows, it matched all peak coordinates and the nine observed ball frames. Its maximum probability error was 0.011007. On the full clip it added observed ball frames 263, 268 and 368. The nine shared observed positions moved by at most 0.739 source pixels. The `--precision float32` export matched all 23 peaks, with a maximum probability error of 0.000001416, and preserved the full-clip set of observed and interpolated frames.
@@ -89,6 +91,28 @@ PYTHONPATH=engine /opt/miniconda3/bin/python3 -m tennis_engine profile \
 ```
 
 Within the sandbox, set `TMPDIR` to a writable directory and use `--device cpu --coreml-compute-units CPU_ONLY` to measure Core ML on CPU.
+
+### TrackNet on M1 Pro
+
+These runs used macOS 26.6.2, OpenCV 4.12.0, PyTorch 2.9.1 and coremltools 9.0. Both versions used the same batch-one FP16 TrackNet package with Core ML `ALL`, the same court and event weights, the local player detector, `--device cpu --sequential` and overlay. Ball and court timings exclude video decode. CPU includes the analysis process and its children.
+
+| Clip | Source duration (s) | Ball preprocessing (ms/frame) | Ball stage (s) | Analyze wall (s) | Process CPU (s) | Court (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| mixkit-880, 720p at 23.98 fps | 18.44 | 4.56–5.16 → 0.51 | 93.17 → 88.29 | 133.59 → 127.76 | 209.49 → 204.64 | 25.03 → 24.10 |
+| pexels-992693, 1080p at 25 fps | 13.44 | 6.55–6.97 → 2.72 | 72.96 → 69.95 | 160.13 → 153.47 | 235.18 → 229.39 | 43.70 → 41.50 |
+| pexels-8224226, 1080p at 30 fps | 10.53 | 6.55–6.71 → 2.71 | 65.58 → 65.15 | 144.20 → 148.71 | 210.69 → 213.37 | 46.73 → 50.29 |
+
+Preprocessing was timed in a separate full-clip pass and includes resizing, normalization, window assembly and host layout conversion. The before ranges are two baseline passes. All 1,088 packed input windows matched byte-for-byte. The three pairs of `analysis.json` files were also byte-identical. On the 30 fps clip, ball tracking took 6.19 times the source duration after the change.
+
+| Model call (ms per predicted window) | mixkit-880 | pexels-992693 | pexels-8224226 |
+| --- | ---: | ---: | ---: |
+| Torch CPU, batch 2 | 886.31 | 934.15 | 857.72 |
+| Core ML `ALL` | 219.00 | 201.65 | 200.70 |
+| Core ML `CPU_AND_GPU` | 216.59 | 219.27 | 202.78 |
+| Core ML `CPU_AND_NE` | 201.23 | 218.54 | 208.76 |
+| Core ML `CPU_ONLY` | 204.78 | 204.09 | 213.59 |
+
+Each row uses 24 real windows per clip after warm-up. Core ML timings include its native I/O and any internal transfers. The runtime listed CPU and Neural Engine devices. Torch MPS was unavailable. The Core ML compute plans for `ALL`, `CPU_AND_NE` and `CPU_ONLY` all preferred CPU for the package's 18 convolutions. The Core ML policies matched all 72 sampled heatmaps. The first and repeated `ALL` calls ranged from 198 to 264 ms per window across the three clips.
 
 ## Lite TrackNet
 
