@@ -103,10 +103,6 @@ Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.
 - **March 2026:** first prototype, an iOS app running ball detection and pose-based shot recognition on device with Core ML (preserved in [`legacy/ios-app/`](legacy/ios-app) and in this repository's commit history).
 - **December 2026:** the Python analysis engine and benchmark suite are published here, and the repository is renamed from Tennis-AI to Teniq-1, after the first model generation (Teniq-1-Lite, Teniq-1-Pro). The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
 
-## My role
-
-I started this project and lead it: product direction, system design, evaluation methodology, and verifying every result. Much of the implementation was written with AI coding assistants (Claude Code and Codex) working from my specifications. Every accuracy claim here is checked against an independent measurement, not the tool's own report. The archived iOS prototype in `legacy/` was my first version.
-
 ## Acknowledgements
 
 TrackNet (Huang et al., 2019) for the ball-network design and dataset · TorchVision for the person detector · demo footage from [Pexels](https://www.pexels.com) and [Mixkit](https://mixkit.co) under their free licences. See [NOTICE](NOTICE).
