@@ -128,6 +128,9 @@ def localize_bounce(
         return fallback("ill_conditioned_trajectory_intersection")
     objective = poly.polyadd(*(poly.polymul(axis, axis) for axis in delta.T))
     derivative = poly.polyder(objective)
+    # Drop round-off leading terms (e.g. an x-mismatch that is zero up to 1e-14) so
+    # root finding does not depend on how the linear-algebra backend treats them.
+    derivative = poly.polytrim(derivative, tol=1e-9 * float(np.max(np.abs(derivative)) or 1.))
     curvature_poly = poly.polyder(derivative)
     roots = poly.polyroots(derivative)
     minima = [float(root.real) for root in roots if abs(root.imag) < 1e-8 and -1 < root.real < 1
