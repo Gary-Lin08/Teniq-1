@@ -1,6 +1,6 @@
 """Fit the painted tennis court as two projective pencils of image lines."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import combinations
 
 import cv2
@@ -8,7 +8,7 @@ import numpy as np
 
 from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, Calibration, calibrate, court_lines, project_points
-from .court_alignment import CourtAlignment, PaintDistance, refine_alignment
+from .court_alignment import CourtAlignment, PaintDistance, estimate_reprojection, refine_alignment
 
 _LINES = court_lines() / np.array([DOUBLES_WIDTH_M, LENGTH_M], dtype=np.float32)
 _CORNERS = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
@@ -314,4 +314,6 @@ def fit_geometric(
                     best, best_score = GeometricCourt(fit, alignment), score
         if len(chosen) == 48:
             break
-    return best
+    if best is None:
+        return None
+    return replace(best, calibration=estimate_reprojection(best.calibration, best.alignment, distance))

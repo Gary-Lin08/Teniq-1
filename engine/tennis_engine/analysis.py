@@ -20,7 +20,7 @@ from .ball import BallPoint, clean_trajectory, decode_candidates, decode_heatmap
 from .bounce import detect_bounces
 from .camera import CourtCameras
 from .court import NET_Y_M, Calibration, CourtKind, detect_court
-from .court_alignment import PaintDistance, paint_mask, refine_alignment
+from .court_alignment import PaintDistance, estimate_reprojection, paint_mask, refine_alignment
 from .court_geometric import fit_geometric
 from .coreml import CoreMLHeatmaps, ball_geometry
 from .court_keypoints import CourtFit, fit_keypoints, load_court_model, predict_keypoints
@@ -40,7 +40,8 @@ from .plausibility import plausible_bounce, plausible_hits
 from .profiling import NO_TIMINGS, StageTimings
 from .overlay import render_overlay as draw_overlay
 from .schema import (
-    Analysis, AnalysisMode, BallFrame, BallPeak, Bounce, Box, CameraMode, CourtAlignmentInfo, CourtInfo, CourtKeyframeInfo, CourtLandmarkFit,
+    Analysis, AnalysisMode, BallFrame, BallPeak, Bounce, Box, CameraMode, CourtAlignmentInfo, CourtInfo,
+    CourtKeyframeInfo, CourtLandmarkFit, CourtReprojectionInfo,
     CourtQuality, CourtSegmentInfo,
     CourtVisibility, Evidence, Hand, HitterEvidence, ModelInfo, PlayerFrame, PlayerObservation, ScoreOptions, Shot,
     VideoInfo,
@@ -112,6 +113,12 @@ def _segment_info(segment: CourtSegment) -> CourtSegmentInfo:
             frame=key.frame, **_court_info(key.calibration).model_dump(),
             alignment=CourtAlignmentInfo(median_px=key.alignment.median_px, within_4px=key.alignment.within_4px,
                                          visible_samples=key.alignment.visible_samples) if key.alignment else None,
+            reprojection=CourtReprojectionInfo(
+                rms_px=key.calibration.reprojection_rms_px,
+                paint_rms_px=key.calibration.reprojection.paint_rms_px,
+                jitter_rms_px=key.calibration.reprojection.jitter_rms_px,
+                warp_factor=key.calibration.reprojection.warp_factor.tolist(),
+            ) if key.calibration.reprojection is not None else None,
         )
         for key in segment.keyframes
     ]
@@ -484,6 +491,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
     scene_start = 0
     fixed = config.court
     fixed_automatic = False
+    fixed_legacy_rms = fixed.reprojection_rms_px if fixed is not None else None
     court_sampler: CourtSampler | None = None
     detector: PersonDetector | None = None
     detector_checked = False
@@ -507,7 +515,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         nonlocal court_sampler
         if fixed is not None:
             segments.append(CourtSegment(scene_start, last, (CourtKeyframe(scene_start, fixed),),
-                                         inlier_rms_px=fixed.reprojection_rms_px,
+                                         inlier_rms_px=fixed_legacy_rms,
                                          accepted_fits=int(fixed_automatic)))
         elif court_sampler is not None:
             fitted = court_sampler.finish(scene_start, last, (width, height), min_fits=2)
@@ -533,7 +541,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
 
     @torch.inference_mode()
     def court_frame(index: int, frame: np.ndarray, cut: bool, moving: bool) -> None:
-        nonlocal scene_start, fixed, fixed_automatic, court_sampler
+        nonlocal scene_start, fixed, fixed_automatic, fixed_legacy_rms, court_sampler
         with timings.measure("court", 1):
             if cut:
                 finish_scene(index - 1)
@@ -541,11 +549,12 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 scene_starts.append(index)
                 fixed = config.court if config.landmark_fit is not None else None
                 fixed_automatic = False
+                fixed_legacy_rms = fixed.reprojection_rms_px if fixed is not None else None
             if fixed_automatic and (index - scene_start) % config.court_stride == 0:
                 if not validate_court(fixed, frame).accepted:
                     segments.append(CourtSegment(
                         scene_start, index - 1, (CourtKeyframe(scene_start, fixed),),
-                        inlier_rms_px=fixed.reprojection_rms_px, accepted_fits=1,
+                        inlier_rms_px=fixed_legacy_rms, accepted_fits=1,
                     ))
                     scene_start = index
                     fixed = None
@@ -559,9 +568,13 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 timings.record_inference("court", 1)
                 proposal = detect_court(frame)
                 if proposal is not None and validate_court(proposal, frame).accepted:
-                    fixed = replace(proposal, source="geometric")
+                    geometric = replace(proposal, source="geometric")
+                    paint = PaintDistance(paint_mask(frame))
+                    alignment = paint.measure(geometric.court_to_image)
+                    fixed = estimate_reprojection(geometric, alignment, paint)
+                    fixed_legacy_rms = proposal.reprojection_rms_px
                     fixed_automatic = True
-                    automatic_anchors[index] = fixed
+                    automatic_anchors[index] = geometric
                 if fixed is not None and index > scene_start:
                     segments.append(CourtSegment(scene_start, index - 1, ()))
                     scene_start = index

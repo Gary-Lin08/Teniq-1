@@ -63,7 +63,12 @@ def test_propagation_brackets_occluded_joins_but_withholds_frames_without_paint(
     )
     track = CourtTrack(segments)
     assert track.calibration_at(1) is not None
+    assert track.calibration_at(1).reprojection_rms_px is None
     assert track.calibration_at(3) is None
+    ground = (5., 10.)
+    assert track.geometric_rms_at(0, ground) >= 1.5
+    assert track.geometric_rms_at(.5, ground) is None
+    assert track.geometric_rms_at(3, ground) is None
 
 
 @pytest.mark.parametrize("duration", [1, 5])

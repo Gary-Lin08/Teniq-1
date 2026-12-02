@@ -21,6 +21,29 @@ LineCall = Literal["in", "out", "uncertain"]
 CourtSource = Literal["hough", "manual", "learned", "geometric"]
 
 
+def image_warp_jacobian(points: np.ndarray, center: np.ndarray) -> np.ndarray:
+    """Pixel derivative of a near-identity homography in normalized image coordinates."""
+    x, y = ((points - center) / max(center)).T
+    one, zero = np.ones_like(x), np.zeros_like(x)
+    return np.stack((np.column_stack((one, zero, x, y, zero, zero, -x*x, -x*y)),
+                     np.column_stack((zero, one, zero, zero, x, y, -x*y, -y*y))), axis=1)
+
+
+@dataclass(frozen=True)
+class CourtReprojection:
+    center_px: np.ndarray
+    paint_rms_px: float
+    jitter_rms_px: float
+    warp_factor: np.ndarray
+
+    def rms_at(self, pixels: np.ndarray) -> np.ndarray:
+        projected = image_warp_jacobian(pixels, self.center_px) @ self.warp_factor
+        # The existing line-call code divides radial RMS by sqrt(2). Use the
+        # largest axis so that conversion also covers an anisotropic fit.
+        axis_sigma = np.linalg.svd(projected, compute_uv=False)[:, 0]
+        return np.hypot(self.jitter_rms_px, np.maximum(self.paint_rms_px, np.sqrt(2) * axis_sigma))
+
+
 @dataclass(frozen=True)
 class Calibration:
     corners_px: tuple[Point, Point, Point, Point]
@@ -29,6 +52,7 @@ class Calibration:
     source: CourtSource
     corner_lines: CourtKind
     reprojection_rms_px: float | None = None
+    reprojection: CourtReprojection | None = None
 
     def project(self, point: Point) -> Point | None:
         """Map a ground-plane image point into the common doubles coordinate system."""

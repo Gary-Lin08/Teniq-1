@@ -1,8 +1,8 @@
 """Versioned local analysis contract. A null field denotes unavailable evidence."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, model_serializer, model_validator
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -199,9 +199,27 @@ class CourtAlignmentInfo(EngineModel):
     visible_samples: int = Field(ge=0)
 
 
+WarpRow = Annotated[tuple[float, ...], Field(min_length=8, max_length=8)]
+
+
+class CourtReprojectionInfo(EngineModel):
+    rms_px: float = Field(ge=0)
+    paint_rms_px: float = Field(ge=0)
+    jitter_rms_px: float = Field(ge=0)
+    warp_factor: tuple[WarpRow, ...] = Field(min_length=8, max_length=8)
+
+
 class CourtKeyframeInfo(CourtInfo):
     frame: int = Field(ge=0)
     alignment: CourtAlignmentInfo | None = None
+    reprojection: CourtReprojectionInfo | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unavailable_reprojection(self, serialize):
+        data = serialize(self)
+        if self.reprojection is None:
+            data.pop("reprojection", None)
+        return data
 
 
 class CourtQuality(EngineModel):

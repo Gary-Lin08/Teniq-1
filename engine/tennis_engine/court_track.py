@@ -7,10 +7,10 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .court import COURT_KEYPOINTS, Calibration, calibrate, project_points
+from .court import COURT_KEYPOINTS, Calibration, CourtReprojection, calibrate, project_points
 from .court_alignment import CourtAlignment
 from .court_keypoints import CourtFit
-from .schema import Analysis
+from .schema import Analysis, Point
 
 COURT_STRIDE = 6
 COURT_MAX_GAP = 5
@@ -45,12 +45,16 @@ class CourtTrack:
     @classmethod
     def from_analysis(cls, report: Analysis) -> "CourtTrack":
         """Reconstruct the frame lookup from a validated report."""
+        center = np.array([report.video.width_px, report.video.height_px]) / 2
         return cls([
             CourtSegment(
                 segment.start_frame, segment.end_frame,
                 tuple(CourtKeyframe(key.frame, Calibration(
                     key.corners_px, np.asarray(key.image_to_court), np.asarray(key.court_to_image),
                     key.source, key.corner_lines,
+                    key.reprojection.rms_px if key.reprojection is not None else None,
+                    CourtReprojection(center, key.reprojection.paint_rms_px, key.reprojection.jitter_rms_px,
+                                      np.asarray(key.reprojection.warp_factor)) if key.reprojection else None,
                 ), CourtAlignment(key.alignment.median_px, key.alignment.within_4px,
                                   key.alignment.visible_samples, True) if key.alignment else None)
                       for key in segment.keyframes),
@@ -94,6 +98,31 @@ class CourtTrack:
             return calibrate(corners, left.calibration.corner_lines, source=left.calibration.source)
         except (ValueError, np.linalg.LinAlgError):
             return None
+
+    def geometric_rms_at(self, frame: float, ground: Point) -> float | None:
+        """Use the exact paint estimate or the worse of two subframe brackets."""
+        segment = self.segment_at(frame)
+        if segment is None or segment.tracking_gap or not segment.keyframes:
+            return None
+        index = bisect_right(self._starts, frame) - 1
+        left = bisect_right(self._frames[index], frame) - 1
+        if left < 0:
+            return None
+        keys = segment.keyframes[left:left + 1]
+        if len(segment.keyframes) > 1 and keys[0].frame != frame:
+            if left + 1 == len(segment.keyframes):
+                return None
+            keys += (segment.keyframes[left + 1],)
+        errors = []
+        for key in keys:
+            fit = key.calibration
+            if fit.source != "geometric" or fit.reprojection is None:
+                return None
+            pixel = fit.unproject(ground)
+            if pixel is None:
+                return None
+            errors.append(float(fit.reprojection.rms_at(np.asarray([pixel]))[0]))
+        return max(errors, default=None)
 
     def homography_at(self, frame: int, *, inverse: bool = False) -> np.ndarray | None:
         """Return the source-pixel to court-metre transform for a frame."""

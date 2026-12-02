@@ -1,7 +1,7 @@
 """Track calibrated court geometry between painted-line anchors in one camera scene."""
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from tempfile import TemporaryFile
 
@@ -9,7 +9,8 @@ import cv2
 import numpy as np
 
 from .court import Calibration, calibrate, project_points
-from .court_alignment import CourtAlignment, PaintDistance, exclusion_mask, paint_mask, refine_alignment
+from .court_alignment import (CourtAlignment, PaintDistance, estimate_reprojection, exclusion_mask,
+                              paint_mask, refine_alignment)
 from .court_track import CourtKeyframe, CourtSegment
 from .schema import Box, Point
 
@@ -182,6 +183,7 @@ class _GeometricTracker:
 
 def _group_frames(
     start: int, end: int, keys: Mapping[int, CourtKeyframe], anchors: Mapping[int, Calibration],
+    motions: Sequence[_MotionEstimate | None], read_paint: Callable[[int], PaintDistance],
 ) -> Iterator[CourtSegment]:
     cursor = start
     while cursor <= end:
@@ -190,11 +192,36 @@ def _group_frames(
         while stop <= end and (stop in keys) == tracked:
             stop += 1
         if tracked:
-            keyframes = tuple(keys[index] for index in range(cursor, stop))
-            rms = [key.calibration.reprojection_rms_px for key in keyframes
-                   if key.calibration.reprojection_rms_px is not None]
+            keyframes = []
+            legacy_rms = []
+            for index in range(cursor, stop):
+                key = keys[index]
+                fit = key.calibration
+                # Keep the prior segment RMS for landmark-based callers,
+                # including flight. Geometric line calls use their own frame.
+                if fit.reprojection is None and fit.reprojection_rms_px is not None:
+                    legacy_rms.append(fit.reprojection_rms_px)
+                if fit.source == "geometric":
+                    adjacent = [i for i in (index - 1, index + 1) if cursor <= i < stop]
+                    transforms = [motions[max(i, index) - start] for i in adjacent]
+                    neighbors = [keys[i].calibration.court_to_image for i in adjacent]
+                    if transforms and all(motion is not None for motion in transforms):
+                        for j, (i, motion) in enumerate(zip(adjacent, transforms, strict=True)):
+                            warp = motion.matrix if i < index else np.linalg.inv(motion.matrix)
+                            neighbors[j] = warp @ neighbors[j]
+                    elif len(neighbors) == 1:
+                        neighbors = []
+                    # With no complete flow bracket, use the unwarped midpoint.
+                    # Constant image velocity cancels without comparing across a gap.
+                    if key.alignment.automatic:
+                        fit = estimate_reprojection(fit, key.alignment, read_paint(index), neighbors=neighbors)
+                    else:
+                        fit = replace(fit, reprojection_rms_px=None, reprojection=None)
+                    key = replace(key, calibration=fit)
+                keyframes.append(key)
             accepted = sum(index in anchors and anchors[index].source != "manual" for index in range(cursor, stop))
-            yield CourtSegment(cursor, stop - 1, keyframes, float(np.median(rms)) if rms else None, accepted)
+            yield CourtSegment(cursor, stop - 1, tuple(keyframes),
+                               float(np.median(legacy_rms)) if legacy_rms else None, accepted)
         else:
             yield CourtSegment(cursor, stop - 1, (), tracking_gap=True)
         cursor = stop
@@ -206,6 +233,8 @@ def propagate_court(
 ) -> list[CourtSegment]:
     """Decode once and propagate court fits using adjacent-frame camera motion."""
     result: list[CourtSegment] = []
+    anchors = {index: replace(fit, reprojection_rms_px=None, reprojection=None)
+               if fit.reprojection is not None else fit for index, fit in anchors.items()}
     ordered_anchors = sorted(anchors)
     frame_iter = iter(frames)
     for first, stop in zip(scene_starts, [*scene_starts[1:], count], strict=True):
@@ -290,5 +319,5 @@ def propagate_court(
             for left, right in pairwise(sorted(keys)):
                 keys.update((index, provisional[index]) for index in range(left + 1, right)
                             if min(index - left, right - index) <= 12 and index in provisional)
-        result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors))
+            result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors, motions, read_paint))
     return result

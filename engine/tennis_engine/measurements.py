@@ -102,6 +102,7 @@ def measure_bounce(
 
     axes = observation_sigma(point) if point is not None else None
     xy, time = bounce.position_px, bounce.time_s
+    court_frame = bounce.frame
     localization = None
     if trajectory is not None:
         localization = localize_bounce(trajectory, bounce.frame, xy, pixel_scale=pixel_scale,
@@ -117,6 +118,7 @@ def measure_bounce(
                                                   reason="subframe_position_implausible")
             else:
                 fit, xy = fractional_fit, localization.xy
+                court_frame = bounce.frame + localization.offset_frames
                 time = (bounce.frame + localization.offset_frames) / fps if fps is not None else time
                 axes = localization.observation_sigma_px or axes
     ball_sigma = np.linalg.norm(axes) / sqrt(2) if axes is not None else None
@@ -124,6 +126,8 @@ def measure_bounce(
     distance = sigma = call = covariance_m2 = None
     reason = COURT_NOT_TRACKED if segment is not None and segment.tracking_gap else "court_not_calibrated"
     if fit is not None and position is not None:
+        if fit.source == "geometric":
+            rms = court.geometric_rms_at(court_frame, position)
         left, right = sidelines(kind)
         distance, normal = signed_margin(position, box or (left, right, 0, LENGTH_M))
         reason = "court_reprojection_error_unavailable"
@@ -180,30 +184,48 @@ def measure_bounce(
                                if localization is not None else None),
     )
     estimate = bounce.trajectory
-    if estimate is not None and (covariance_m2 is None
-                                 or np.trace(estimate.covariance_m2) < np.trace(covariance_m2)
-                                 or bounce.method == "trajectory_3d"):
-        fit_at_contact = court.calibration_at(estimate.time_s * fps) if fps is not None else None
+    if estimate is not None:
+        at = estimate.time_s * fps if fps is not None else None
+        fit_at_contact = court.calibration_at(at) if at is not None else None
         contact_px = fit_at_contact.unproject(estimate.position_m) if fit_at_contact is not None else None
-        if contact_px is not None:
+        trajectory_covariance = estimate.covariance_m2
+        contact_rms = rms
+        geometric_contact = contact_px is not None and fit_at_contact.source == "geometric"
+        if geometric_contact:
+            contact_rms = court.geometric_rms_at(at, estimate.position_m)
+            if contact_rms is not None:
+                jacobian = homography_jacobian(fit_at_contact.image_to_court, contact_px, estimate.position_m)
+                # The fitted crossing may already include the legacy segment
+                # term. Add only the extra geometric variance at contact.
+                contact_segment = court.segment_at(at)
+                legacy_rms = contact_segment.inlier_rms_px or 0.
+                extra_variance = max(0., contact_rms**2 - legacy_rms**2) / 2
+                trajectory_covariance = np.asarray(trajectory_covariance) + extra_variance * jacobian @ jacobian.T
+        use_trajectory = (covariance_m2 is None or bounce.method == "trajectory_3d"
+                          or (not geometric_contact or contact_rms is not None)
+                          and np.trace(trajectory_covariance) < np.trace(covariance_m2))
+        if contact_px is not None and use_trajectory:
             xy, time, position = contact_px, estimate.time_s, estimate.position_m
             left, right = sidelines(kind)
             distance, normal = signed_margin(position, box or (left, right, 0., LENGTH_M))
-            variance = normal @ np.asarray(estimate.covariance_m2) @ normal
-            sigma = max(floor_m / k, sqrt(max(0., variance)))
-            half_width = k * sigma
             call, reason = None, None
-            if half_width > MAX_HALF_WIDTH_M:
-                reason = "line_interval_too_wide"
-            elif abs(distance) > half_width:
-                call = "in" if distance >= 0 else "out"
-            elif is_close_call(distance, half_width):
-                call = "uncertain"
+            if geometric_contact and contact_rms is None:
+                sigma, reason = None, "court_reprojection_error_unavailable"
             else:
-                reason = "line_interval_crosses_boundary"
+                variance = normal @ np.asarray(trajectory_covariance) @ normal
+                sigma = max(floor_m / k, sqrt(max(0., variance)))
+                half_width = k * sigma
+                if half_width > MAX_HALF_WIDTH_M:
+                    reason = "line_interval_too_wide"
+                elif abs(distance) > half_width:
+                    call = "in" if distance >= 0 else "out"
+                elif is_close_call(distance, half_width):
+                    call = "uncertain"
+                else:
+                    reason = "line_interval_crosses_boundary"
             measurement = LineMeasurement(
                 context=context, context_reason=context_reason, service_box_m=box,
-                signed_distance_m=distance, sigma_m=sigma, court_rms_px=rms,
+                signed_distance_m=distance, sigma_m=sigma, court_rms_px=contact_rms,
                 evidence=Evidence(method="trajectory_3d_covariance", model=models, reason=reason),
                 localization_evidence=estimate.evidence,
             )

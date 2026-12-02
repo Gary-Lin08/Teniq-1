@@ -1,12 +1,13 @@
 """Measure and refine projected court lines against visible paint in source pixels."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
 
-from .court import COURT_KEYPOINTS, Calibration, calibrate, court_lines, project_points, sidelines
+from .court import (COURT_KEYPOINTS, Calibration, CourtReprojection, calibrate, court_lines,
+                    image_warp_jacobian, project_points, sidelines)
 
 _LINES = court_lines().astype(float)
 _FRACTIONS = np.linspace(0, 1, 60)[None, :, None]
@@ -24,6 +25,9 @@ _RIDGES = cv2.getStructuringElement(cv2.MORPH_RECT, (11, 11))
 _CORNERS = np.asarray(COURT_KEYPOINTS[:4])
 _TRACK_POINTS = np.concatenate((np.asarray(COURT_KEYPOINTS), _SAMPLES))
 _COURT_REGION_MARGIN_PX = 12.
+_PAINT_REPROJECTION_FLOOR_PX = 1.5
+_STRIPE_CENTER_NOISE_PX = np.sqrt(3.) / 2
+_NORMAL_OFFSETS = np.arange(-9., 9.5, .5)
 
 
 @dataclass(frozen=True)
@@ -297,6 +301,78 @@ def measure_alignment(
     return PaintDistance.from_mask(paint_mask(frame), player_boxes).measure(court_to_image)
 
 
+def estimate_reprojection(
+    fit: Calibration, alignment: CourtAlignment, paint: PaintDistance, *,
+    neighbors: Sequence[np.ndarray] = (),
+) -> Calibration:
+    """Attach uncertainty after choosing a geometric hypothesis."""
+    fit = replace(fit, reprojection_rms_px=None, reprojection=None)
+    if not alignment.automatic:
+        return fit
+    singles = fit.corner_lines == "singles"
+    world = _SINGLES_SAMPLES if singles else _SAMPLES
+    projected = project_points(world, fit.court_to_image)
+    visible = paint.visible(projected)
+    if singles:
+        visible &= ~np.isin(_LINE_INDEX, [2, 3])
+    endpoints = projected.reshape(len(_LINES), -1, 2)[:, [0, -1]]
+    tangent = endpoints[:, 1] - endpoints[:, 0]
+    length = np.linalg.norm(tangent, axis=1)
+    normals = tangent[:, ::-1] * [-1, 1] / np.maximum(1., length[:, None])
+    # Exclude line ends and junctions, where a crossing stripe can dominate
+    # the normal profile. Use the midpoint of the nearest painted stripe.
+    points, lines = projected[visible], _LINE_INDEX[visible]
+    junctions = project_points(np.asarray(COURT_KEYPOINTS), fit.court_to_image)
+    away = np.all(np.linalg.norm(points[:, None] - junctions, axis=2) > 9., axis=1)
+    points, lines = points[away], lines[away]
+    profiles = points[:, None] + _NORMAL_OFFSETS[None, :, None] * normals[lines, None]
+    indices = np.rint(profiles).astype(int)
+    col, row = np.clip(indices, 0, [paint.width - 1, paint.height - 1]).transpose(2, 0, 1)
+    inside = np.all((indices >= 0) & (indices < [paint.width, paint.height]), axis=(1, 2))
+    if paint.excluded is not None:
+        inside &= ~np.any(paint.excluded[row, col], axis=1)
+    stripes = paint.paint[row, col] != 0
+    nearest = np.abs(_NORMAL_OFFSETS) + (~stripes) * 100.
+    peak = nearest.argmin(axis=1)
+    offsets = np.arange(len(_NORMAL_OFFSETS))
+    left = np.max(np.where(~stripes & (offsets < peak[:, None]), offsets, -1), axis=1)
+    right = np.min(np.where(~stripes & (offsets > peak[:, None]), offsets, len(offsets)), axis=1)
+    residual = (left + right) * .25 + _NORMAL_OFFSETS[0]
+    inlier = (inside & (left >= 0) & (right < len(offsets))
+              & ((right - left) * .5 <= 11.) & (nearest.min(axis=1) <= 4.)
+              & (np.abs(residual) <= 5.))
+    considered = np.bincount(lines[inside], minlength=len(_LINES))
+    counts = np.bincount(lines[inlier], minlength=len(_LINES))
+    supported = (counts >= 12) & (counts >= .50 * considered)
+    if supported[_HORIZONTAL].sum() < 2 or supported[_LONGITUDINAL].sum() < 2:
+        return fit
+    keep = inlier & supported[lines]
+    points, lines, residual = points[keep], lines[keep], residual[keep]
+    center = np.array([paint.width, paint.height]) / 2
+    # Dense samples on one painted stripe share systematic errors. Give
+    # each supported stripe one unit of information, with its samples
+    # supplying the geometry along the stripe.
+    weights = 1. / counts[lines]
+    residual_rms = float(np.sqrt(np.average(residual**2, weights=weights)))
+    design = np.einsum("pi,pij->pj", normals[lines], image_warp_jacobian(points, center))
+    _, singular, basis = np.linalg.svd(design * np.sqrt(weights[:, None]), full_matrices=False)
+    if singular[-1] <= 1e-4 * singular[0]:
+        return fit
+    # Allow half a pixel in each image coordinate and another half across
+    # the thresholded stripe edge when localizing its centre.
+    factor = basis.T * (np.hypot(_STRIPE_CENTER_NOISE_PX, residual_rms) / singular)
+    jitter = 0.
+    if neighbors:
+        expected = np.mean([project_points(world[visible][away][keep], matrix) for matrix in neighbors], axis=0)
+        motion_error = np.linalg.norm(points - expected, axis=1)
+        if not np.isfinite(motion_error).all():
+            return fit
+        jitter = float(np.sqrt(np.average(motion_error**2, weights=weights)))
+    model = CourtReprojection(center, max(_PAINT_REPROJECTION_FLOOR_PX, np.sqrt(2) * residual_rms),
+                              jitter, factor)
+    return replace(fit, reprojection_rms_px=float(np.median(model.rms_at(points))), reprojection=model)
+
+
 def refine_alignment(
     fit: Calibration, paint: PaintDistance, *, max_update_px: float = 16.,
 ) -> tuple[Calibration, CourtAlignment]:
@@ -381,7 +457,8 @@ def refine_alignment(
         return fit, initial
     corners = project_points(np.asarray(fit.corners_px), warp(parameters))
     try:
-        refined = calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=fit.reprojection_rms_px)
+        rms = fit.reprojection_rms_px if fit.reprojection is None else None
+        refined = calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=rms)
     except (ValueError, np.linalg.LinAlgError):
         return fit, initial
     result = paint.measure(refined.court_to_image, **options)

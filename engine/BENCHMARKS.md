@@ -243,3 +243,24 @@ Shot classification is not measured. No labelled shot set is available for this 
 - Event benchmarks may use clean or corrupted ground-truth trajectories. Predicted-track results apply to the checkpoint and condition recorded in the artifact.
 - Intervals are reported only when present in a benchmark JSON. Legacy files may omit dataset, date or source-version metadata.
 - Independent evaluation is still needed for shot speed, scoring, rally outcomes, and real-world line-call accuracy.
+
+## Geometric court reprojection error
+
+Automatically calibrated (geometric and tracked) courts now report a per-frame reprojection error, so line calls
+on phone footage can carry an honest court term. The estimate combines perpendicular paint residuals, motion-
+compensated frame-to-frame jitter and the projective fit covariance at the bounce point, with a 1.5 px floor.
+
+Synthetic check (rendered courts with known homographies, paint noise, occlusion and jitter; true error measured at
+random on-court points):
+
+| View | Frames with an estimate | True error within 1× estimate | Within 2× |
+|---|---:|---:|---:|
+| Behind baseline | 45 / 45 | 83.0 % | 100 % |
+| Side-on | 45 / 45 | 81.5 % | 100 % |
+| High drone | 37 / 45 | 88.8 % | 100 % |
+| Low phone | 30 / 45 | 69.9 % | 100 % |
+
+On four amateur clips the estimate was at least the independently measured line distance on all 1,000 paired
+frames. Court error is now available for 17 of 19 detected bounces, but all 19 calls remain withheld: the bounce
+timing and ball terms keep the intervals too wide, or the far court is too foreshortened. Making those calls
+requires higher frame rates and better bounce timing, not a looser gate.

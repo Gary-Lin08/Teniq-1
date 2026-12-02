@@ -101,7 +101,7 @@ The exporter requires ffmpeg. It ranks observed rallies by shot count, peak repo
 |---|---|
 | `video` | Decoded frame count and dimensions, nominal FPS and nominal duration. Use `--fps` if nominal metadata needs correction. |
 | `court` | First available calibration for summary displays. |
-| `court_segments` | Inclusive frame bounds, homography keyframes and fit quality. A single static keyframe applies to its segment. Multiple keyframes interpolate image corners within a segment. Tracked keyframes carry optional paint alignment, and segment quality records the median alignment and tracking gaps. Empty keyframe lists identify uncalibrated intervals. |
+| `court_segments` | Inclusive frame bounds, homography keyframes and fit quality. A single static keyframe applies to its segment. Multiple keyframes interpolate image corners within a segment. Tracked keyframes carry optional paint alignment, and segment quality records the median alignment and tracking gaps. Geometric keyframes with sufficient paint evidence also carry optional `reprojection` for line calls. Empty keyframe lists identify uncalibrated intervals. |
 | `ball`, `players` | Frame-indexed ball observations and player tracks. Warm-up frames have null ball positions. Interpolations occupy a separate field with null detection confidence. Player observations retain track IDs and optionally report the near or far player ID. |
 | `shots`, `bounces`, `rallies` | Detected event candidates and inclusive observed rally bounds. Each hit and bounce records its method and has a confidence field. A calibrated bounce includes court position. |
 | `rally_stats`, `player_stats`, `rally_length` | Counts, distributions, placement and speed summaries with eligible sample counts. |
@@ -109,6 +109,8 @@ The exporter requires ffmpeg. It ranks observed rallies by shot count, peak repo
 | `warnings`, `overlay` | Missing stages or inputs and the optional relative path to the silent, fixed-FPS MP4. |
 
 Frames are zero-indexed. Event times use nominal FPS and include the fitted fractional offset when bounce localization succeeds. `null` represents an unavailable measurement or stage. Empty lists and zero counts represent a stage that ran and produced no relevant detections. Player stages need court calibration and detector weights. Ball stages need a native TrackNet checkpoint. New measurements record an evidence method, model where applicable, detector support or uncertainty where available, and reasons for unavailable results.
+
+For a geometric keyframe, `reprojection.rms_px` is the median radial estimate over the frame's supported line samples, in source pixels. The line call evaluates the estimate at the measured bounce position and records it as `measurement.court_rms_px`. Fractional-frame bounces use the larger estimate from their two bracketing keyframes. The optional `reprojection` object stores `paint_rms_px` (a residual term with a 1.5 source-pixel radial floor), `jitter_rms_px` (motion-adjusted temporal residual), and `warp_factor` (the 8×8 square root factor for the line-fit parameter covariance). The warp Jacobian uses image coordinates centered at half the source dimensions and divided by half the larger dimension. Its parameter order is x/y translation, xx/xy/yx/yy linear terms, then x/y projective terms. A missing object means per-frame paint uncertainty is unavailable. The segment's `median_inlier_rms_px` continues to represent the existing landmark-fit source.
 
 ## Dataset and benchmarks
 
