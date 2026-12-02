@@ -42,6 +42,8 @@ teniq analyze match.mp4 -o out/ --overlay \
   --weights tracknet.pt --court-weights court.pt --event-weights events.pt
 ```
 
+Two ball-model sizes exist: **Teniq-1-Pro** (default) and **Teniq-1-Lite** (`--weights tracknet-lite.pt`, about 25× faster on the Neural Engine, raw ball F1 0.69 vs 0.73). See [MODEL_CARD.md](MODEL_CARD.md#variants).
+
 Teniq-1 weights are not published yet (dataset licence review). [MODEL_CARD.md](MODEL_CARD.md) covers training data and status, and [engine/TRAINING.md](engine/TRAINING.md) explains how to train your own. The output format and all CLI options are in [engine/README.md](engine/README.md).
 
 ## How it works

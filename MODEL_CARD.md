@@ -1,6 +1,6 @@
 # Model card
 
-Teniq uses three learned models plus several model-free components. **This repository does not distribute
+Teniq-1 uses three learned models plus several model-free components. **This repository does not distribute
 trained weights yet**: the models were trained on the TrackNet tennis dataset, and we have not yet confirmed that its
 terms allow redistributing derived weights. Weights will be published once that is confirmed, or after retraining on
 footage we own. You can train your own with [engine/TRAINING.md](engine/TRAINING.md).
@@ -11,6 +11,22 @@ footage we own. You can train your own with [engine/TRAINING.md](engine/TRAINING
 | Court keypoints | `models/court.pt` | 1 RGB frame, 640×360 | 14 court keypoint heatmaps | Same split; audited pseudo-labels |
 | Events (temporal CNN) | `models/events.pt` | Ball trajectory features ± court projection | Per-frame none / hit / bounce | Same split |
 | Person detector | TorchVision Faster R-CNN MobileNetV3-Large FPN (COCO_V1) | Frame or far-court crop | Person boxes | COCO (official TorchVision weights, BSD) |
+
+## Variants
+
+Teniq-1 ships in two ball-model sizes. Court, event and player models are shared. Both rows below are the raw
+TrackNet output on the same held-out games (9–10, 3,675 frames), before trajectory cleaning; 95 % clip-bootstrap
+intervals are in the JSON files.
+
+| Variant | Ball checkpoint | Input | Width | Ball F1 @ 5 px (raw) | Bounce recall | Core ML, M1 Pro ANE | Benchmark |
+|---|---|---|---|---|---|---|---|
+| **Teniq-1-Pro** | `models/tracknet.pt` | 640×360, 1 frame out | 64 | 0.73 | 0.79 | 39 ms / frame | [`tracknet-benchmark.json`](models/benchmarks/tracknet-benchmark.json) |
+| **Teniq-1-Lite** | `models/tracknet-lite.pt` | 512×288, 3 frames out | 48 | 0.69 | 0.74 | 4.6 ms / 3 frames | [`tracknet-lite-benchmark.json`](models/benchmarks/tracknet-lite-benchmark.json) |
+
+Pro is the default. Select Lite with `teniq analyze clip.mp4 --weights models/tracknet-lite.pt`; the architecture is
+read from the checkpoint. With trajectory cleaning, Pro reaches F1 0.83 at 5 px
+([`tracknet-cleaned-benchmark.json`](models/benchmarks/tracknet-cleaned-benchmark.json)); Lite has no cleaned
+benchmark yet. Timings: [`tracknet-coreml-performance.json`](models/benchmarks/tracknet-coreml-performance.json).
 
 **Model-free components:** the geometric court fitter (works without `court.pt`), per-frame court propagation, trajectory
 cleaning, RANSAC arc association, and the 3D ballistic flight fit with gravity and drag.
@@ -28,7 +44,7 @@ calls, with 19 % marked uncertain.
 - **Low frame rates and small balls** (24–30 fps, distant camera) reduce detections. Speed is often withheld
   (2/17 shots published on our amateur test clips).
 - **Hit detection** is the weakest stage (F1 0.58), mostly from missed near-player contacts.
-- **Top-down drone views** detect no players, so hits come from ball direction changes alone.
+- **Top-down drone views:** players are found in only a minority of frames (194 of 1,425 on our 60 fps clay drone clip), so most hits come from ball direction changes alone.
 - **Line calls** on automatically calibrated (geometric) courts are withheld until reprojection uncertainty is modelled
   for that path.
 

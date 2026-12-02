@@ -62,7 +62,7 @@ def pipeline(t):
         f'<path d="M378 85 C 410 85 410 165 440 165" {e}/>', f'<path d="M378 165 L 440 165" {e}/>', f'<path d="M378 245 C 410 245 410 165 440 165" {e}/>',
         f'<path d="M610 165 L 662 165" {e}/>', f'<path d="M378 70 C 560 40 740 50 762 118" {e}/>',
         f'<path d="M862 165 L 914 165" {e}/>', f'<path d="M1006 197 L 1006 236" {e}/>',
-        box(32, 133, 100, 64, "INPUT", "Video", ["any phone"]),
+        box(32, 133, 100, 64, "INPUT", "Video", ["one camera", "24–60 fps"]),
         box(188, 50, 190, 72, "COURT", "Keypoints + geometry", ["per-frame camera"]),
         box(188, 130, 190, 72, "BALL", "TrackNet heatmaps", ["physics-aware cleaning"]),
         box(188, 210, 190, 72, "PLAYERS", "Near + far detection", ["court-aware tracking"]),
