@@ -236,6 +236,18 @@ Call agreement with reference calls as rows and predictions as columns.
 
 Shot classification is not measured. No labelled shot set is available for this report.
 
+## Synthetic launch speed
+
+Each row compares the original and calibrated launch-speed outputs on identical trials. Error is absolute relative error. Coverage is the fraction of published ranges containing the simulated launch speed.
+
+| Protocol | Published old → new | Median / p90 error old → new | Coverage old → new | Median full width old → new |
+|---|---:|---:|---:|---:|
+| Historical spin-free, 23.98 fps | 396/500 → 396/500 | 1.79% / 4.97% → 1.91% / 5.39% | 392/396 (99.0%) → 396/396 (100.0%) | 14.3% → 35.1% |
+| Mixed spin, 30 fps holdout | 403/640 → 403/640 | 2.70% / 10.69% → 2.46% / 7.47% | 347/403 (86.1%) → 398/403 (98.8%) | 13.2% → 34.6% |
+| Mixed spin, 60 fps holdout | 401/640 → 401/640 | 2.31% / 9.28% → 2.11% / 7.17% | 337/401 (84.0%) → 393/401 (98.0%) | 11.7% → 34.1% |
+
+The historical protocol uses the tracked Mixkit-869 view and seed 869. The mixed holdout uses seed 49871 with panning and elevated views, flat shots, topspin, backspin, slices and kick serves. Both use 40–200 km/h launches, detector-scale pixel noise and 20% dropout. The mixed generator varies drag and lift and adds noisy bounce labels on half of its trials. The fitter and simulator use the same camera calibration. The median width is relative to the reported speed. Real clip replays have no reference launch speeds.
+
 ## Limitations
 
 - The TrackNet benchmarks use one dataset of broadcast footage. A held-out game split limits overlap between training and evaluation, while camera and venue coverage remain limited.

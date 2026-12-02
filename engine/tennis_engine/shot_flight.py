@@ -18,6 +18,7 @@ from .flight import (
     integrate, project, state,
 )
 from .hit_decoding import CONTACT_HEIGHT_M
+from .launch_speed import calibrated_launch_speed, refit_launch_speed
 from .measurements import homography_jacobian
 from .plausibility import BOUNCE_MARGIN_M, plausible_bounce
 from .schema import (
@@ -29,8 +30,56 @@ from .trajectory import resting_candidates
 from .uncertainty import BallSigmaCalibration
 
 MODEL = "gravity_quadratic_drag"
+CALIBRATED_SPEED_MODEL = "gravity_quadratic_drag_calibrated_spin_margin"
+MAGNUS_SPEED_MODEL = "gravity_quadratic_drag_magnus_calibrated_spin_margin"
 METHOD = "trajectory_3d"
 AVERAGE_METHOD = "average_to_bounce"
+
+
+def _launch_speed(fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce):
+    center = None
+    model = CALIBRATED_SPEED_MODEL
+    inputs = None if fit.posterior else _speed_refit_inputs(
+        fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce,
+    )
+    if inputs is not None:
+        flight, constraints = inputs
+        candidate = refit_launch_speed(*flight, **constraints)
+        # A measured bounce anchors depth. Without one, require more
+        # improvement before letting drag and lift change the speed.
+        min_gain = 2. if constraints["bounce"] is not None else 4.
+        if (candidate is not None and candidate.loss_gain >= min_gain
+                and abs(candidate.speed_kmh - fit.speed_kmh) <= .25 * fit.speed_kmh):
+            center, model = candidate.speed_kmh, MAGNUS_SPEED_MODEL
+    return (*calibrated_launch_speed(fit, center), model)
+
+
+def _speed_refit_inputs(fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce):
+    arc = fit.arc
+    rows = [(i, point, camera) for i, point in observations
+            if fit.first_s - 1e-8 <= (i - frame) / fps <= fit.last_s + 1e-8
+            and (camera := cameras.at(i)) is not None]
+    if not rows:
+        return None
+    times = np.asarray([(i - frame) / fps for i, _, _ in rows])
+    pixels = np.asarray([point.xy for _, point, _ in rows])
+    views = [camera for _, _, camera in rows]
+    sigma = np.asarray([detection_sigma(point, image_size, sigma_calibration) for _, point, _ in rows])
+    if fit.outlier_detections:
+        projected, _ = project(np.stack([camera.projection for camera in views]), arc.positions(times))
+        resolution = np.asarray(image_size) / (1280, 720)
+        scale = np.clip(sigma / (2 * resolution), 1., 1.5) * resolution
+        keep = np.linalg.norm((projected - pixels) / scale, axis=1) <= 1.5 * MAX_RMS_PX
+        times, pixels, sigma = times[keep], pixels[keep], sigma[keep]
+        views = [camera for camera, retain in zip(views, keep, strict=True) if retain]
+    anchor = _learned_spin_bounce(observations, frame, fps, cameras, image_size, bounce)
+    crossing = arc.params[5] if arc.bounced else fit.crossing.time_s if fit.crossing is not None else None
+    if anchor is not None and (crossing is None or abs(anchor.time_s - crossing) > max(.08, 2.5 / fps)):
+        anchor = None
+    return (fit, times, pixels, views, sigma), dict(
+        image_size=image_size, frame_period_s=1 / fps, hitter_m=options["hitter_m"],
+        contact_height_band_m=options["contact_height_band_m"], bounce=anchor,
+    )
 
 
 def _fit_launch_window(times, pixels, cameras, sigma, **options) -> FlightFit | None:
@@ -444,19 +493,28 @@ def _spin_rebound(observations, frame, fps, cameras, image_size, sigma_calibrati
     return anchors[0] if len(anchors) == 1 else None
 
 
-def _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce):
-    if fps is None or fit.reason == "ambiguous_association":
-        return withhold_spin(fit.reason)
-    anchored = (bounce is not None and bounce.method == "learned" and observations
-                and observations[0][0] < bounce.frame <= observations[-1][0] + 1)
-    anchor = None
-    if anchored and (camera := cameras.at(bounce.frame)) is not None and not camera.focal_from_prior:
+def _nearby_learned_bounce(bounce, observations):
+    return (bounce is not None and bounce.method == "learned" and observations
+            and observations[0][0] < bounce.frame <= observations[-1][0] + 1)
+
+
+def _learned_spin_bounce(observations, frame, fps, cameras, image_size, bounce):
+    if (_nearby_learned_bounce(bounce, observations)
+            and (camera := cameras.at(bounce.frame)) is not None and not camera.focal_from_prior):
         scale = image_size[0] / 1280
         nearby = min((dist(bounce.position_px, point.xy) / (1 + abs(i - bounce.frame))
                       for i, point in observations if abs(i - bounce.frame) <= 2), default=np.inf)
         if nearby <= 20 * scale and camera.plane_rms_px <= 3 * scale:
             at = bounce.frame if bounce.time_s is None else np.clip(bounce.time_s * fps, bounce.frame - 1, bounce.frame + 1)
-            anchor = SpinBounce((at - frame) / fps, bounce.position_px, camera, hypot(4 * scale, camera.plane_rms_px))
+            return SpinBounce((at - frame) / fps, bounce.position_px, camera, hypot(4 * scale, camera.plane_rms_px))
+    return None
+
+
+def _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration, options, bounce):
+    if fps is None or fit.reason == "ambiguous_association":
+        return withhold_spin(fit.reason)
+    anchored = _nearby_learned_bounce(bounce, observations)
+    anchor = _learned_spin_bounce(observations, frame, fps, cameras, image_size, bounce)
     if not anchored:
         anchor = _spin_rebound(observations, frame, fps, cameras, image_size, sigma_calibration)
     start = None
@@ -530,6 +588,7 @@ def fit_shots(
         review = None
         associated = False
         spin_fields = withhold_spin("fps_unknown") if estimate_spin else {}
+        speed, speed_range, speed_model = None, None, MODEL
         if fps is None:
             fit = FlightFit("fps_unknown", 0, 0.)
         else:
@@ -629,6 +688,11 @@ def fit_shots(
             if estimate_spin:
                 spin_fields = _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration,
                                          options, landings.get(bounce_frame) if hint is not None else None)
+            if fit.speed_kmh is not None:
+                speed, speed_range, speed_model = _launch_speed(
+                    fit, observations, frame, fps, cameras, image_size, sigma_calibration, options,
+                    landings.get(bounce_frame) if hint is not None else None,
+                )
         shot = _fitted_hitter(shot, fit, roster)
         landing = None
         if fit.crossing is not None and fps is not None:
@@ -691,8 +755,8 @@ def fit_shots(
                     first_frame=frame, path_m=path.tolist(), incoming=incoming_inliers, rebound=rebound_inliers,
                     fitted_through_frame=frame + round(fit.last_s * fps), predicted_ground_frame=provisional_ground,
                 )
-        results.append(shot.model_copy(update={**spin_fields, "speed_kmh": fit.speed_kmh, "speed": ShotSpeed(
-            kind="launch", range_kmh=fit.range_kmh, contact_ground_m=fit.start_m[:2] if fit.start_m else None,
+        results.append(shot.model_copy(update={**spin_fields, "speed_kmh": speed, "speed": ShotSpeed(
+            kind="launch", range_kmh=speed_range, contact_ground_m=fit.start_m[:2] if fit.start_m else None,
             contact_height_m=fit.start_m[2] if fit.start_m else None, bounce_frame=bounce_frame,
             contact_height_band_m=contact_height if player is not None else None,
             average_to_bounce_kmh=average, average_to_bounce_range_kmh=average_range,
@@ -704,7 +768,7 @@ def fit_shots(
             outlier_detections=fit.outlier_detections, resting_detections=resting_detections,
             span_s=fit.span_s, reprojection_rms_px=fit.rms_px,
             scaled_reprojection_rms_px=fit.scaled_rms_px,
-            evidence=Evidence(method=speed_method, model=MODEL, reason=fit.reason),
+            evidence=Evidence(method=speed_method, model=speed_model, reason=fit.reason),
         )}))
     return results, sorted(landings.values(), key=lambda bounce: bounce.frame)
 

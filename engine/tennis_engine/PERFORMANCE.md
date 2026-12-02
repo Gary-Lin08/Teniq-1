@@ -4,7 +4,7 @@
 
 Measured on the local arm64 CPU. The cached `869.mp4` landmark replay reused all ball and player observations and regenerated the tracked court and overlay. The `trajectory_3d` stage added **0.376 s** across 482 frames and 10 hit hypotheses. End-to-end replay took **28.16 s**, including **12.05 s** for court tracking and **10.28 s** for pose. Stage totals can overlap. Five speed estimates had too few detections or insufficient span, three failed the fit residual gate, and two had ambiguous depth. The clip retained six bounce events and issued two line calls. The frame-386 line call used the 3D covariance.
 
-| Synthetic test through tracked 869 cameras | Result |
+| Historical spin-free test through tracked 869 cameras | Original result |
 | --- | ---: |
 | Simulated shots, 40–200 km/h | 500 |
 | Accepted launch speeds | 396 / 500 (79.2%) |
@@ -17,6 +17,14 @@ Measured on the local arm64 CPU. The cached `869.mp4` landmark replay reused all
 | Total simulation and fit wall time | 51.14 s |
 
 The synthetic run uses seed 869, 20% independent dropout, detector-scale Gaussian pixel noise from the cached quality distribution, and independently integrated drag drawn from 0.0055–0.007 m⁻¹. Error quantiles are conditional on accepted speed or recovered bounce. The simulator and fitter share the cameras reconstructed from the measured homographies.
+
+| Synthetic launch speed | Published old → new | Median / p90 relative error old → new | Coverage old → new |
+|---|---:|---:|---:|
+| Historical spin-free replay, 23.98 fps | 396/500 → 396/500 | 1.79% / 4.97% → 1.91% / 5.39% | 99.0% → 100.0% |
+| Mixed-spin holdout, 30 fps | 403/640 → 403/640 | 2.70% / 10.69% → 2.46% / 7.47% | 86.1% → 98.8% |
+| Mixed-spin holdout, 60 fps | 401/640 → 401/640 | 2.31% / 9.28% → 2.11% / 7.17% | 84.0% → 98.0% |
+
+The mixed-spin holdout adds panning and elevated views, spinning shots, variable lift and noisy bounce labels. The calibrated median full width was 34.6% and 34.1% of launch speed at 30 and 60 fps. The refit changed the point estimate on 173 and 178 published shots, respectively. Coverage and error are conditional on publication. See [the synthetic launch-speed benchmark](../BENCHMARKS.md#synthetic-launch-speed).
 
 | TrackNet games 9–10, 21 clips | Learned | Learned + 3D |
 | --- | ---: | ---: |

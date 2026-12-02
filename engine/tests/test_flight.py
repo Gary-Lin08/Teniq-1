@@ -5,6 +5,7 @@ import pytest
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from tennis_engine import shot_flight
 from tennis_engine.ball import BallPoint
 from tennis_engine.camera import recover_camera
 from tennis_engine.court import COURT_KEYPOINTS, calibrate, project_points
@@ -136,7 +137,7 @@ def test_spin_publication_requires_magnus_evidence(top, side):
     assert insufficient["spin"].evidence.reason == "spin_insufficient_track"
 
 
-def test_shot_spin_from_one_camera_preserves_speed_and_landing():
+def test_shot_spin_from_one_camera_calibrates_launch_speed_independently(monkeypatch):
     _, _, _, matrix = camera_fixture(center=(-13., -23., 12.))
     calibration = calibrate(project_points(np.asarray(COURT_KEYPOINTS[:4]), matrix[:, (0, 1, 3)]))
     court = CourtTrack([CourtSegment(0, 100, (CourtKeyframe(0, calibration),), .5)])
@@ -159,12 +160,20 @@ def test_shot_spin_from_one_camera_preserves_speed_and_landing():
     args = (points, [hit], [bounce], {0: [player]}, court)
     options = dict(fps=fps, image_size=SIZE, camera_cuts=[], kind="singles", gap_s=.40)
     (shot,), bounces = fit_shots(*args, **options)
-    (legacy,), legacy_bounces = fit_shots(*args, **options, estimate_spin=False)
+    (spin_disabled,), same_bounces = fit_shots(*args, **options, estimate_spin=False)
+    monkeypatch.setattr(shot_flight, "_launch_speed", lambda fit, *_: (fit.speed_kmh, fit.range_kmh, shot_flight.MODEL))
+    (legacy,), legacy_bounces = fit_shots(*args, **options)
     assert shot.spin_rpm == pytest.approx(rpm, abs=5.)
     assert shot.spin.kind == "topspin"
     assert shot.spin.range_rpm[0] < rpm < shot.spin.range_rpm[1]
     assert shot.sidespin_rpm is None
-    assert (shot.speed_kmh, shot.speed, bounces) == (legacy.speed_kmh, legacy.speed, legacy_bounces)
+    assert (shot.speed_kmh, shot.speed, bounces) == (spin_disabled.speed_kmh, spin_disabled.speed, same_bounces)
+    assert bounces == legacy_bounces
+    truth = np.linalg.norm(velocity) * 3.6
+    assert legacy.speed.range_kmh[1] < truth
+    assert shot.speed_kmh == pytest.approx(truth, rel=.03)
+    assert shot.speed.range_kmh[0] <= legacy.speed.range_kmh[0]
+    assert shot.speed.range_kmh[1] > truth
 
 
 def test_metric_hit_turn_when_image_vertical_velocity_never_reverses():
