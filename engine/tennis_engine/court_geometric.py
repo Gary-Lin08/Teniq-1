@@ -323,7 +323,9 @@ def _fit_geometric(
             if camera is None:
                 continue
             pose_error = camera.plane_rms_px / np.hypot(width, height)
-            if pose_error <= .026 or alignment.within_4px >= .95:
+            # Strong paint can justify extra tolerance for crop or lens
+            # distortion, but cannot rescue a grossly inconsistent pose.
+            if pose_error <= .026 or (pose_error <= .05 and alignment.within_4px >= .95):
                 coverage, proximity = distance.rank(fit, previous)
                 score = (coverage + .05 * coarse_score, proximity)
                 if score > best_score:

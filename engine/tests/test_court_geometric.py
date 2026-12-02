@@ -49,6 +49,40 @@ def test_geometric_refuses_service_box_without_baseline():
     assert fit_geometric(frame, mask, PaintDistance(mask)) is None
 
 
+def test_geometric_refuses_shadow_grid_crossing_faint_court():
+    size, clay = (960, 540), (109, 122, 173)
+    frame, _ = render(size, [(164, 103), (750, 107), (886, 465), (76, 466)], clay)
+    # The actual markings are too faded to localize reliably.
+    frame = cv2.addWeighted(frame, .04, np.full_like(frame, clay), .96, 0.)
+    # Narrow gaps between pairs of shadows create bright clay ridges. Give
+    # the gaps the topology of a court, with perspective a court cannot have.
+    shadow_grid = cv2.getPerspectiveTransform(
+        np.asarray(COURT_KEYPOINTS[:4], dtype=np.float32),
+        np.float32([(172, 111), (627, 123), (811, 455), (297, 350)]),
+    )
+    lines = project_points(court_lines().reshape(-1, 2), shadow_grid).round().astype(int).reshape(-1, 2, 2)
+    lighting = np.full(frame.shape[:2], 255, dtype=np.uint8)
+    for width, level in ((15, 133), (3, 255)):
+        for start, end in lines:
+            cv2.line(lighting, tuple(start), tuple(end), level, width, cv2.LINE_AA)
+    frame = (frame * (lighting[..., None] / 255.)).astype(np.uint8)
+    mask = paint_mask(frame)
+    assert PaintDistance(mask).measure(shadow_grid).within_4px > .95
+    assert fit_geometric(frame, mask, PaintDistance(mask)) is None
+
+
+def test_paint_mask_preserves_stripes_on_dense_clay_texture():
+    shape = (240, 320)
+    # Alternate small light and dark patches at a contrast below the paint.
+    y, x = np.indices(shape)
+    texture = ((x // 3 + y // 3) % 2) * 10
+    clay = (np.array([109, 122, 173]) + texture[..., None]).astype(np.uint8)
+    cv2.line(clay, (24, 122), (295, 122), (205, 215, 220), 3)
+    mask = paint_mask(clay)
+    assert mask[122, 32:-32].all()
+    assert not mask[40:100, 32:-32].any()
+
+
 def test_propagation_brackets_occluded_joins_but_withholds_frames_without_paint():
     frame, _ = render((640, 480), [(170, 75), (470, 75), (600, 415), (40, 415)],
                       (76, 108, 73))

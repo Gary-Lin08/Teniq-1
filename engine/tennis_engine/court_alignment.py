@@ -71,8 +71,16 @@ def paint_mask(frame: np.ndarray) -> np.ndarray:
     contrast = paint_contrast(frame)
     neutral = cv2.inRange(hsv, (0, 0, brightness), (179, 145, 255))
     tinted = cv2.inRange(hsv, (0, 0, brightness), (179, 185, 255))
-    return ((neutral & cv2.inRange(contrast, 6, 255)) |
-            (tinted & cv2.inRange(contrast, 15, 255)))
+    paint = ((neutral & cv2.inRange(contrast, 6, 255)) |
+             (tinted & cv2.inRange(contrast, 15, 255)))
+    # Painted stripes occupy a small fraction of an image. If weak ridges
+    # alone cover a large area, the distance transform mostly measures
+    # proximity to surface texture and shadow edges. Use stronger ridges
+    # for both proposals and tracking in that regime.
+    weak = neutral & cv2.inRange(contrast, 6, 14)
+    if cv2.countNonZero(weak) > .12 * weak.size:
+        paint &= cv2.inRange(contrast, 20, 255)
+    return paint
 
 
 def exclusion_mask(
