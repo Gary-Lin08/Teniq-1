@@ -3,17 +3,19 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 
 from tennis_engine.ball import BallPoint
 from tennis_engine.camera import recover_camera
 from tennis_engine.court import COURT_KEYPOINTS, calibrate, project_points
 from tennis_engine.court_track import CourtKeyframe, CourtSegment, CourtTrack
-from tennis_engine.flight import DRAG_PER_M, GRAVITY, fit_flight, project
+from tennis_engine.flight import BALL_RADIUS_M, DRAG_PER_M, GRAVITY, LIFT_PER_M, fit_flight, integrate, project
 from tennis_engine.hit_decoding import decode_strokes, depth_reversals
 from tennis_engine.measurements import measure_bounce
 from tennis_engine.players import Detection, Player
 from tennis_engine.schema import Bounce, PlayerObservation, Shot
 from tennis_engine.shot_flight import fit_shots, recover_bounces
+from tennis_engine.spin import fit_spin, spin_axis
 
 SIZE = (1280, 720)
 FPS = 30.
@@ -85,6 +87,84 @@ def test_focal_prior_is_used_for_nadir_view():
     camera = recover_camera(matrix[:, (0, 1, 3)], SIZE, focal_prior_px=900.)
     assert camera is not None and camera.focal_from_prior
     assert camera.projection == pytest.approx(matrix)
+
+
+def test_magnus_lift_is_perpendicular_and_zero_for_axial_spin():
+    velocity = np.array((3., 25., 1.))
+    omega = 200 * spin_axis(velocity)
+    dt = 1e-6
+    _, no_spin = integrate(START, velocity, dt, steps=1)
+    _, axial = integrate(START, velocity, dt, steps=1, omega_rad_s=10 * velocity)
+    assert axial == pytest.approx(no_spin, abs=1e-10)
+    for sign in (-1, 1):
+        _, spun = integrate(START, velocity, dt, steps=1, omega_rad_s=sign * omega)
+        measured = (spun - no_spin) / dt
+        cross = np.cross(sign * omega, velocity)
+        speed = np.linalg.norm(velocity)
+        parameter = BALL_RADIUS_M * np.linalg.norm(cross) / speed**2
+        expected = LIFT_PER_M * speed**2 * (.6 * parameter / (1 + parameter)) * cross / np.linalg.norm(cross)
+        assert measured == pytest.approx(expected, abs=1e-4)
+        assert measured[2] * sign < 0
+
+
+@pytest.mark.parametrize("top, side", [(2600., 1100.), (-1800., 0.), (0., 0.)])
+def test_spin_publication_requires_magnus_evidence(top, side):
+    _, _, _, first_matrix = camera_fixture()
+    _, _, _, second_matrix = camera_fixture(center=(-13., -23., 12.))
+    matrices = np.stack((first_matrix, second_matrix))
+    cameras = [recover_camera(matrix[:, (0, 1, 3)], SIZE) for matrix in matrices]
+    velocity = np.array((.5, -28., 4.))
+    start = np.array((6., 20., 1.55))
+    times = np.arange(33) / 60
+    omega = (2 * np.pi / 60) * (top * spin_axis(velocity) + np.array((0., 0., side)))
+    xyz = integrate(start, velocity, times, steps=18, omega_rad_s=omega)[0]
+    pixels, _ = project(matrices[np.arange(len(times)) % 2], xyz)
+    sigma = np.full_like(pixels, .65)
+    options = dict(image_size=SIZE, frame_period_s=1 / 60)
+    views = [cameras[i % 2] for i in range(len(times))]
+    result = fit_spin(times, pixels, views, sigma, **options)
+    for rpm, component, truth in (("spin_rpm", "spin", top), ("sidespin_rpm", "sidespin", side)):
+        if truth:
+            assert result[rpm] == pytest.approx(truth, abs=5.)
+            assert result[component].range_rpm[0] < truth < result[component].range_rpm[1]
+            assert result[component].evidence.reason is None
+        else:
+            assert result[rpm] is None
+            assert result[component].evidence.reason in {"spin_not_supported", "spin_sign_unresolved"}
+    insufficient = fit_spin(times[:8], pixels[:8], views[:8], sigma[:8], **options)
+    assert insufficient["spin_rpm"] is None
+    assert insufficient["spin"].evidence.reason == "spin_insufficient_track"
+
+
+def test_shot_spin_from_one_camera_preserves_speed_and_landing():
+    _, _, _, matrix = camera_fixture(center=(-13., -23., 12.))
+    calibration = calibrate(project_points(np.asarray(COURT_KEYPOINTS[:4]), matrix[:, (0, 1, 3)]))
+    court = CourtTrack([CourtSegment(0, 100, (CourtKeyframe(0, calibration),), .5)])
+    fps, rpm = 60., 3600.
+    velocity = np.array((.6, -24., 4.1))
+    start = np.array((6., 20., 1.55))
+    omega = (2 * np.pi / 60) * rpm * spin_axis(velocity)
+
+    def path(times):
+        return integrate(start, velocity, times, steps=16, omega_rad_s=omega)[0]
+
+    ground_s = brentq(lambda time: path(time)[2], 0., 2.)
+    bounce_px = tuple(project(matrix, path(ground_s))[0])
+    pixels, _ = project(matrix, path(np.arange(0, ground_s, 1 / fps)))
+    points = [BallPoint(tuple(pixel), .95) for pixel in pixels] + [BallPoint(bounce_px, .95)]
+    hit = Shot(frame=0, time_s=0., player_id=1, position_px=points[0].xy, reversal_deg=None)
+    bounce = Bounce(frame=round(ground_s * fps), time_s=ground_s, position_px=bounce_px,
+                    method="learned", court_position_m=None, line_call=None)
+    player = PlayerObservation(track_id=1, box_px=(0, 0, 1, 1), foot_m=(6., 20.), confidence=.9)
+    args = (points, [hit], [bounce], {0: [player]}, court)
+    options = dict(fps=fps, image_size=SIZE, camera_cuts=[], kind="singles", gap_s=.40)
+    (shot,), bounces = fit_shots(*args, **options)
+    (legacy,), legacy_bounces = fit_shots(*args, **options, estimate_spin=False)
+    assert shot.spin_rpm == pytest.approx(rpm, abs=5.)
+    assert shot.spin.kind == "topspin"
+    assert shot.spin.range_rpm[0] < rpm < shot.spin.range_rpm[1]
+    assert shot.sidespin_rpm is None
+    assert (shot.speed_kmh, shot.speed, bounces) == (legacy.speed_kmh, legacy.speed, legacy_bounces)
 
 
 def test_metric_hit_turn_when_image_vertical_velocity_never_reverses():

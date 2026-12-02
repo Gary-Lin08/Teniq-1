@@ -70,6 +70,13 @@ class ShotSpeed(EngineModel):
     scaled_reprojection_rms_px: float | None = Field(default=None, ge=0)
 
 
+class ShotSpin(EngineModel):
+    kind: Literal["topspin", "backspin", "sidespin"] | None = None
+    range_rpm: tuple[float, float] | None = None
+    axis_court_xyz: tuple[float, float, float] | None = None
+    evidence: Evidence
+
+
 class HitterEvidence(Evidence):
     original_track_id: PositiveInt
     distance_m: float | None = Field(default=None, ge=0)
@@ -315,6 +322,10 @@ class Shot(EngineModel):
     speed: ShotSpeed | None = None
     hitter_evidence: HitterEvidence | None = None
     hitter_side: Literal["near", "far"] | None = None
+    spin_rpm: float | None = None
+    spin: ShotSpin | None = None
+    sidespin_rpm: float | None = None
+    sidespin: ShotSpin | None = None
 
 
 class Bounce(EngineModel):

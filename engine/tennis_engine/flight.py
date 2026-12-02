@@ -14,6 +14,15 @@ from .schema import Point
 
 GRAVITY = np.array((0., 0., -9.81))
 DRAG_PER_M = .00625
+BALL_RADIUS_M = .0335
+BALL_MASS_KG = .0577
+AIR_DENSITY_KG_M3 = 1.225
+LIFT_PER_M = AIR_DENSITY_KG_M3 * np.pi * BALL_RADIUS_M**2 / (2 * BALL_MASS_KG)
+# A smooth, zero-spin-constrained approximation to the tennis-ball lift data
+# of Goodwill, Chin & Haake (2004), J. Wind Eng. Ind. Aerodyn. 92, 935–958,
+# “Aerodynamics of spinning and non-spinning tennis balls”. The working
+# coefficients (initial slope 0.6, roll-off at S≈1) are approximations.
+LIFT_SLOPE = .6
 HEIGHT_BOUNDS = (.3, 3.2)
 SPEED_BOUNDS = (15 / 3.6, 250 / 3.6)
 MIN_DETECTIONS = 6
@@ -67,7 +76,8 @@ class FlightFit:
 
 
 def integrate(position: np.ndarray, velocity: np.ndarray, times: np.ndarray, *,
-              steps: int, drag: float = DRAG_PER_M) -> tuple[np.ndarray, np.ndarray]:
+              steps: int, drag: float | np.ndarray = DRAG_PER_M,
+              omega_rad_s: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Fourth-order Runge–Kutta with fixed, observation-aligned substeps."""
     dt = np.asarray(times)[..., None] / steps
     shape = np.broadcast_shapes(position.shape[:-1], velocity.shape[:-1], dt.shape[:-1])
@@ -78,7 +88,14 @@ def integrate(position: np.ndarray, velocity: np.ndarray, times: np.ndarray, *,
         # The guard bounds exploratory steps during backward integration. It
         # is inactive in the requested physical speed domain.
         speed = np.minimum(np.sqrt(np.sum(value * value, axis=-1, keepdims=True)), 100.)
-        return GRAVITY - drag * speed * value
+        acceleration_m_s2 = GRAVITY - drag * speed * value
+        if omega_rad_s is not None:
+            cross = np.cross(omega_rad_s, value)
+            # S uses the spin perpendicular to the instantaneous velocity.
+            # Writing lift this way is continuous at zero spin and at rest.
+            spin_parameter = BALL_RADIUS_M * np.linalg.norm(cross, axis=-1, keepdims=True) / np.maximum(speed**2, 1e-12)
+            acceleration_m_s2 += (LIFT_PER_M * LIFT_SLOPE * BALL_RADIUS_M / (1 + spin_parameter)) * cross
+        return acceleration_m_s2
 
     for _ in range(steps):
         a = acceleration(v)
