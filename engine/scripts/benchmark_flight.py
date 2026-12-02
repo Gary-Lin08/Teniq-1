@@ -17,14 +17,16 @@ from tennis_engine.analysis import AnalysisConfig, analyze
 from tennis_engine.ball import BallPoint
 from tennis_engine.bounce import localize_bounce
 from tennis_engine.camera import CourtCameras
-from tennis_engine.court import COURT_KEYPOINTS, NET_Y_M, calibrate, calibrate_landmarks, project_points
+from tennis_engine.court import (
+    COURT_KEYPOINTS, LENGTH_M, NET_Y_M, calibrate, calibrate_landmarks, project_points, sidelines,
+)
 from tennis_engine.court_dataset import court_label
 from tennis_engine.court_track import CourtKeyframe, CourtSegment, CourtTrack
 from tennis_engine.dataset import DATASET_FPS, LABEL_SIZE, list_clips
 from tennis_engine.events import load_event_model, predict_events
 from tennis_engine.flight import GRAVITY, project
 from tennis_engine.hit_decoding import HIT_THRESHOLD, decode_strokes
-from tennis_engine.measurements import measure_bounce
+from tennis_engine.measurements import measure_bounce, signed_margin
 from tennis_engine.peak_dataset import PeakDataset
 from tennis_engine.players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, PersonDetector, far_player_keyframes, interpolate_far_players,
@@ -43,6 +45,250 @@ from tennis_engine.video import open_video
 def quantiles(values):
     return {"n": len(values), "median": float(np.median(values)) if values else None,
             "p90": float(np.percentile(values, 90)) if values else None}
+
+
+BOUNCE_VIEWS = {
+    "baseline": (5.5, 37., 8.),
+    "elevated": (-9., 37., 15.),
+    "overhead": (5.8, 12.9, 27.),
+}
+BOUNCE_SCENARIOS = ("rally", "net_zone", "drop", "net_pass", "net_impact")
+
+
+def bounce_camera(view, rng):
+    """Sample a pinhole view independently of the engine camera recovery."""
+    size = np.asarray(LABEL_SIZE)
+    center = np.asarray(BOUNCE_VIEWS[view]) + rng.normal(0, (.5, .5, .6))
+    target = np.array((5.5, NET_Y_M, 0.))
+    forward = target - center
+    forward /= np.linalg.norm(forward)
+    right = np.array((1., 0., 0.)) - forward[0] * forward
+    right /= np.linalg.norm(right)
+    down = np.cross(right, forward)
+    if view == "overhead":
+        right, down = down, -right
+    rotation = np.stack((right, down, forward))
+    focal = rng.uniform(1000., 1250.)
+    intrinsics = np.array(((focal, 0, size[0]/2), (0, focal, size[1]/2), (0, 0, 1)))
+    camera = intrinsics @ np.column_stack((rotation, -rotation @ center))
+    return camera
+
+
+def bounce_case(fps, scenario, view, rng, sigma):
+    """Generate a local two-arc track without using the flight fitter's integrator."""
+    negative = scenario in ("net_pass", "net_impact")
+    for _ in range(80):
+        direction = rng.choice((-1., 1.))
+        contact_y = {
+            "rally": rng.choice((rng.uniform(.3, 7.), rng.uniform(16.7, 23.5))),
+            "net_zone": NET_Y_M + direction * rng.uniform(.65, 2.5),
+            "drop": NET_Y_M + direction * rng.uniform(.18, 2.),
+            "net_pass": NET_Y_M,
+            "net_impact": NET_Y_M,
+        }[scenario]
+        contact_z = {"net_pass": rng.uniform(1.3, 5.5), "net_impact": rng.uniform(.35, .88)}.get(scenario, 0.)
+        if scenario == "drop":
+            vx, vy, vz = rng.uniform(-2., 2.), rng.uniform(.8, 3.8), -rng.uniform(3., 7.5)
+        elif scenario == "net_zone":
+            vx, vy, vz = rng.uniform(-4., 4.), rng.uniform(2., 8.), -rng.uniform(4.5, 9.)
+        else:
+            vx, vy, vz = rng.uniform(-7., 7.), rng.uniform(6., 24.), -rng.uniform(3., 9.)
+        if not negative and scenario != "rally":
+            # A first bounce on the opposite side must be reachable above the tape.
+            to_net = abs(contact_y - NET_Y_M) / vy
+            if to_net < .5 and -vz * to_net - 4.905 * to_net**2 < 1.08:
+                continue
+        contact = np.array((rng.uniform(1.7, 9.2), contact_y, contact_z))
+        incoming = np.array((vx, direction * vy, vz))
+        rebound = incoming * rng.uniform((.69, .71, -.82), (.98, .97, -.50))
+        if scenario == "net_pass":
+            rebound = incoming
+        elif scenario == "net_impact":
+            rebound = incoming * (.45, -.18, .35)
+        drag = rng.uniform(.004, .008)
+        spin = rng.uniform((-1.3, -1.3, -2.), (1.3, 1.3, 2.))
+
+        def acceleration(_, state):
+            velocity = state[3:]
+            return np.r_[velocity, GRAVITY + spin - drag * np.linalg.norm(velocity) * velocity]
+
+        pre, post = rng.uniform(.27, .46), rng.uniform(.20, .34)
+        if scenario == "net_pass":
+            pre, post = .44, .42
+        first = int(np.ceil(-pre * fps))
+        last = int(post * fps)
+        phase = rng.uniform(-.5, .5)
+        samples = np.arange(first, last + 1)
+        anchor_offset = int(rng.choice((-1, 0, 1), p=(.10, .80, .10)))
+        if scenario == "drop" and rng.random() < .10:
+            anchor_offset = int(rng.choice((-2, 2)))
+        anchor = -first + anchor_offset
+        times = (samples - phase) / fps
+        before = times < 0
+        xyz = np.empty((len(times), 3))
+        for side, velocity, end in ((before, incoming, times[0]), (~before, rebound, times[-1])):
+            solution = solve_ivp(acceleration, (0., end), np.r_[contact, velocity],
+                                 rtol=1e-8, atol=1e-9, dense_output=True)
+            xyz[side] = solution.sol(times[side])[:3].T
+        camera = bounce_camera(view, rng)
+        pixels, depth = project(camera, xyz)
+        valid = (xyz[:, 2] >= 0) & (depth > 0) & np.all((pixels >= 4) & (pixels < np.asarray(LABEL_SIZE)-4), axis=1)
+        if not valid[anchor] or np.count_nonzero(valid & before) < 4 or np.count_nonzero(valid & ~before) < 4:
+            continue
+        break
+    else:
+        raise ValueError(f"No visible {scenario} track from {view} at {fps} fps")
+
+    # A shared 2D court calibration error and heteroscedastic detection error
+    # are drawn independently. No model gets the true contact or shutter phase.
+    court_rms = rng.uniform(1.4, 2.5)
+    plane = camera[:, (0, 1, 3)]
+    offset = rng.normal(0., court_rms / np.sqrt(2), 2)
+    corners = project_points(np.asarray(COURT_KEYPOINTS[:4]), plane) + offset
+    cal = replace(calibrate(corners, source="geometric"), source="manual")
+    court = CourtTrack([CourtSegment(0, len(times)-1, (CourtKeyframe(0, cal),), court_rms)])
+    dropout = rng.uniform(.07, .30)
+    points = []
+    for i, pixel in enumerate(pixels):
+        if not valid[i] or (i != anchor and rng.random() < dropout):
+            points.append(None)
+            continue
+        quality = float(rng.uniform(.51, .93))
+        point = BallPoint(tuple(pixel), quality, quality=quality, residual_px=float(rng.uniform(0., 3.)))
+        axes = detection_sigma(point, LABEL_SIZE, sigma)
+        noise = rng.normal(0., .77 * axes)
+        if rng.random() < .025:
+            noise += rng.normal(0., 3. * axes)
+        points.append(replace(point, xy=tuple(pixel + noise)))
+    if rng.random() < .10:
+        prior = next((i for i in range(anchor - 1, -1, -1) if points[i] is not None), None)
+        following = next((i for i in range(anchor + 1, len(points)) if points[i] is not None), None)
+        if prior is not None and following is not None:
+            weight = (anchor - prior) / (following - prior)
+            pixel = np.multiply(points[prior].xy, 1. - weight) + np.multiply(points[following].xy, weight)
+            points[anchor] = BallPoint(tuple(pixel), None, interpolated=True)
+    bounce = Bounce(frame=anchor, time_s=anchor/fps, position_px=points[anchor].xy,
+                    court_position_m=None, line_call=None, method="learned")
+    return court, points, bounce, contact[:2], (phase-first)/fps, (camera, xyz, pixels, valid)
+
+
+def bounce_frame_reader(scene, rng):
+    """Render just the frames requested by the net-evidence gate."""
+    camera, xyz, pixels, valid = scene
+    light = np.r_[rng.uniform(-.7, .7), rng.uniform(1.1, 2.3)]
+    shadow_world = np.column_stack((xyz[:, :2] + xyz[:, 2:] * light, np.zeros(len(xyz))))
+    shadow_pixels, _ = project(camera, shadow_world)
+    shadow_visible = rng.random() > .15
+    width, height = LABEL_SIZE
+
+    def render(indices):
+        gray = rng.normal(90., 2., (height, width)).clip(0, 255).astype(np.uint8)
+        corners = project_points(np.asarray(COURT_KEYPOINTS[:4]), camera[:, (0, 1, 3)])
+        cv2.polylines(gray, [np.rint(corners).astype(np.int32)], True, 190, 2, cv2.LINE_AA)
+        images = []
+        for index in indices:
+            image = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+            if valid[index]:
+                if shadow_visible:
+                    shadow = tuple(np.rint(shadow_pixels[index]).astype(int))
+                    cv2.ellipse(image, shadow, (3, 2), 35, 0, 360, (37, 37, 37), -1, cv2.LINE_AA)
+                pixel = tuple(np.rint(pixels[index]).astype(int))
+                cv2.circle(image, pixel, 2, (90, 205, 212), -1, cv2.LINE_AA)
+            images.append(image)
+        return images
+
+    return render
+
+
+def synthetic_bounces(sigma, repetitions, seed, *, timing_only):
+    rng = np.random.default_rng(seed)
+    shadow_rng = np.random.default_rng(seed + 1)
+    if not timing_only:
+        from tennis_engine.bounce_shadow import airborne_net_pass
+        cv2.setNumThreads(1)
+    rows = []
+    for fps in (25, 30, 60):
+        for scenario in BOUNCE_SCENARIOS:
+            for view in BOUNCE_VIEWS:
+                for _ in range(repetitions):
+                    court, points, bounce, truth, time, scene = bounce_case(fps, scenario, view, rng, sigma)
+                    rejected = not timing_only and airborne_net_pass(
+                        bounce, points, CourtCameras(court, LABEL_SIZE), fps, start=0, stop=len(points),
+                        read_frames=bounce_frame_reader(scene, shadow_rng),
+                    ) is not None
+                    positive = scenario not in ("net_impact", "net_pass")
+                    row = dict(fps=fps, scenario=scenario, view=view, positive=positive,
+                               rejected=rejected, method="airborne_net_pass", subframe=False)
+                    if rejected:
+                        rows.append(row)
+                        continue
+                    measured = measure_bounce(bounce, points[bounce.frame], court, "singles",
+                                              trajectory=points, fps=fps, image_size=LABEL_SIZE,
+                                              ball_sigma_calibration=sigma)
+                    measurement = measured.measurement
+                    method = measurement.localization_evidence.method
+                    time_error = abs(measured.time_s - time)
+                    row.update(method=method, subframe=method != "frame_snapped", call=measured.line_call)
+                    if positive:
+                        position = measured.court_position_m
+                        left, right = sidelines("singles")
+                        _, normal = signed_margin(position, (left, right, 0., LENGTH_M))
+                        error = np.asarray(position) - truth
+                        timing_sigma = getattr(measurement, "timing_sigma_s", None)
+                        row.update(position_m=float(np.linalg.norm(error)), timing_ms=1000*time_error,
+                                   covered=bool(abs(normal @ error) <= 1.96 * measurement.sigma_m)
+                                   if measurement.sigma_m is not None else None,
+                                   core_covered=bool(abs(normal @ error) <= 1.96 * measurement.sigma_m
+                                                     / sigma.interval_scale)
+                                   if measurement.sigma_m is not None else None,
+                                   timing_covered=bool(time_error <= 1.96 * timing_sigma)
+                                   if timing_sigma is not None else None,
+                                   half_width_m=1.96 * measurement.sigma_m if measurement.sigma_m is not None else None)
+                    rows.append(row)
+
+    def metrics(group):
+        subframe = [row for row in group if row["subframe"]]
+        estimated = [row for row in group if row.get("covered") is not None]
+        timed = [row for row in group if row.get("timing_covered") is not None]
+        return {"n": len(group), "methods": dict(Counter(row["method"] for row in group)),
+                "rejected_ground_contacts": sum(row["rejected"] for row in group),
+                "subframe_n": len(subframe), "subframe_share": len(subframe)/len(group),
+                "position_error_m": quantiles([row["position_m"] for row in group if not row["rejected"]]),
+                "timing_error_ms": quantiles([row["timing_ms"] for row in group if not row["rejected"]]),
+                "half_width_m": quantiles([row["half_width_m"] for row in estimated]),
+                "interval_n": len(estimated),
+                "coverage_k1_96": sum(row["covered"] for row in estimated)/len(estimated) if estimated else None,
+                "coverage_all_k1_96": sum(row["covered"] for row in estimated)/len(group),
+                "subframe_coverage_k1_96": (
+                    sum(row["covered"] is True for row in subframe) / len(subframe) if subframe else None),
+                "core_coverage_k1_96": sum(row["core_covered"] for row in estimated)/len(estimated) if estimated else None,
+                "subframe_core_coverage_k1_96": (
+                    sum(row["core_covered"] is True for row in subframe)/len(subframe) if subframe else None),
+                "timing_interval_n": len(timed),
+                "timing_coverage_k1_96": sum(row["timing_covered"] for row in timed)/len(timed) if timed else None,
+                "subframe_position_error_m": quantiles([row["position_m"] for row in subframe]),
+                "subframe_timing_error_ms": quantiles([row["timing_ms"] for row in subframe])}
+
+    results = {}
+    for fps in (25, 30, 60):
+        positives = [row for row in rows if row["fps"] == fps and row["positive"]]
+        negatives = [row for row in rows if row["fps"] == fps and not row["positive"]]
+        results[str(fps)] = {
+            **metrics(positives),
+            "by_scenario": {key: metrics([row for row in positives if row["scenario"] == key])
+                            for key in ("rally", "net_zone", "drop")},
+            "by_view": {key: metrics([row for row in positives if row["view"] == key]) for key in BOUNCE_VIEWS},
+            "negative_candidates": {
+                key: dict(Counter(row["method"] for row in negatives if row["scenario"] == key))
+                for key in ("net_pass", "net_impact")},
+            "negative_line_calls": {
+                key: dict(Counter(row["call"] for row in negatives if row["scenario"] == key and row.get("call")))
+                for key in ("net_pass", "net_impact")},
+            "overhead_negative_candidates": {
+                key: dict(Counter(row["method"] for row in negatives
+                                  if row["scenario"] == key and row["view"] == "overhead"))
+                for key in ("net_pass", "net_impact")}}
+    return {"seed": seed, "repetitions_per_view_scenario_fps": repetitions, "results": results}
 
 
 def simulate(cameras, fps, speed, rng):
@@ -603,6 +849,10 @@ def main():
     modes = synth.add_mutually_exclusive_group()
     modes.add_argument("--distractors", action="store_true")
     modes.add_argument("--short-prefix", action="store_true")
+    bounces = commands.add_parser("synthetic-bounces")
+    bounces.add_argument("--repetitions", type=int, default=40, help="Shots per view, scenario and FPS")
+    bounces.add_argument("--seed", type=int, default=2701)
+    bounces.add_argument("--timing-only", action="store_true", help="Skip image review for a pre-filter engine")
     games = commands.add_parser("broadcast")
     games.add_argument("--data", type=Path, required=True)
     games.add_argument("--labels", type=Path, required=True)
@@ -627,6 +877,8 @@ def main():
                            tracked_hitter=args.tracked_hitter, fps_override=args.fps, elevated=args.elevated,
                            fixed_camera_fit=args.fixed_camera_fit, distractors=args.distractors,
                            short_prefix=args.short_prefix)
+    elif args.command == "synthetic-bounces":
+        report = synthetic_bounces(sigma, args.repetitions, args.seed, timing_only=args.timing_only)
     elif args.command == "broadcast":
         report = broadcast(args.data, args.labels, args.peaks, args.court_weights, args.event_weights, sigma,
                            args.out, args.player_weights, round2=args.round2)

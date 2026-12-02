@@ -10,6 +10,8 @@ from torch import nn
 
 from tennis_engine.ball import BallPoint
 from tennis_engine.bounce import detect_bounces, localize_bounce
+from tennis_engine.bounce_shadow import airborne_net_pass
+from tennis_engine.camera import CourtCameras
 from tennis_engine.cli import main
 from tennis_engine.court import Calibration, calibrate, sidelines
 from tennis_engine.court_dataset import AUDIT_FORMAT
@@ -77,6 +79,75 @@ def test_ill_conditioned_fallback_propagates_local_velocity():
                               trajectory_start=frame, trajectory_stop=frame + 1)
     assert isolated.line_call is None and isolated.measurement.sigma_m is None
     assert isolated.measurement.evidence.reason == "bounce_timing_uncertainty_unavailable"
+
+
+def test_shared_curvature_localizes_late_anchor_with_missing_detection():
+    frame, time = 11, 9.45
+    contact = np.array((250., 560.))
+    points = []
+    for i in range(21):
+        t = i - time
+        velocity = (22., .3) if t < 0 else (-12., .4)
+        xy = contact + np.multiply(t, velocity) + np.multiply(t*t, (.03, .15))
+        points.append(BallPoint(tuple(xy), .95))
+    points[10] = None
+    points[frame] = replace(points[frame], interpolated=True)
+    result = measure_bounce(_bounce(frame, points[frame]), points[frame], _court(), "singles",
+                            trajectory=points, fps=60.)
+    assert result.measurement.localization_evidence.method == "subframe_shared_curvature"
+    assert result.time_s == pytest.approx(time / 60., abs=1e-6)
+    assert result.position_px == pytest.approx(contact, abs=.01)
+    assert result.measurement.timing_sigma_s > 0
+    assert result.measurement.sigma_m > 0
+
+
+def test_image_kink_at_net_retains_timing_but_withholds_line_call():
+    frame, time = 10, 10.25
+    corners = ((420, 140), (860, 140), (860, 1093), (420, 1093))
+    fit = calibrate(corners)
+    court = CourtTrack([CourtSegment(0, 20, (CourtKeyframe(0, fit),), 1.5)])
+    x, y = fit.unproject((4., 11.885))
+    points = [BallPoint((x + (20 if i < time else -8) * (i-time), y + 2 * (i-time)), .99)
+              for i in range(21)]
+    measured = measure_bounce(_bounce(frame, points[frame]), points[frame], court, "singles",
+                              trajectory=points, fps=30., image_size=(1280, 1233))
+    assert measured.measurement.localization_evidence.method == "subframe_shared_curvature"
+    assert measured.measurement.timing_sigma_s > 0
+    assert measured.measurement.sigma_m < .5 / 1.96
+    assert measured.measurement.evidence.reason == "ground_contact_ambiguous_near_net"
+    assert measured.line_call is None
+
+
+@pytest.mark.parametrize("scenario", ["airborne", "ground", "missing_shadow"])
+def test_net_pass_needs_separate_shadow_even_with_same_projected_crossing(scenario):
+    frame = 8
+    corners = ((520, 110), (760, 110), (760, 630), (520, 630))
+    court = CourtTrack([CourtSegment(0, 16, (CourtKeyframe(0, calibrate(corners)),), 1.)])
+    cameras = CourtCameras(court, (1280, 720))
+    points = [BallPoint((640. + .8 * (i-frame), 370. + 10. * (i-frame)), .9) for i in range(17)]
+    bounce = _bounce(frame, points[frame])
+    points[frame] = replace(points[frame], interpolated=True)
+
+    frames_reviewed = []
+
+    def read_frames(indices):
+        frames_reviewed.extend(indices)
+        images = []
+        for i in indices:
+            image = np.full((720, 1280, 3), 120, dtype=np.uint8)
+            x, y = points[i].xy
+            fraction = min(1., abs(i - frame - .25) / 4) if scenario == "ground" else 1.
+            if scenario != "missing_shadow" or i != frame:
+                shadow = round(x + 70 * fraction), round(y + 72 * fraction)
+                cv2.ellipse(image, shadow, (3, 2), 0, 0, 360, (40,) * 3, -1)
+            if i != frame:
+                cv2.circle(image, (round(x), round(y)), 2, (220,) * 3, -1)
+            images.append(image)
+        return images
+
+    evidence = airborne_net_pass(bounce, points, cameras, 30., start=0, stop=len(points), read_frames=read_frames)
+    assert len(frames_reviewed) == 11
+    assert (evidence is not None) == (scenario == "airborne")
 
 
 def test_monotone_calibration_and_old_bounce_schema(tmp_path):

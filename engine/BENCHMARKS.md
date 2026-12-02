@@ -264,3 +264,18 @@ On four amateur clips the estimate was at least the independently measured line 
 frames. Court error is now available for 17 of 19 detected bounces, but all 19 calls remain withheld: the bounce
 timing and ball terms keep the intervals too wide, or the far court is too foreshortened. Making those calls
 requires higher frame rates and better bounce timing, not a looser gate.
+
+## Bounce timing and position (synthetic)
+
+Held-out synthetic contacts (720 per frame rate, including net-zone landings and drop shots). Coverage is the share
+of true positions inside the boundary-normal ±1.96σ interval; a missing interval counts as a miss.
+
+| FPS | Sub-frame share | Position error median / p90 (m) | Coverage |
+|---:|---:|---:|---:|
+| 25 | 40.7 % → 66.1 % | 0.165 / 0.530 → 0.134 / 0.408 | 94.3 % → 96.0 % |
+| 30 | 41.4 % → 68.8 % | 0.143 / 0.501 → 0.120 / 0.362 | 93.3 % → 95.4 % |
+| 60 | 23.8 % → 69.7 % | 0.114 / 0.363 → 0.096 / 0.254 | 92.1 % → 97.4 % |
+
+A ball-shadow check now rejects bounce candidates where the ball is visibly airborne (for example a pass over the
+net). It kept all 2,160 simulated ground contacts. On the amateur clips it removed one false bounce (a net pass on
+mixkit-880); all remaining line calls are still withheld under the unchanged limits.

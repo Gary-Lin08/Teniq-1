@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 
 from .ball import BallPoint
+from .bounce_shadow import exclude_airborne_net_passes
 from .court import LENGTH_M
 from .court_track import CourtTrack
 from .measurements import measure_bounce, service_box
@@ -31,6 +32,10 @@ def measure_match(
                      for frame in players or ()}
     with timings.measure("trajectory_3d", len(shots or ())):
         observations = flight_points if flight_points is not None else points
+        bounces = exclude_airborne_net_passes(
+            video, bounces, points, court, fps=fps, image_size=image_size,
+            hit_frames=[shot.frame for shot in shots or ()], camera_cuts=camera_cuts,
+        )
         bounces = recover_bounces(
             observations, shots or (), bounces, court, fps=fps, image_size=image_size, camera_cuts=camera_cuts,
             kind=court_kind, sigma_calibration=ball_sigma_calibration,

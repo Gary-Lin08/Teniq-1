@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from math import sqrt
 
 import numpy as np
+from scipy.optimize import minimize_scalar
 
 from .ball import BallPoint, smooth_trajectory
 
@@ -26,6 +27,8 @@ class BounceLocalization:
     fallback_velocities: tuple[np.ndarray, ...] = ()
     reason: str | None = None
     observation_sigma_px: Pixel | None = None
+    method: str = "subframe_trajectory_intersection"
+    time_sigma_frames: float | None = None
 
 
 @dataclass(frozen=True)
@@ -82,11 +85,113 @@ def _fit_flight(observations: list[Observation], pixel_scale: float) -> _FlightF
     return _FlightFit(coefficients, designs, variance, noise_variance, noise_known)
 
 
+def _shared_curvature_bounce(
+    observations: list[Observation], fps: float, pixel_scale: float,
+) -> BounceLocalization | None:
+    """Fit a continuous image-space kink with a common short-window curvature."""
+    if len(observations) < 7:
+        return None
+    times, points, noise = zip(*observations)
+    frames = np.asarray(times)
+    xy = np.asarray(points)
+    units = max(4., fps * .20)
+    t = frames / units
+    base = np.column_stack((np.ones(len(t)), t, .5*t*t))
+    # Center the pixel coordinates before running the weighted regressions.
+    origin = np.median(xy, axis=0)
+    xy = xy - origin
+    axes = np.maximum(.35 * pixel_scale, np.asarray([sigma or (pixel_scale,)*2 for sigma in noise]))
+
+    def solve(design, keep):
+        weight = np.broadcast_to(1. / axes.T**2, (len(design), 2, len(t))) * keep
+        for _ in range(3):
+            weighted = design[:, None] * np.sqrt(weight)[..., None]
+            rhs = np.sqrt(weight) * xy.T
+            coefficients = (np.linalg.pinv(weighted) @ rhs[..., None]).squeeze(-1)
+            residual = (design @ coefficients.transpose(0, 2, 1) - xy) / axes
+            error = np.linalg.norm(residual, axis=-1)
+            weight = (1. / axes.T**2) * (keep / np.maximum(1., error / 2.5))[:, None]
+        cost = np.sum(keep * np.where(error <= 2.5, error**2, 5. * error - 6.25), axis=1)
+        return cost, coefficients, error, weight
+
+    def profile(at, keep):
+        hinges = np.maximum(t - np.atleast_1d(at)[:, None], 0.)
+        design = np.concatenate((np.broadcast_to(base, (*hinges.shape, 3)), hinges[..., None]), axis=2)
+        return solve(design, keep)
+
+    bracket = np.linspace(-2.5, 2.5, 41) / units
+    keep = np.ones(len(t), dtype=bool)
+    costs, _, errors, _ = profile(bracket, keep)
+    candidate = int(np.argmin(costs))
+    # A distant peak may be a different ball. Drop only isolated outliers
+    # and use the same detections to score the kink and the smooth alternative.
+    outliers = errors[candidate] > 4.5
+    if np.count_nonzero(outliers) > 1:
+        return None
+    keep &= ~outliers
+    if keep.sum() < 7:
+        return None
+    costs, _, _, _ = profile(bracket, keep)
+    candidate = int(np.argmin(costs))
+    if candidate in (0, len(bracket) - 1):
+        return None
+    refined = minimize_scalar(lambda at: profile(at, keep)[0][0],
+                              bounds=(bracket[candidate - 1], bracket[candidate + 1]), method="bounded",
+                              options={"xatol": 1e-7})
+    at = refined.x
+    # Support must reach the contact from both sides. Never turn a long
+    # occlusion into a precise time by extrapolating the two fitted velocities.
+    before = frames[keep & (t < at)]
+    after = frames[keep & (t > at)]
+    if min(len(before), len(after)) < 3 or after.min() - before.max() > 4:
+        return None
+    cost, coefficients, _, weight = profile(at, keep)
+    coefficients = coefficients[0]
+    smooth_cost = solve(base[None], keep)[0][0]
+    if keep.sum() >= 9:
+        smooth_cost = min(smooth_cost, solve(np.column_stack((base, t**3))[None], keep)[0][0])
+    dispersion = max(1., cost[0] / (2 * keep.sum() - 9))
+    if smooth_cost - cost[0] < 12 * dispersion:
+        return None
+    plausible = np.flatnonzero(costs <= cost[0] + 1.96**2 * dispersion)
+    if (not len(plausible) or np.any(np.diff(plausible) != 1)
+            or plausible[0] == 0 or plausible[-1] == len(bracket) - 1):
+        return None
+
+    # Differentiate all image measurements with respect to both arc
+    # coefficients and the shared impact time. Correlations between time
+    # and position are retained when projecting the joint covariance.
+    hinge = np.maximum(t - at, 0.)
+    design = np.column_stack((base, hinge))
+    jacobian = np.zeros((2, len(t), 9))
+    jacobian[0, :, :4] = jacobian[1, :, 4:8] = design
+    jacobian[:, :, 8] = -coefficients[:, 3, None] * (t > at)
+    weighted = (jacobian * np.sqrt(weight[0])[..., None]).reshape(-1, 9)
+    _, singular, right = np.linalg.svd(weighted, full_matrices=False)
+    if singular[-1] < 1e-5 * singular[0]:
+        return None
+    inverse = (right.T * (dispersion / singular**2)) @ right
+    contact = np.array((1., at, .5*at**2, 0.))
+    gradient = np.zeros((2, 9))
+    gradient[0, :4] = gradient[1, 4:8] = contact
+    gradient[:, 8] = coefficients[:, 1] + at * coefficients[:, 2]
+    # The grid profile can be wider than the local Gaussian near a missing
+    # observation or hinge. Keep its larger timing variance.
+    grid_sigma = (np.max(abs(bracket[plausible] - at)) + np.diff(bracket)[0]) / 1.96
+    time_sigma = max(sqrt(inverse[8, 8]), grid_sigma)
+    covariance = gradient @ inverse @ gradient.T
+    covariance += max(0., time_sigma**2 - inverse[8, 8]) * np.outer(gradient[:, 8], gradient[:, 8])
+    return BounceLocalization(tuple(origin + coefficients @ contact), at * units, covariance,
+                              observation_sigma_px=tuple(np.sqrt(np.mean(axes[keep]**2, axis=0))),
+                              method="subframe_shared_curvature", time_sigma_frames=time_sigma * units)
+
+
 def localize_bounce(
     points: Sequence[BallPoint | None], frame: int, xy: Pixel, *,
     pixel_scale: float = 1., start: int = 0, stop: int | None = None,
     observation_sigma: Callable[[BallPoint], Pixel | None] | None = None,
     require_observation_sigma: bool = False,
+    fps: float | None = None,
 ) -> BounceLocalization:
     """Intersect two image trajectories at a common time near an integer event anchor."""
     stop = len(points) if stop is None else stop
@@ -112,6 +217,12 @@ def localize_bounce(
             velocities.append((np.asarray(second[1]) - first[1]) / (second[0] - first[0]))
 
     def fallback(reason: str) -> BounceLocalization:
+        if fps is not None and fps > 0:
+            window = max(5, round(.30 * fps))
+            nearby = observations(range(max(start, frame - window), min(stop, frame + window + 1)))
+            fitted = _shared_curvature_bounce(nearby, fps, pixel_scale)
+            if fitted is not None:
+                return fitted
         return BounceLocalization(xy, fallback_velocities=tuple(velocities), reason=reason)
 
     left, right = (_fit_flight(side, pixel_scale) for side in (incoming, outgoing))
@@ -155,14 +266,17 @@ def localize_bounce(
     # separation between the two fitted positions is retained as model error.
     sensitivity = np.outer(velocity, dv / curvature)
     covariance = np.outer(mismatch, mismatch) / 4
+    time_variance = 0.
     for fit, sign in ((left, -1), (right, 1)):
         jacobian = np.eye(2) / 2 + sign * sensitivity
-        covariance += (jacobian * fit.variance_at(time)) @ jacobian.T
+        uncertainty = fit.variance_at(time)
+        covariance += (jacobian * uncertainty) @ jacobian.T
+        time_variance += uncertainty @ (dv / curvature)**2
     observation_sigma_px = None
     if left.noise_known and right.noise_known:
         observation_sigma_px = tuple(np.sqrt(np.vstack((left.noise_variance, right.noise_variance)).mean(axis=0)))
     return BounceLocalization(tuple(poly.polyval(time, average)), time, covariance, tuple(velocities),
-                              observation_sigma_px=observation_sigma_px)
+                              observation_sigma_px=observation_sigma_px, time_sigma_frames=sqrt(time_variance))
 
 
 def detect_bounces(

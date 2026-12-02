@@ -8,6 +8,7 @@ import numpy as np
 
 from .ball import BallPoint
 from .bounce import BounceLocalization, localize_bounce
+from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, SERVICE_DISTANCE_M, Calibration, sidelines
 from .court_track import COURT_NOT_TRACKED, CourtTrack
 from .line_calls import MAX_HALF_WIDTH_M, is_close_call
@@ -61,6 +62,26 @@ def _calibration_model(fit: Calibration | None, learned_model: str | None) -> st
     return learned_model if fit.source == "learned" and learned_model is not None else fit.source
 
 
+def _ray_may_touch_net(
+    fit: Calibration, pixel: Point, position: Point, covariance_m2: np.ndarray, k: float,
+    image_size: tuple[int, int] | None,
+) -> bool:
+    """Check whether an image-only contact can also lie on the elevated mesh."""
+    ground = np.asarray(position)
+    elevated = ground
+    camera = recover_camera(fit.court_to_image, image_size) if image_size is not None else None
+    if camera is not None:
+        base = camera.ground_at_height(pixel, 0.)
+        # Use the post height and allow for the radius of the ball.
+        top = camera.ground_at_height(pixel, 1.11)
+        if base is not None and top is not None:
+            elevated = ground + top - base
+    allowance = k * np.sqrt(np.maximum(0., np.diag(covariance_m2))) + .04
+    low = np.minimum(ground, elevated) - allowance
+    high = np.maximum(ground, elevated) + allowance
+    return bool(low[0] <= DOUBLES_WIDTH_M and high[0] >= 0 and low[1] <= NET_Y_M <= high[1])
+
+
 def measure_bounce(
     bounce: Bounce, point: BallPoint | None, court: CourtTrack, kind: CourtKind, *,
     k: float = 1.96, floor_m: float = 0, context: Context = "unknown",
@@ -107,7 +128,8 @@ def measure_bounce(
     if trajectory is not None:
         localization = localize_bounce(trajectory, bounce.frame, xy, pixel_scale=pixel_scale,
                                        start=trajectory_start, stop=trajectory_stop,
-                                       observation_sigma=observation_sigma, require_observation_sigma=True)
+                                       observation_sigma=observation_sigma, require_observation_sigma=True,
+                                       fps=fps)
         if localization.reason is None:
             fractional_fit = court.calibration_at(bounce.frame + localization.offset_frames)
             if fit is not None and (fractional_fit is None or fractional_fit.project(localization.xy) is None):
@@ -165,6 +187,9 @@ def measure_bounce(
                         reason = "court_projection_stretched"
                     elif half_width > MAX_HALF_WIDTH_M:
                         reason = "line_interval_too_wide"
+                    elif (localization is not None and localization.method == "subframe_shared_curvature"
+                          and _ray_may_touch_net(fit, xy, position, covariance_m2, k, image_size)):
+                        reason = "ground_contact_ambiguous_near_net"
                     elif abs(distance) > half_width:
                         call = "in" if distance >= 0 else "out"
                     elif is_close_call(distance, half_width):
@@ -179,9 +204,11 @@ def measure_bounce(
         context=context, context_reason=context_reason, service_box_m=box, signed_distance_m=distance, sigma_m=sigma,
         ball_sigma_px=ball_sigma, court_rms_px=rms,
         evidence=Evidence(method="homography_jacobian", model=models, reason=reason),
-        localization_evidence=(Evidence(method="subframe_trajectory_intersection" if localization.reason is None
+        localization_evidence=(Evidence(method=localization.method if localization.reason is None
                                         else "frame_snapped", reason=localization.reason)
                                if localization is not None else None),
+        timing_sigma_s=(localization.time_sigma_frames / fps
+                        if localization is not None and localization.time_sigma_frames is not None and fps else None),
     )
     estimate = bounce.trajectory
     if estimate is not None:

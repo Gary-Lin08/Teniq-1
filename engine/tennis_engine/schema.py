@@ -99,6 +99,7 @@ class LineMeasurement(EngineModel):
     court_rms_px: float | None = Field(default=None, ge=0)
     evidence: Evidence
     localization_evidence: Evidence | None = None
+    timing_sigma_s: float | None = Field(default=None, ge=0)
 
 
 class RallyOverride(EngineModel):
