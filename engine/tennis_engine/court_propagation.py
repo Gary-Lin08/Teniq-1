@@ -1,0 +1,294 @@
+"""Track calibrated court geometry between painted-line anchors in one camera scene."""
+
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+from tempfile import TemporaryFile
+
+import cv2
+import numpy as np
+
+from .court import Calibration, calibrate, project_points
+from .court_alignment import CourtAlignment, PaintDistance, exclusion_mask, paint_mask, refine_alignment
+from .court_track import CourtKeyframe, CourtSegment
+from .schema import Box, Point
+
+
+@dataclass(frozen=True)
+class CourtObstacles:
+    players: Sequence[Box] = ()
+    ball: Point | None = None
+
+
+@dataclass(frozen=True)
+class _MotionEstimate:
+    matrix: np.ndarray
+    residual_px: float
+
+
+class _Motion:
+    """Track static corners at reduced resolution, preferring points on the ground."""
+
+    def __init__(self, size: tuple[int, int]) -> None:
+        width, height = size
+        self.size = (min(640, width), max(2, round(height * min(1., 640 / width))))
+        self.scale = np.asarray(self.size) / size
+        self.down = np.diag([*self.scale, 1.])
+        self.up = np.diag([*(1 / self.scale), 1.])
+        self.previous = None
+
+    def update(self, frame: np.ndarray, obstacles: CourtObstacles) -> _MotionEstimate | None:
+        gray = cv2.cvtColor(cv2.resize(frame, self.size, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+        boxes = [tuple(np.asarray(box) * np.tile(self.scale, 2)) for box in obstacles.players]
+        ball = tuple(np.asarray(obstacles.ball) * self.scale) if obstacles.ball is not None else None
+        excluded = exclusion_mask(self.size, boxes, ball, padding=8)
+        valid = np.full(gray.shape, 255, np.uint8) if excluded is None else ~excluded
+        previous, self.previous = self.previous, (gray, valid)
+        if previous is None:
+            return None
+        prior, prior_valid = previous
+        return self._estimate(prior, gray, prior_valid, valid)
+
+    def _estimate(self, prior, gray, prior_valid, valid) -> _MotionEstimate | None:
+        width, height = self.size
+        for ground_only in (True, False):
+            mask = prior_valid.copy()
+            if ground_only:
+                mask[:round(.29 * height)] = 0
+            points = cv2.goodFeaturesToTrack(prior, 120, .006, 10, mask=mask, blockSize=5)
+            if points is None or len(points) < 10:
+                continue
+            tracked, status, _ = cv2.calcOpticalFlowPyrLK(prior, gray, points, None, maxLevel=2)
+            returned, reverse_status, _ = cv2.calcOpticalFlowPyrLK(gray, prior, tracked, None, maxLevel=2)
+            before, after = points[:, 0], tracked[:, 0]
+            good = (status[:, 0].astype(bool) & reverse_status[:, 0].astype(bool)
+                    & (np.linalg.norm(returned[:, 0] - before, axis=1) < .9)
+                    & np.all((after >= 0) & (after < [width, height]), axis=1))
+            col, row = after[good].astype(int).T
+            good[good] = valid[row, col] != 0
+            before, after = before[good], after[good]
+            if len(before) < 10:
+                continue
+            # Small feature displacements can coexist with a few moving
+            # foreground points. Avoid turning that noise into a projective
+            # warp that grows outside the tracked patch.
+            shifts = after - before
+            stationary = np.linalg.norm(shifts, axis=1) <= .65
+            if stationary.mean() >= .75:
+                translation = np.eye(3)
+                translation[:2, 2] = np.median(shifts[stationary], axis=0)
+                inliers = stationary[:, None]
+                if self._supported(translation, inliers, before):
+                    return self._result(translation, inliers, before, after)
+            matrix, inliers = cv2.findHomography(before, after, cv2.RANSAC, 1.25, maxIters=100)
+            if self._supported(matrix, inliers, before):
+                return self._result(matrix, inliers, before, after)
+            affine, inliers = cv2.estimateAffinePartial2D(before, after, ransacReprojThreshold=1.25)
+            if affine is not None:
+                matrix = np.vstack((affine, [0., 0., 1.]))
+                if self._supported(matrix, inliers, before):
+                    return self._result(matrix, inliers, before, after)
+        return None
+
+    def _result(self, matrix, inliers, before, after) -> _MotionEstimate:
+        keep = inliers[:, 0] != 0
+        error = (project_points(before[keep], matrix) - after[keep]) / self.scale
+        residual = np.sqrt(np.mean(np.sum(error ** 2, axis=1)))
+        return _MotionEstimate(self.up @ matrix @ self.down, float(residual))
+
+    def _supported(self, matrix, inliers, source) -> bool:
+        if matrix is None or inliers is None or not np.isfinite(matrix).all():
+            return False
+        accepted = source[inliers[:, 0] != 0]
+        width, height = self.size
+        if len(accepted) < max(10, .55 * len(source)) or np.any(np.ptp(accepted, axis=0) < [.25 * width, .13 * height]):
+            return False
+        probes = np.array([[0., 0.], [width, 0.], [width, height], [0., height]])
+        warped = project_points(probes, matrix)
+        return bool(np.all(np.linalg.norm(warped - probes, axis=1) < .11 * width)
+                    and np.linalg.det(matrix) > 1e-5)
+
+
+def _advance(fit: Calibration, motion: _MotionEstimate | None, *, reverse: bool) -> Calibration:
+    if motion is None:
+        return fit
+    try:
+        transform = np.linalg.inv(motion.matrix) if reverse else motion.matrix
+        corners = project_points(np.asarray(fit.corners_px), transform)
+        return calibrate(corners, fit.corner_lines, source=fit.source, reprojection_rms_px=fit.reprojection_rms_px)
+    except (ValueError, np.linalg.LinAlgError):
+        return fit
+
+
+def _measure(fit: Calibration, paint: PaintDistance) -> CourtAlignment:
+    return paint.measure(fit.court_to_image, singles_only=fit.source == "geometric" and fit.corner_lines == "singles")
+
+
+class _GeometricTracker:
+    """Carry one accepted hypothesis and verify any competing track frame by frame."""
+
+    def __init__(self, seed: Calibration) -> None:
+        self.fit = seed
+        self.pending: Calibration | None = None
+        self.streak = 0
+
+    def update(
+        self, paint: PaintDistance, motion: _MotionEstimate | None, anchor: Calibration | None,
+        *, reverse: bool = False,
+    ) -> tuple[Calibration, CourtAlignment]:
+        limit = max(8., 3. * motion.residual_px) if motion is not None else 8.
+        estimate = _advance(self.fit, motion, reverse=reverse)
+        local, alignment = refine_alignment(estimate, paint)
+        distant = []
+        if paint.displacement(local, estimate) > limit:
+            if alignment.automatic:
+                distant.append(local)
+            local, alignment = estimate, _measure(estimate, paint)
+        if anchor is not None:
+            quality = _measure(anchor, paint)
+            if quality.automatic:
+                if paint.displacement(anchor, estimate) > limit:
+                    distant.append(anchor)
+                elif not alignment.automatic or paint.rank(anchor, estimate) > paint.rank(local, estimate):
+                    local, alignment = anchor, quality
+
+        pending = None
+        if self.pending is not None:
+            prediction = _advance(self.pending, motion, reverse=reverse)
+            continuation, quality = refine_alignment(prediction, paint, max_update_px=limit)
+            if quality.automatic and paint.displacement(continuation, prediction) <= limit:
+                pending = continuation
+                if paint.displacement(pending, estimate) > limit:
+                    distant.append(pending)
+        if distant:
+            challenger = max(distant, key=lambda fit: paint.rank(fit, estimate))
+            baseline = max(paint.support(estimate), paint.support(local))
+            if paint.support(challenger) >= baseline + .05:
+                same = pending is not None and paint.displacement(challenger, pending) <= limit
+                self.streak = self.streak + 1 if same else 1
+                self.pending = challenger
+                if self.streak == 5:
+                    self.pending, self.streak = None, 0
+                    self.fit = challenger
+                    return challenger, _measure(challenger, paint)
+            else:
+                self.pending, self.streak = None, 0
+        else:
+            self.pending, self.streak = None, 0
+
+        self.fit = local if alignment.automatic or alignment.trackable else estimate
+        return local, alignment
+
+
+def _group_frames(
+    start: int, end: int, keys: Mapping[int, CourtKeyframe], anchors: Mapping[int, Calibration],
+) -> Iterator[CourtSegment]:
+    cursor = start
+    while cursor <= end:
+        tracked = cursor in keys
+        stop = cursor + 1
+        while stop <= end and (stop in keys) == tracked:
+            stop += 1
+        if tracked:
+            keyframes = tuple(keys[index] for index in range(cursor, stop))
+            rms = [key.calibration.reprojection_rms_px for key in keyframes
+                   if key.calibration.reprojection_rms_px is not None]
+            accepted = sum(index in anchors and anchors[index].source != "manual" for index in range(cursor, stop))
+            yield CourtSegment(cursor, stop - 1, keyframes, float(np.median(rms)) if rms else None, accepted)
+        else:
+            yield CourtSegment(cursor, stop - 1, (), tracking_gap=True)
+        cursor = stop
+
+
+def propagate_court(
+    frames: Iterable[np.ndarray], count: int, scene_starts: Sequence[int], anchors: Mapping[int, Calibration],
+    obstacles_at: Callable[[int], CourtObstacles], *, on_frame: Callable[[int], None] | None = None,
+) -> list[CourtSegment]:
+    """Decode once and propagate court fits using adjacent-frame camera motion."""
+    result: list[CourtSegment] = []
+    ordered_anchors = sorted(anchors)
+    frame_iter = iter(frames)
+    for first, stop in zip(scene_starts, [*scene_starts[1:], count], strict=True):
+        sites = [index for index in ordered_anchors if first <= index < stop]
+        scene_frames = zip(range(first, stop), frame_iter)
+        if not sites:
+            for _ in scene_frames:
+                pass
+            result.append(CourtSegment(first, stop - 1, (), tracking_gap=True))
+            continue
+        # Store one bit per pixel on disk so backward tracking can reuse the same
+        # decode and memory stays bounded even for a long single camera take.
+        motions: list[_MotionEstimate | None] = []
+        motion = None
+        keys: dict[int, CourtKeyframe] = {}
+        provisional: dict[int, CourtKeyframe] = {}
+        confirmed_anchors: dict[int, Calibration] = {}
+        with TemporaryFile() as masks:
+            for index, frame in scene_frames:
+                if motion is None:
+                    height, width = frame.shape[:2]
+                    motion = _Motion((width, height))
+                    packed_size = (width * height + 7) // 8
+                elif frame.shape[:2] != (height, width):
+                    raise ValueError("Video frame dimensions changed during court tracking")
+                motions.append(motion.update(frame, obstacles_at(index)))
+                masks.write(np.packbits(paint_mask(frame)).tobytes())
+                if on_frame is not None:
+                    on_frame(index)
+            decoded_stop = first + len(motions)
+            sites = [index for index in sites if index < decoded_stop]
+
+            def read_paint(index: int) -> PaintDistance:
+                masks.seek((index - first) * packed_size)
+                packed = np.frombuffer(masks.read(packed_size), dtype=np.uint8)
+                mask = np.unpackbits(packed, count=width * height).reshape(height, width) * 255
+                return PaintDistance.from_mask(mask, obstacles_at(index).players)
+
+            def record(index: int, fit: Calibration, alignment: CourtAlignment) -> bool:
+                accepted = alignment.automatic if fit.source == "geometric" else alignment.accepted
+                if accepted:
+                    keys[index] = CourtKeyframe(index, fit, alignment)
+                elif fit.source == "geometric" and alignment.trackable:
+                    provisional[index] = CourtKeyframe(index, fit, alignment)
+                return accepted
+
+            def refine(index: int, estimate: Calibration) -> Calibration:
+                fit, alignment = refine_alignment(estimate, read_paint(index))
+                if record(index, fit, alignment):
+                    return fit
+                return estimate
+
+            if any(anchors[index].source == "geometric" for index in sites):
+                index = sites[0]
+                seed, alignment = refine_alignment(anchors[index], read_paint(index))
+                if record(index, seed, alignment):
+                    confirmed_anchors[index] = anchors[index]
+                tracker = _GeometricTracker(seed)
+                for j in range(index + 1, decoded_stop):
+                    anchor = anchors.get(j)
+                    fit, alignment = tracker.update(read_paint(j), motions[j - first], anchor)
+                    if record(j, fit, alignment) and fit is anchor:
+                        confirmed_anchors[j] = anchor
+                tracker = _GeometricTracker(seed)
+                for j in range(index - 1, first - 1, -1):
+                    fit, alignment = tracker.update(read_paint(j), motions[j + 1 - first], None, reverse=True)
+                    record(j, fit, alignment)
+            else:
+                boundaries = [first, *((a + b) // 2 + 1 for a, b in pairwise(sites)), decoded_stop]
+                for offset, index in enumerate(sites):
+                    seed = refine(index, anchors[index])
+                    if index in keys:
+                        confirmed_anchors[index] = anchors[index]
+                    fit = seed
+                    for j in range(index + 1, boundaries[offset + 1]):
+                        fit = refine(j, _advance(fit, motions[j - first], reverse=False))
+                    fit = seed
+                    for j in range(index - 1, boundaries[offset] - 1, -1):
+                        fit = refine(j, _advance(fit, motions[j + 1 - first], reverse=True))
+            # A baseline junction can be occluded temporarily. Bound the
+            # distance to a confirmed fit and check the paint on each frame.
+            for left, right in pairwise(sorted(keys)):
+                keys.update((index, provisional[index]) for index in range(left + 1, right)
+                            if min(index - left, right - index) <= 12 and index in provisional)
+        result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors))
+    return result
