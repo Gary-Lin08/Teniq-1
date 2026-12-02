@@ -196,11 +196,14 @@ def _detector(config: AnalysisConfig, warnings: list[str], reference: bool) -> P
 
 def _ball_coreml(config: AnalysisConfig, warnings: list[str]) -> CoreMLHeatmaps | None:
     package = config.ball_package
+    experimental = config.ball_backend == "coreml-experimental"
+    if experimental and package is None:
+        raise ValueError("--ball-backend coreml-experimental requires --ball-package.")
     if package is None and config.weights is not None:
         # Only use a package exported next to the configured weights; without weights
         # there is no ball model, and a package elsewhere must be passed explicitly.
         package = config.weights.with_suffix(".mlpackage")
-    required = config.ball_backend == "coreml"
+    required = config.ball_backend in ("coreml", "coreml-experimental")
     if package is None:
         if required:
             raise ValueError("Core ML ball backend requires TrackNet weights or an explicit package.")
@@ -213,6 +216,10 @@ def _ball_coreml(config: AnalysisConfig, warnings: list[str]) -> CoreMLHeatmaps 
         if (metadata.get("tennis_engine_model") != "tracknet" or metadata.get("format") != CHECKPOINT_FORMAT
                 or int(metadata.get("base_channels", 0)) < 1 or not metadata.get("checkpoint_sha256")):
             raise ValueError("Expected a tennis-engine TrackNet Core ML export")
+        if metadata.get("tracknet_experiment") and not experimental:
+            raise ValueError("Experimental TrackNet packages require --ball-backend coreml-experimental.")
+        if experimental and not metadata.get("tracknet_experiment"):
+            raise ValueError("Expected a Core ML package marked as an experimental TrackNet export.")
         ball_geometry(metadata)
         if config.weights is not None:
             with config.weights.open("rb") as checkpoint:
@@ -305,7 +312,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         raise ValueError("Trail frames must be positive")
     if min(config.player_stride, config.court_stride, config.ball_batch_size) < 1 or config.player_short_side < 0:
         raise ValueError("Strides and batch size must be positive. Player short side must be nonnegative.")
-    if config.ball_backend not in (None, "torch", "coreml"):
+    if config.ball_backend not in (None, "torch", "coreml", "coreml-experimental"):
         raise ValueError(f"Unknown ball backend: {config.ball_backend}")
     if config.landmark_fit is not None and config.court is None:
         raise ValueError("A landmark fit requires a court calibration")
@@ -358,7 +365,8 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             if optimized_ball:
                 optimize_for_analysis(model)
         if coreml_ball is not None:
-            timings.set_backend("ball_tracking", "coreml", precision=metadata.get("compute_precision"))
+            timings.set_backend("ball_tracking", config.ball_backend or "coreml",
+                                precision=metadata.get("compute_precision"))
         else:
             timings.set_backend("ball_tracking", "torch", precision="float32")
         ball_model = f"{metadata['format']}@{ball_sha}"

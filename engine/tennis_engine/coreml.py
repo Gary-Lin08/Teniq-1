@@ -171,7 +171,7 @@ def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision
 
 
 def write_compute_plan(package: Path, out: Path, *, compute_units: str = "ALL") -> dict:
-    """Write Core ML's preferred and supported compute devices for each ML Program operation."""
+    """Write per-operation device preferences for ML Programs, including pipeline stages."""
     if package.suffix not in (".mlpackage", ".mlmodelc") or not package.is_dir():
         raise ValueError("Expected an existing Core ML .mlpackage or .mlmodelc directory")
     if out.resolve().is_relative_to(package.resolve()):
@@ -198,15 +198,21 @@ def write_compute_plan(package: Path, out: Path, *, compute_units: str = "ALL") 
                 for block_index, child in enumerate(op.blocks):
                     yield from operations(plan, child, [*op_path, block_index])
 
+        def model_operations(plan, model, path):
+            if model.program is not None:
+                for name, function in model.program.functions.items():
+                    yield from operations(plan, function.block, [*path, name])
+            elif model.pipeline is not None:
+                for index, (_, child) in enumerate(model.pipeline.sub_models):
+                    yield from model_operations(plan, child, [*path, "pipeline", index])
+            else:
+                raise ValueError("The compiled model does not expose an ML Program or pipeline of ML Programs")
+
         with TemporaryDirectory(prefix="tennis-plan-") as scratch:
             compiled = (ct.models.utils.compile_model(str(package), str(Path(scratch) / "model.mlmodelc"))
                         if package.suffix == ".mlpackage" else str(package))
             plan = MLComputePlan.load_from_path(compiled, ct.ComputeUnit[compute_units])
-            program = plan.model_structure.program
-            if program is None:
-                raise ValueError("The compiled model does not expose an ML Program")
-            rows = [row for name, function in program.functions.items()
-                    for row in operations(plan, function.block, [name])]
+            rows = list(model_operations(plan, plan.model_structure, []))
         report.update(status="ok", operations=rows, preferred_device_counts=dict(Counter(
             row["preferred_device"] or "unreported" for row in rows)))
     except Exception as exc:  # Core ML's native API can raise a bare Exception on unsupported hosts.

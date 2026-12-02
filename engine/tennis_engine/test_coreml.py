@@ -1,5 +1,6 @@
 """Compare native and exported TrackNet probability heatmaps."""
 
+from hashlib import sha256
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,6 +9,7 @@ import torch
 
 from . import analysis
 from .analysis import AnalysisConfig
+from .cli import build_parser
 from .coreml import CoreMLHeatmaps, ball_geometry, export_coreml, heatmap_parity, write_compute_plan
 from .test_profiling import _checkpoint
 from .tracknet import CHECKPOINT_FORMAT, INPUT_SIZE, create_model, load_model
@@ -70,6 +72,40 @@ def test_coreml_auto_falls_back_when_the_package_cannot_load(tmp_path, monkeypat
         analysis._ball_coreml(required, [])
 
 
+def test_experimental_package_requires_backend_and_explicit_path(tmp_path, monkeypatch):
+    weights = tmp_path / "tracknet.pt"
+    weights.write_bytes(b"checkpoint")
+    package = weights.with_suffix(".mlpackage")
+    package.mkdir()
+    model = SimpleNamespace(metadata={
+        "tennis_engine_model": "tracknet", "format": CHECKPOINT_FORMAT, "base_channels": "64",
+        "checkpoint_sha256": sha256(b"checkpoint").hexdigest(), "tracknet_experiment": "split",
+    })
+
+    def load(path, units):
+        assert path == package
+        assert units == "CPU_AND_NE"
+        return model
+
+    monkeypatch.setattr(analysis, "CoreMLHeatmaps", load)
+    config = dict(video=tmp_path / "clip.mp4", out=tmp_path, weights=weights, coreml_compute_units="CPU_AND_NE")
+    warnings = []
+    assert analysis._ball_coreml(AnalysisConfig(**config), warnings) is None
+    assert "coreml-experimental" in warnings[0]
+    with pytest.raises(ValueError, match="coreml-experimental"):
+        analysis._ball_coreml(AnalysisConfig(**config, ball_backend="coreml", ball_package=package), [])
+    with pytest.raises(ValueError, match="requires --ball-package"):
+        analysis._ball_coreml(AnalysisConfig(**config, ball_backend="coreml-experimental"), [])
+
+    args = build_parser().parse_args(["analyze", str(config["video"]), "--out", str(tmp_path),
+                                      "--ball-backend", "coreml-experimental", "--ball-package", str(package)])
+    selected = AnalysisConfig(**config, ball_backend=args.ball_backend, ball_package=args.ball_package)
+    assert analysis._ball_coreml(selected, []) is model
+    model.metadata.pop("tracknet_experiment")
+    with pytest.raises(ValueError, match="marked as an experimental"):
+        analysis._ball_coreml(selected, [])
+
+
 def test_lite_coreml_export_has_fp16_io_and_geometry(tmp_path):
     ct = pytest.importorskip("coremltools")
     checkpoint = tmp_path / "lite.pt"
@@ -112,3 +148,11 @@ def test_compute_plan_serializes_per_operation_devices(tmp_path, monkeypatch):
         {"path": ["main", 0], "operator": "conv", "outputs": ["output"], "preferred_device": "NeuralEngine",
          "supported_devices": ["CPU", "NeuralEngine"], "estimated_cost_weight": .95}]
     assert out.is_file()
+
+    child = plan.model_structure
+    plan.model_structure = SimpleNamespace(
+        program=None, pipeline=SimpleNamespace(sub_models=[("encoder", child), ("decoder", child)]))
+    pipeline = write_compute_plan(package, out)
+    assert pipeline["preferred_device_counts"] == {"NeuralEngine": 2}
+    assert [row["path"] for row in pipeline["operations"]] == [
+        ["pipeline", 0, "main", 0], ["pipeline", 1, "main", 0]]

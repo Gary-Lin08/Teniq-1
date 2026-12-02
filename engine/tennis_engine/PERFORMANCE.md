@@ -43,7 +43,7 @@ Both `analyze` and `profile` accept the following options.
 | `--player-short-side` | 480 pixels, capped at the original short side. Reduced-resolution detections use a 0.35 confidence floor. Set this to 0 to use the original TorchVision resize and 0.65 floor. |
 | `--court-stride` | 6 frames during stable learned calibration. Camera motion and unstable fits trigger dense inference. Set this to 1 for full-rate inference. |
 | `--ball-batch-size` | 2 windows in a channels-last Torch batch. The analyzer sends one window per Core ML call. |
-| `--ball-backend` | Selects Core ML when a matching package loads successfully, then falls back to Torch if needed. `--ball-backend coreml` requires the package and runtime. |
+| `--ball-backend` | Selects Core ML when a matching package loads successfully, then falls back to Torch if needed. `coreml` requires the package and runtime. Packages marked experimental require `coreml-experimental` and an explicit `--ball-package`. |
 | `--coreml-compute-units` | `ALL`. Core ML chooses the hardware within this policy. `CPU_AND_NE` limits its choices to CPU and Neural Engine. |
 | `--sequential` | Disables analysis workers for a matched timing or output comparison. |
 
@@ -113,6 +113,41 @@ Preprocessing was timed in a separate full-clip pass and includes resizing, norm
 | Core ML `CPU_ONLY` | 204.78 | 204.09 | 213.59 |
 
 Each row uses 24 real windows per clip after warm-up. Core ML timings include its native I/O and any internal transfers. The runtime listed CPU and Neural Engine devices. Torch MPS was unavailable. The Core ML compute plans for `ALL`, `CPU_AND_NE` and `CPU_ONLY` all preferred CPU for the package's 18 convolutions. The Core ML policies matched all 72 sampled heatmaps. The first and repeated `ALL` calls ranged from 198 to 264 ms per window across the three clips.
+
+### TrackNet Neural Engine placement
+
+Run #35 used the same M1 Pro and checkpoint. The stock ML Program has a fixed `1×9×360×640` input, 18 FP16 convolutions, folded batch normalization, three nearest-neighbor upsampling operations and FP32 I/O. The stock plans under `ALL`, `CPU_AND_NE` and `CPU_ONLY` preferred CPU for all 18 convolutions and nine other reported operations. In the `CPU_AND_NE` plan, every convolution listed both CPU and Neural Engine under supported devices. The plan API exposes device preference, supported devices and estimated costs. It has no per-operation rejection reason field.
+
+E5RT logged a permission error creating its default cache. With the cache redirected into the writable run directory, both the stock TrackNet model and a fixed FP16 convolution control logged `MILCompilerForANE error: failed to compile ANE model using ANEF. Error=issueSandboxExtensionForPath:error:: file access failure`. The control also logged IOSurface shared-event failures. Its six 64-channel convolutions on 112×112 features all preferred CPU. Warm latency was 4.42 ms under `CPU_AND_NE` and 4.49 ms under `CPU_ONLY`. The stock model still preferred CPU for all 18 convolutions. Repeating with temporary and cache paths without spaces also failed ANE compilation. No ANE execution was verified in this session.
+
+The four structural exports use the same checkpoint and folded normalization. The spatial-axis swap transposes convolution kernels and restores the original heatmap orientation. One resize replacement uses stride-two depthwise transposed convolutions with unit weights. The fused variant combines each resize and subsequent convolution into a stride-two transposed convolution with a derived kernel. The split variant runs the encoder and decoder as two ML Programs within one Core ML pipeline and passes FP16 activations between them.
+
+Each model-call mean covers 24 warmed windows per clip. Model loading, video decode and peak decoding are outside the call timer. The plan column includes ordinary and transposed convolutions. No reported operation preferred ANE in any row.
+
+| Export and timing policy | ANE-preferred convolutions | mixkit-880 (ms) | pexels-992693 (ms) | pexels-8224226 (ms) | Changed ranked peak lists / 72 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock, `ALL` | 0/18 | 204.31 | 204.96 | 210.84 | 0 |
+| Stock, `CPU_AND_NE` | 0/18 | 203.30 | 207.46 | 207.45 | 0 |
+| Stock, `CPU_ONLY` | 0/18 | 217.99 | 215.77 | 204.85 | 0 |
+| FP16 I/O, `CPU_AND_NE` | 0/18 | 199.97 | 199.56 | 198.25 | 72 |
+| Mixed compute, `CPU_AND_NE` | 0/18 | 300.24 | 294.47 | 293.22 | 72 |
+| FP32 compute, `CPU_ONLY` timing | 0/18 | 323.98 | 325.99 | 326.01 | 72 |
+| Spatial-axis swap, `CPU_AND_NE` | 0/18 | 196.57 | 195.76 | 196.12 | 72 |
+| Depthwise resize replacement, `CPU_AND_NE` | 0/21 | 221.28 | 219.15 | 216.90 | 0 |
+| Fused resize and convolution, `CPU_AND_NE` | 0/18 | 222.89 | 218.26 | 216.89 | 72 |
+| Split encoder and decoder, `CPU_AND_NE` | 0/18 | 198.43 | 198.71 | 199.39 | 0 |
+
+The FP32 placement came from its `CPU_AND_NE` plan. The mixed and FP32 timing processes each repeated the stock `ALL` control. Their stock means ranged from 196.02 to 199.87 ms/window. The depthwise resize replacement and split pipeline matched all 72 stock heatmaps byte-for-byte.
+
+The spatial-axis swap had the lowest warmed mean among the four structural exports. Its full analyses used `--ball-backend coreml-experimental` with an explicit package. Each stock and swap run used `ALL`, CPU Torch, `--sequential`, the same local weights and overlay. Full wall time includes model loading and output writing. Position deltas use source pixels at frames with positions in both reports.
+
+| Clip | Wall time (s) | Ball stage (s) | Observed frames | Interpolated frames | Changed ball rows | Max observed / interpolated delta (px) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| mixkit-880 | 125.87 → 125.65 | 87.64 → 86.52 | 265 → 265 | 15 → 15 | 440 | 0.052 / 0.034 |
+| pexels-992693 | 148.48 → 148.25 | 67.60 → 65.60 | 297 → 297 | 23 → 23 | 334 | 0.092 / 0.007 |
+| pexels-8224226 | 145.20 → 135.96 | 64.40 → 61.03 | 172 → 173 | 31 → 30 | 314 | 0.136 / 0.070 |
+
+Frame 88 of pexels-8224226 switched from interpolated to observed and moved 0.420 px, the largest change across the three tracks when comparing across both position types. Hit and bounce frame sets were identical on each clip. The hit/bounce counts were 0/5, 6/10 and 5/0, respectively. All 11 hit records and all 15 bounce records changed. The three complete reports differed from stock. The exports, per-operation plans, timings, and frame-level comparisons are in `runs/ane-35/`.
 
 ## Lite TrackNet
 

@@ -11,7 +11,8 @@ COREML_COMPUTE_UNITS = ("ALL", "CPU_ONLY", "CPU_AND_GPU", "CPU_AND_NE")
 
 
 def _add_inference_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--ball-backend", choices=("torch", "coreml"), help="Auto-select if omitted")
+    parser.add_argument("--ball-backend", choices=("torch", "coreml", "coreml-experimental"),
+                        help="Auto-select if omitted. coreml-experimental requires --ball-package.")
     parser.add_argument("--ball-package", type=Path, help="Core ML TrackNet package")
     parser.add_argument("--coreml-compute-units", choices=COREML_COMPUTE_UNITS, default="ALL")
     parser.add_argument("--ball-batch-size", type=int, help="Torch sliding-window batch size (default: 2)")
@@ -298,11 +299,12 @@ def _profile(args: argparse.Namespace) -> None:
         default = args.models_dir / filename
         return explicit if explicit is not None else default if default.is_file() else None
 
-    if args.reference and args.ball_backend == "coreml":
+    if args.reference and args.ball_backend in ("coreml", "coreml-experimental"):
         raise ValueError("--reference uses Torch FP32. Omit --reference to profile Core ML.")
     options = _inference_options(args)
-    options.setdefault("ball_package", args.weights.with_suffix(".mlpackage") if args.weights else
-                       args.models_dir / "tracknet.mlpackage")
+    if args.ball_backend != "coreml-experimental":
+        options.setdefault("ball_package", args.weights.with_suffix(".mlpackage") if args.weights else
+                           args.models_dir / "tracknet.mlpackage")
     config = AnalysisConfig(
         video=args.video, out=args.out.parent, device=args.device,
         weights=checkpoint(args.weights, "tracknet.pt"),
