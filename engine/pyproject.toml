@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tennis-engine"
 version = "0.1.0"
-description = "Video analysis and game-level TrackNet evaluation for Tennis-AI"
+description = "Video analysis and game-level TrackNet evaluation for Teniq"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [

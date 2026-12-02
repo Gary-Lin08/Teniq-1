@@ -1,5 +1,5 @@
-Tennis AI
-Copyright 2026 The Tennis AI Authors
+Teniq
+Copyright 2026 Cerebel and the Teniq authors
 
 This product depends on third-party Python packages (PyTorch, TorchVision, OpenCV, NumPy and others) under their own licences.
 Model weights are not distributed in this repository; see MODEL_CARD.md.

@@ -1,6 +1,6 @@
 # Model card
 
-Tennis AI uses three learned models plus several model-free components. **This repository does not distribute
+Teniq uses three learned models plus several model-free components. **This repository does not distribute
 trained weights yet**: the models were trained on the TrackNet tennis dataset, and we have not yet confirmed that its
 terms allow redistributing derived weights. Weights will be published once that is confirmed, or after retraining on
 footage we own. You can train your own with [engine/TRAINING.md](engine/TRAINING.md).

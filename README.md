@@ -1,7 +1,7 @@
-<h1 align="center">Tennis AI</h1>
+<h1 align="center">Teniq</h1>
 
 <p align="center">
-  <b>An open tennis video-analysis model and benchmark suite.</b><br/>
+  <b>Open models and benchmarks for tennis video analysis, by Cerebel.</b><br/>
   Court calibration from any camera angle · ball tracking · bounces and line calls · 3D shot speed with error bars
 </p>
 
@@ -9,14 +9,14 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0b6b45"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0b6b45">
   <img alt="Runs locally" src="https://img.shields.io/badge/runs-100%25%20local-0b6b45">
-  <a href="https://github.com/Gary-Lin08/Tennis-AI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gary-Lin08/Tennis-AI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Gary-Lin08/Teniq/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gary-Lin08/Teniq/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center">
   <img src="docs/media/demo-rally.gif" width="88%" alt="Handheld amateur rally: tracked court lines, ball trail, bounce markers, live minimap and a measured shot speed" />
 </p>
 
-This repository holds the Tennis AI **analysis engine and its benchmarks**. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
+Teniq (Tennis + IQ) is the **analysis engine and benchmark suite** behind the Tennis AI app. Give it a match video filmed on a phone, from any side of the court. It finds the court, follows the ball and the players, detects hits and bounces, calls lines, and estimates shot speed. **Every number comes with an uncertainty, and the engine says “unreliable” instead of guessing.** Everything runs locally.
 
 The goal is a model that is measurably better than commercial tennis-analysis apps, checked on public, reproducible benchmarks. The web and macOS apps built on this engine live in [Gary-Lin08/tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app).
 
@@ -110,7 +110,7 @@ Ideas and footage contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.
 ## Project history
 
 - **March 2026:** first prototype, an iOS app running ball detection and pose-based shot recognition on device with Core ML (preserved in [`legacy/ios-app/`](legacy/ios-app) and in this repository's commit history).
-- **December 2026:** the Python analysis engine and benchmark suite are published here. The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
+- **December 2026:** the Python analysis engine and benchmark suite are published here, and the repository is renamed from Tennis-AI to Teniq. The apps moved to [tennis-ai-app](https://github.com/Gary-Lin08/tennis-ai-app) so this repository can focus on the model.
 
 ## My role
 

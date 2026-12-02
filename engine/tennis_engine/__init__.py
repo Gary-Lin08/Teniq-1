@@ -1,1 +1,1 @@
-"""Independent local video analysis and TrackNet evaluation for Tennis-AI."""
+"""Independent local video analysis and TrackNet evaluation for Teniq."""

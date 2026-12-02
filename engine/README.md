@@ -1,4 +1,4 @@
-# Tennis-AI analysis engine
+# Teniq analysis engine
 
 A Python 3.11+ package for local tennis video analysis and game-level benchmarks. It produces frame-indexed ball and player observations, court calibration, shot and bounce measurements, and a reviewable match timeline.
 
