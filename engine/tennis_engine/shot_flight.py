@@ -19,6 +19,10 @@ from .flight import (
 )
 from .hit_decoding import CONTACT_HEIGHT_M
 from .launch_speed import calibrated_launch_speed, refit_launch_speed
+from .measurement_uncertainty import (
+    FLIGHT_CONTACT_POSITION_K, FLIGHT_CONTACT_TIME_K, SYNTHETIC_FLIGHT,
+    centered_interval, ellipse, flight_height_uncertainty, interval, unavailable,
+)
 from .measurements import homography_jacobian
 from .plausibility import BOUNCE_MARGIN_M, plausible_bounce
 from .schema import (
@@ -119,6 +123,7 @@ def detection_sigma(
 
 def _ground_measurement(
     crossing: GroundCrossing, start_frame: int, fit: FlightFit, court: CourtTrack, fps: float, kind: CourtKind,
+    *, shot_anchored: bool = False,
 ) -> tuple[float, BounceTrajectory] | None:
     x, y = crossing.position_m
     left, right = sidelines(kind)
@@ -143,9 +148,24 @@ def _ground_measurement(
     if radius > 1.0 or timing_width > 1.5:
         return None
     confidence = .5 * np.exp(-.5 * (fit.scaled_rms_px / MAX_RMS_PX)**2) + .5 * (1. - radius)
+    time = frame / fps
+    time_region = unavailable(METHOD, "three_dimensional_bounce_time_outside_validated_fit",
+                              crossing.time_sigma_s or None)
+    position_region = unavailable(METHOD, "three_dimensional_bounce_position_outside_validated_fit")
+    if shot_anchored and 25 <= fps <= 60 and fit.peak_height_sigma_m is not None:
+        time_region = centered_interval(time, FLIGHT_CONTACT_TIME_K * crossing.time_sigma_s,
+                                        METHOD, SYNTHETIC_FLIGHT, lower=0.)
+        rms = (court.geometric_rms_at(frame, crossing.position_m) if calibration.source == "geometric"
+               else segment.inlier_rms_px)
+        if rms is None:
+            position_region = unavailable(METHOD, "local_court_error_unavailable")
+        else:
+            effective = crossing.covariance_m2 + max(rms**2 / 2, court_sigma**2) * jacobian @ jacobian.T
+            position_region = ellipse(effective, FLIGHT_CONTACT_POSITION_K, METHOD, SYNTHETIC_FLIGHT)
     return frame, BounceTrajectory(
-        position_m=(x, y), time_s=frame / fps, covariance_m2=tuple(map(tuple, covariance)),
+        position_m=(x, y), time_s=time, covariance_m2=tuple(map(tuple, covariance)),
         evidence=Evidence(method=METHOD, model=MODEL, confidence=float(confidence)),
+        time_uncertainty=time_region, position_uncertainty=position_region,
     )
 
 
@@ -696,7 +716,7 @@ def fit_shots(
         shot = _fitted_hitter(shot, fit, roster)
         landing = None
         if fit.crossing is not None and fps is not None:
-            measured = _ground_measurement(fit.crossing, frame, fit, court, fps, kind)
+            measured = _ground_measurement(fit.crossing, frame, fit, court, fps, kind, shot_anchored=True)
             if measured is not None:
                 subframe, landing = measured
                 # Reconcile only nearby events. A candidate can be a separate
@@ -762,7 +782,17 @@ def fit_shots(
             average_to_bounce_kmh=average, average_to_bounce_range_kmh=average_range,
             average_to_bounce_evidence=average_evidence,
             bounce_position_m=(bounce.trajectory.position_m if bounce is not None and bounce.trajectory else None),
+            bounce_position_uncertainty=(bounce.trajectory.position_uncertainty
+                                         if bounce is not None and bounce.trajectory is not None else None),
             net_clearance_m=fit.net_clearance_m,
+            net_clearance_uncertainty=flight_height_uncertainty(
+                fit.net_clearance_m, fit.net_clearance_sigma_m, "net", fps),
+            peak_height_m=fit.peak_height_m,
+            peak_height_uncertainty=flight_height_uncertainty(fit.peak_height_m, fit.peak_height_sigma_m, "peak", fps),
+            speed_uncertainty=(interval(speed_range, speed_model, SYNTHETIC_FLIGHT)
+                               if speed_range is not None and speed_model in (CALIBRATED_SPEED_MODEL, MAGNUS_SPEED_MODEL)
+                               else unavailable(speed_method, "launch_speed_interval_coverage_unmeasured")
+                               if speed is not None else None),
             detections=fit.detections, detections_before=before, associated_inliers=len(incoming_inliers),
             rebound_inliers=len(rebound_inliers), flight_review=review, untracked_detections=fit.untracked_detections,
             outlier_detections=fit.outlier_detections, resting_detections=resting_detections,

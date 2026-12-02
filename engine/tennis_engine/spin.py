@@ -12,6 +12,7 @@ from .flight import (
     DRAG_PER_M, HEIGHT_BOUNDS, HITTER_FOOT_SIGMA_M, INTERVAL_K, MAX_HITTER_DISTANCE_M,
     MAX_RMS_PX, SPEED_BOUNDS, _height_seed, _ray_seed, integrate, project,
 )
+from .measurement_uncertainty import SYNTHETIC_FLIGHT, interval
 from .schema import Evidence, Point, ShotSpin
 
 SPIN_MODEL = "gravity_quadratic_drag_magnus"
@@ -54,8 +55,9 @@ def _component(value, variance, axis, *, lateral=False):
     if abs(rpm) <= margin:
         return None, ShotSpin(evidence=_evidence("spin_sign_unresolved"))
     kind = "sidespin" if lateral else ("topspin" if rpm > 0 else "backspin")
-    return rpm, ShotSpin(kind=kind, range_rpm=(rpm - margin, rpm + margin),
-                         axis_court_xyz=tuple(map(float, axis)), evidence=_evidence())
+    bounds = rpm - margin, rpm + margin
+    return rpm, ShotSpin(kind=kind, range_rpm=bounds, axis_court_xyz=tuple(map(float, axis)), evidence=_evidence(),
+                         rate_uncertainty=interval(bounds, "magnus_fit_with_lift_model_allowance", SYNTHETIC_FLIGHT))
 
 
 def fit_spin(times, pixels, cameras, sigma_px, *, image_size, frame_period_s,

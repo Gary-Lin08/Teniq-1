@@ -1,5 +1,6 @@
 """Orchestrate local analysis without calling Phase 1 scripts or the backend."""
 
+from bisect import bisect_left
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -36,7 +37,9 @@ from .players import (
     player_keyframes, reusable_far_detections, sample_rally_far_players, select_singles_players,
 )
 from .match import measure_match
-from .measurements import measure_bounce
+from .measurement_uncertainty import ball_image_uncertainty, bundled_ball_sigma
+from .measurements import measure_bounce, measure_hit_time, player_foot_uncertainty
+from .numeric_fields import numeric_uncertainty_rules
 from .plausibility import plausible_bounce, plausible_hits
 from .profiling import NO_TIMINGS, StageTimings
 from .overlay import render_overlay as draw_overlay
@@ -138,6 +141,7 @@ def _segment_info(segment: CourtSegment) -> CourtSegmentInfo:
 
 def _ball_frames(
     points: list[BallPoint | None], peaks: list[list[BallPoint] | None], resting: list[list[BallPoint]],
+    sigma: BallSigmaCalibration | None, image_size: tuple[int, int],
 ) -> list[BallFrame]:
     def records(row):
         return [BallPeak(position_px=p.xy, confidence=p.confidence) for p in row] if row is not None else None
@@ -151,12 +155,15 @@ def _ball_frames(
             quality=point.quality if point is not None else None,
             trajectory_residual_px=point.residual_px if point is not None else None,
             candidate_peaks=records(peaks[index]), resting_ball=records(resting[index] or None),
+            position_uncertainty=ball_image_uncertainty(point, sigma, image_size) if point is not None else None,
         )
         for index, point in enumerate(points)
     ]
 
 
-def _player_frames(tracks: list[list[Player]]) -> list[PlayerFrame]:
+def _player_frames(
+    tracks: list[list[Player]], court: CourtTrack | None = None, image_size: tuple[int, int] | None = None,
+) -> list[PlayerFrame]:
     frames = []
     for index, frame in enumerate(tracks):
         rows = {}
@@ -167,6 +174,13 @@ def _player_frames(tracks: list[list[Player]]) -> list[PlayerFrame]:
             key = (side, None if side is not None else player.track_id)
             rows[key] = PlayerObservation(track_id=player.track_id, box_px=player.detection.box,
                                           foot_m=player.foot_m, confidence=player.detection.confidence, player_id=side)
+        if court is not None and image_size is not None and any(player.foot_m is not None for player in rows.values()):
+            fit = court.calibration_at(index)
+            for player in rows.values():
+                if player.foot_m is not None:
+                    player.foot_uncertainty = player_foot_uncertainty(
+                        player.box_px, player.foot_m, index, fit, court, image_size,
+                    )
         frames.append(PlayerFrame(frame=index, players=list(rows.values())))
     return frames
 
@@ -388,7 +402,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                     if candidate.smoke:
                         warnings.append("Ball sigma calibration comes from a smoke run.")
         if ball_sigma is None and config.trajectory_cleaning:
-            bundled = BallSigmaCalibration.load(Path(__file__).with_name("tracknet_quality_sigma.json"))
+            bundled = bundled_ball_sigma()
             if bundled.tracknet_sha256 == ball_sha:
                 ball_sigma = bundled
     else:
@@ -1051,7 +1065,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             if can_measure and shots is None:
                 unavailable["shots"] = Evidence(method="hit_detection", reason="event_model_and_player_detector_unavailable")
         rallies = rally_stats = None
-        players = _player_frames(player_tracks) if has_players else None
+        players = _player_frames(player_tracks, court_track, (width, height)) if has_players else None
         if bounces is not None:
             gap_bounces: list[Bounce] = []
             for scene in scenes:
@@ -1133,6 +1147,13 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             rally_stats = summarize_rallies(rallies, bounces, calibrated=True)
             if gap_bounces:
                 bounces = sorted([*bounces, *gap_bounces], key=lambda bounce: bounce.frame)
+            if shots:
+                boundaries = sorted({-1, count, *(cut - 1 for cut in scene_starts[1:]), *scene_starts[1:],
+                                     *(shot.frame for shot in shots), *(bounce.frame for bounce in bounces)})
+                for i, shot in enumerate(shots):
+                    at = bisect_left(boundaries, shot.frame)
+                    shots[i] = measure_hit_time(shot, clean, fps, (width, height), ball_sigma,
+                                                start=boundaries[at - 1] + 1, stop=boundaries[at + 1])
     render_overlay = config.overlay
     if render_overlay and fps is None and config.allow_missing_overlay:
         render_overlay = False
@@ -1153,11 +1174,13 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                               training_steps=int(metadata.get("steps", 0)), checkpoint_sha256=ball_sha)
                     if model is not None else None),
         player_detector="torchvision.fasterrcnn_mobilenet_v3_large_fpn.COCO_V1" if has_players else None,
-        ball=_ball_frames(clean, all_peaks, resting_evidence) if has_ball else None, players=players, shots=shots,
+        ball=_ball_frames(clean, all_peaks, resting_evidence, ball_sigma, (width, height)) if has_ball else None,
+        players=players, shots=shots,
         bounces=bounces, rallies=rallies, rally_stats=rally_stats,
         player_stats=None, line_sigma_multiplier=config.line_sigma_multiplier,
         placement_bins=config.placement_bins, score_options=config.score_options,
         warnings=warnings, overlay="overlay.mp4" if render_overlay else None, unavailable=unavailable,
+        numeric_uncertainty=numeric_uncertainty_rules(),
     )
     with timings.measure("events"):
         report = recompute_match(report)

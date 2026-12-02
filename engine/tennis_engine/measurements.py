@@ -7,13 +7,18 @@ from typing import Literal
 import numpy as np
 
 from .ball import BallPoint
-from .bounce import BounceLocalization, localize_bounce
+from .bounce import BounceLocalization, localize_bounce, shared_curvature_kink
 from .camera import recover_camera
 from .court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, SERVICE_DISTANCE_M, Calibration, sidelines
 from .court_track import COURT_NOT_TRACKED, CourtTrack
 from .line_calls import MAX_HALF_WIDTH_M, is_close_call
+from .measurement_uncertainty import (
+    BOUNCE_POSITION_K, BOUNCE_TIME_K, HIT_TIME_K, PLAYER_BASELINE_MARGIN_M, PLAYER_POSITION_K, PLAYER_SIDELINE_MARGIN_M,
+    SYNTHETIC_BOUNCE, SYNTHETIC_HIT, SYNTHETIC_PLAYER,
+    bundled_ball_sigma, centered_interval, ellipse, player_foot_covariance, unavailable,
+)
 from .plausibility import plausible_bounce
-from .schema import Bounce, CourtKind, Evidence, LineMeasurement, Point, Shot, ShotSpeed
+from .schema import Bounce, Box, CourtKind, Evidence, LineMeasurement, MeasurementUncertainty, Point, Shot, ShotSpeed
 from .uncertainty import BallSigmaCalibration
 
 Bounds = tuple[float, float, float, float]
@@ -54,6 +59,61 @@ def signed_margin(point: Point, bounds: Bounds) -> tuple[float, np.ndarray]:
 def homography_jacobian(matrix: np.ndarray, pixel: Point, ground: Point) -> np.ndarray:
     scale = matrix[2] @ np.asarray((*pixel, 1.0))
     return (matrix[:2, :2] - np.outer(ground, matrix[2, :2])) / scale
+
+
+def player_foot_uncertainty(
+    box: Box, foot: Point, frame: int, fit: Calibration | None, court: CourtTrack,
+    image_size: tuple[int, int],
+) -> MeasurementUncertainty:
+    method = "box_bottom_proxy_and_court_jacobian"
+    rms = court.geometric_rms_at(frame, foot) if fit is not None and fit.source == "geometric" else None
+    if rms is None:
+        return unavailable(method, "local_geometric_court_error_unavailable")
+    x1, y1, x2, y2 = box
+    width, height = x2 - x1, y2 - y1
+    if width <= 0 or height <= 0 or x1 <= 0 or y1 <= 0 or x2 >= image_size[0] or y2 >= image_size[1]:
+        return unavailable(method, "box_clipped_or_degenerate")
+    if not (-PLAYER_SIDELINE_MARGIN_M <= foot[0] <= DOUBLES_WIDTH_M + PLAYER_SIDELINE_MARGIN_M
+            and -PLAYER_BASELINE_MARGIN_M <= foot[1] <= LENGTH_M + PLAYER_BASELINE_MARGIN_M):
+        return unavailable(method, "outside_synthetic_player_calibration_domain")
+    pixel = ((x1 + x2) / 2, y2)
+    jacobian = homography_jacobian(fit.image_to_court, pixel, foot)
+    scales = np.divide(image_size, (1280, 720))
+    if not np.isfinite(jacobian).all() or np.linalg.norm(jacobian * scales, ord=2) > MAX_PROJECTION_STRETCH:
+        return unavailable(method, "court_projection_stretched")
+    covariance_px = player_foot_covariance(height, width, rms, float(scales[0]))
+    # A near-horizon box can violate the linearization over the whole ellipse.
+    denominator = fit.image_to_court[2]
+    variation = PLAYER_POSITION_K * sqrt(denominator[:2] @ covariance_px @ denominator[:2])
+    if variation >= .2 * abs(denominator @ (*pixel, 1.)):
+        return unavailable(method, "nonlinear_projection_over_foot_region")
+    return ellipse(jacobian @ covariance_px @ jacobian.T, PLAYER_POSITION_K, method, SYNTHETIC_PLAYER)
+
+
+def measure_hit_time(
+    shot: Shot, points: Sequence[BallPoint | None], fps: float | None,
+    image_size: tuple[int, int], sigma: BallSigmaCalibration | None, *, start: int, stop: int,
+) -> Shot:
+    if shot.time_s is None:
+        return shot
+    method = "two_sided_image_trajectory_kink"
+    if fps is None or not 25 <= fps <= 60 or sigma != bundled_ball_sigma():
+        return shot.model_copy(update={"time_uncertainty": unavailable(
+            method, "hit_timing_outside_validated_model_or_frame_rate")})
+    scale_x, scale_y = (a / b for a, b in zip(image_size, sigma.frame_size_px, strict=True))
+    window = max(5, round(.17 * fps))
+    rows = []
+    for i in range(max(start, shot.frame - window), min(stop, shot.frame + window + 1)):
+        point = points[i]
+        if point is not None and (noise := sigma.observation_sigma(point, scale_x)) is not None:
+            rows.append((i - shot.frame, point.xy, (noise * scale_x, noise * scale_y)))
+    kink = shared_curvature_kink(rows, fps, scale_x)
+    if kink is None:
+        return shot.model_copy(update={"time_uncertainty": unavailable(
+            method, "no_resolved_two_sided_contact_kink")})
+    time = (shot.frame + kink.offset_frames) / fps
+    return shot.model_copy(update={"subframe_time_s": time, "time_uncertainty": centered_interval(
+        time, HIT_TIME_K * kink.time_sigma_frames / fps, method, SYNTHETIC_HIT, lower=0.)})
 
 
 def _calibration_model(fit: Calibration | None, learned_model: str | None) -> str | None:
@@ -145,7 +205,7 @@ def measure_bounce(
                 axes = localization.observation_sigma_px or axes
     ball_sigma = np.linalg.norm(axes) / sqrt(2) if axes is not None else None
     position = fit.project(xy) if fit is not None else None
-    distance = sigma = call = covariance_m2 = None
+    distance = sigma = call = covariance_m2 = region_covariance = None
     reason = COURT_NOT_TRACKED if segment is not None and segment.tracking_gap else "court_not_calibrated"
     if fit is not None and position is not None:
         if fit.source == "geometric":
@@ -178,6 +238,13 @@ def measure_bounce(
                     variance += rms**2 / 2 * float(direction @ direction)
                     scale = ball_sigma_calibration.interval_scale if calibrated else 1.
                     covariance_m2 = scale**2 * jacobian @ (covariance_px + np.eye(2) * rms**2 / 2) @ jacobian.T
+                    region_px = covariance_px
+                    if localization is not None and localization.covariance_px is None:
+                        # Include both sides of the kink for the joint region. The
+                        # legacy line decision keeps its original normal variance.
+                        region_px = np.diag(np.square(axes)) + sum(
+                            (np.outer(v, v) / 12 for v in localization.fallback_velocities), start=np.zeros((2, 2)))
+                    region_covariance = jacobian @ (region_px + np.eye(2) * rms**2 / 2) @ jacobian.T
                     sigma = max(floor_m / k, scale * sqrt(max(0., variance)))
                     half_width = k * sigma
                     reason = None if calibrated else "ball_sigma_uncalibrated"
@@ -200,6 +267,35 @@ def measure_bounce(
                     reason = "bounce_timing_uncertainty_unavailable"
     calibration_model = _calibration_model(fit, court_model)
     models = "+".join(filter(None, (ball_model, calibration_model))) or None
+    subframe = localization is not None and localization.reason is None
+    mode = "subframe" if subframe else "frame_snapped"
+    time_uncertainty = position_uncertainty = line_uncertainty = None
+    # The same quality-conditioned observation model is used in the contact
+    # simulator. A confidence-only or custom scale does not share that result.
+    tested_model = calibrated and ball_sigma_calibration == bundled_ball_sigma()
+    tested_fps = fps is not None and 25 <= fps <= 60
+    if time is not None:
+        time_method = f"bounce_{mode}"
+        if tested_model and tested_fps and localization is not None:
+            core = localization.time_sigma_frames if subframe else 1 / sqrt(12)
+            time_uncertainty = centered_interval(time, BOUNCE_TIME_K[mode] * core / fps, time_method,
+                                                 SYNTHETIC_BOUNCE, lower=0.)
+        else:
+            time_uncertainty = unavailable(time_method, "bounce_timing_outside_validated_model_or_frame_rate")
+    if position is not None:
+        position_method = f"{mode}_court_jacobian"
+        if (region_covariance is not None and tested_model and tested_fps
+                and reason not in ("court_projection_stretched", "ground_contact_ambiguous_near_net")):
+            position_uncertainty = ellipse(region_covariance, BOUNCE_POSITION_K[mode], position_method, SYNTHETIC_BOUNCE)
+        else:
+            position_uncertainty = unavailable(position_method, reason if region_covariance is None and reason else
+                                               "bounce_position_outside_validated_model_or_geometry")
+    if distance is not None:
+        if position_uncertainty is not None and position_uncertainty.level is not None and k == 1.96:
+            line_uncertainty = centered_interval(distance, k * sigma, "legacy_boundary_normal", SYNTHETIC_BOUNCE)
+        else:
+            line_uncertainty = unavailable("legacy_boundary_normal", "legacy_line_interval_coverage_not_established",
+                                           sigma if sigma else None)
     measurement = LineMeasurement(
         context=context, context_reason=context_reason, service_box_m=box, signed_distance_m=distance, sigma_m=sigma,
         ball_sigma_px=ball_sigma, court_rms_px=rms,
@@ -209,6 +305,7 @@ def measure_bounce(
                                if localization is not None else None),
         timing_sigma_s=(localization.time_sigma_frames / fps
                         if localization is not None and localization.time_sigma_frames is not None and fps else None),
+        signed_distance_uncertainty=line_uncertainty,
     )
     estimate = bounce.trajectory
     if estimate is not None:
@@ -250,14 +347,30 @@ def measure_bounce(
                     call = "uncertain"
                 else:
                     reason = "line_interval_crosses_boundary"
+            position_uncertainty = estimate.position_uncertainty or unavailable(
+                "trajectory_3d_covariance", "three_dimensional_bounce_position_coverage_unmeasured")
+            line_uncertainty = unavailable(
+                "trajectory_3d_covariance", "three_dimensional_line_coverage_unmeasured", sigma if sigma else None)
+            if position_uncertainty.level is not None:
+                # Signed distance to a rectangle is 1-Lipschitz. The major
+                # semiaxis of the calibrated position region bounds its error
+                # even if the nearest edge changes inside the ellipse.
+                radius = position_uncertainty.ellipse_radius * sqrt(np.linalg.eigvalsh(position_uncertainty.covariance)[-1])
+                line_uncertainty = centered_interval(distance, radius, "three_dimensional_position_radius",
+                                                     position_uncertainty.scope)
             measurement = LineMeasurement(
                 context=context, context_reason=context_reason, service_box_m=box,
                 signed_distance_m=distance, sigma_m=sigma, court_rms_px=contact_rms,
                 evidence=Evidence(method="trajectory_3d_covariance", model=models, reason=reason),
                 localization_evidence=estimate.evidence,
+                signed_distance_uncertainty=line_uncertainty,
             )
+            time_uncertainty = estimate.time_uncertainty or unavailable(
+                "trajectory_3d_covariance", "three_dimensional_bounce_time_coverage_unmeasured")
     return bounce.model_copy(update={"position_px": xy, "time_s": time, "court_position_m": position,
-                                     "line_call": call, "measurement": measurement})
+                                     "line_call": call, "measurement": measurement,
+                                     "time_uncertainty": time_uncertainty,
+                                     "court_position_uncertainty": position_uncertainty})
 
 
 def camera_center(calibration: Calibration, image_size: tuple[int, int]) -> np.ndarray | None:
@@ -342,4 +455,6 @@ def estimate_speed(
         bounce_frame=bounce.frame if bounce is not None else None,
         uncertainty_reason="camera_height_model_unavailable" if method == "player_foot_timing_only" else None,
         evidence=Evidence(method=method, model=model, reason=reason),
+        speed_uncertainty=unavailable(method, "contact_height_and_timing_bound_coverage_unmeasured")
+        if speed is not None else None,
     )})

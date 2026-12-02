@@ -227,11 +227,18 @@ def test_recovers_launch_and_unknown_bounce_and_attributes_hitter(scene):
     assert result.speed.average_to_bounce_kmh is None
     assert result.speed.average_to_bounce_evidence.reason == "range_too_wide"
     assert result.speed.net_clearance_m > 0
+    assert result.speed.peak_height_m >= START[2]
+    for height, region in ((result.speed.net_clearance_m, result.speed.net_clearance_uncertainty),
+                           (result.speed.peak_height_m, result.speed.peak_height_uncertainty)):
+        assert region.level == .95
+        assert region.interval[0] < height < region.interval[1]
     assert result.player_id == 1 and result.hitter_evidence.original_track_id == 10
     assert bounce.method == "trajectory_3d"
     assert bounce.trajectory.position_m == pytest.approx(position, abs=.15)
     assert bounce.trajectory.time_s == pytest.approx(bounce_time, abs=.015)
     assert np.linalg.eigvalsh(bounce.trajectory.covariance_m2)[0] > 0
+    assert bounce.trajectory.position_uncertainty.level == .95
+    assert bounce.trajectory.time_uncertainty.interval[0] < bounce_time < bounce.trajectory.time_uncertainty.interval[1]
 
     learned_frame = bounce.frame + 1
     learned = Bounce(frame=learned_frame, time_s=learned_frame / FPS, position_px=points[learned_frame].xy,

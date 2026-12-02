@@ -73,6 +73,9 @@ class FlightFit:
     first_s: float | None = None
     last_s: float | None = None
     chord_range_kmh: tuple[float, float] | None = None
+    net_clearance_sigma_m: float | None = None
+    peak_height_m: float | None = None
+    peak_height_sigma_m: float | None = None
 
 
 def integrate(position: np.ndarray, velocity: np.ndarray, times: np.ndarray, *,
@@ -211,6 +214,37 @@ def _net_clearance(params, end, bounced, steps):
         return None
     # Straight-line tape approximation between the centre strap and posts.
     return float(height - (.914 + (1.07 - .914) * abs(2 * x / DOUBLES_WIDTH_M - 1)))
+
+
+def _peak_height(params, end, bounced, steps):
+    """Incoming maximum within the fitted time span."""
+    if bounced:
+        end = min(end, float(params[5]))
+    def at(time):
+        return state(params, np.asarray(time), bounced, steps)
+
+    start, velocity = at(0.)
+    if velocity[2] <= 0:
+        return float(start[2])
+    # At an explicit bounce, state() switches velocity to the rebound.
+    if bounced and end == params[5]:
+        end = np.nextafter(end, 0.)
+    finish, velocity = at(end)
+    if velocity[2] >= 0:
+        return float(finish[2])
+    apex = brentq(lambda t: at(t)[1][2], 0., end, xtol=1e-5)
+    return float(at(apex)[0][2])
+
+
+def _height_sigma(evaluate, params, covariance, floor_m):
+    def value(trial):
+        height = evaluate(trial)
+        return np.nan if height is None else height
+
+    gradient = _derivative(value, params)
+    if not np.isfinite(gradient).all():
+        return None
+    return float(np.sqrt(max(0., gradient @ covariance @ gradient) + floor_m**2))
 
 
 def fit_flight(
@@ -478,11 +512,26 @@ def fit_flight(
                 best.rms = float(np.sqrt(np.mean(np.sum(error**2, axis=1))))
                 best.scaled_rms = float(np.sqrt(np.mean(np.sum((error / residual_scale)**2, axis=1))))
             posterior = True
+    peak = peak_sigma = net_sigma = None
+    if interval is not None and not posterior:
+        # Require observed support through the net crossing or peak. A
+        # predicted net clearance beyond the data retains its legacy value.
+        incoming_end = min(end, crossing_time) if crossing_time is not None else end
+        peak = _peak_height(params, incoming_end, best.bounced, steps)
+        if covariance is not None and not any(camera.focal_from_prior for camera in cameras):
+            peak_sigma = _height_sigma(lambda p: _peak_height(p, end, best.bounced, steps), params, covariance, .06)
+            if net_clearance is not None and _net_clearance(params, incoming_end, best.bounced, steps) is not None:
+                def supported_net(p):
+                    stop = min(end, float(p[5])) if best.bounced else incoming_end
+                    return _net_clearance(p, stop, best.bounced, steps)
+
+                net_sigma = _height_sigma(supported_net, params, covariance, .08)
     return FlightFit(None if interval is not None else "ambiguous_depth", count, span, best.rms, best.scaled_rms,
                      tuple(map(float, start)), speed if interval is not None else None, interval, crossing,
                      net_clearance if interval is not None else None, untracked_detections=missing,
                      arc=FlightArc(params, best.bounced, steps), posterior=posterior,
-                     first_s=float(times[0]), last_s=end, chord_range_kmh=chord_range)
+                     first_s=float(times[0]), last_s=end, chord_range_kmh=chord_range,
+                     net_clearance_sigma_m=net_sigma, peak_height_m=peak, peak_height_sigma_m=peak_sigma)
 
 
 def _depth_range(best, refit, bounds, sigma, projections, pixels, residual_scale, times, steps,

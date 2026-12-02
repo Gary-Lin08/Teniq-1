@@ -91,7 +91,12 @@ def test_manual_reanalysis_reuses_image_observations_and_projects_player_feet(tm
         player_weights=tmp_path / "missing-player.pt", device="cpu", camera_mode="fixed", court=fit,
         landmark_fit=metadata, cached_analysis=cached,
     ))
-    assert result.ball_model == cached.ball_model and result.ball == cached.ball
+    assert result.ball_model == cached.ball_model
+    assert [frame.model_dump(exclude={"position_uncertainty"}) for frame in result.ball] == [
+        frame.model_dump(exclude={"position_uncertainty"}) for frame in cached.ball
+    ]
+    assert result.ball[0].position_uncertainty.reason == "matching_ball_sigma_calibration_unavailable"
+    assert result.ball[2].position_uncertainty.reason == "interpolation_error_not_calibrated"
     assert result.camera_cuts == [1]
     assert result.camera_motion is None
     assert result.court_visibility.calibrated_fraction == 1

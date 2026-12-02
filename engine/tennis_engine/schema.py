@@ -1,10 +1,12 @@
 """Versioned local analysis contract. A null field denotes unavailable evidence."""
 
+from math import isclose
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, model_serializer, model_validator
 
 Point = tuple[float, float]
+Matrix2 = tuple[Point, Point]
 Box = tuple[float, float, float, float]
 Matrix3 = tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]
 CourtKind = Literal["singles", "doubles"]
@@ -27,6 +29,37 @@ class Evidence(EngineModel):
     model: str | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
     reason: str | None = None
+
+
+class MeasurementUncertainty(EngineModel):
+    """A scalar interval, a joint ellipse, or the reason coverage is unavailable."""
+
+    method: str
+    scope: str | None = None
+    level: float | None = Field(default=None, gt=0, lt=1)
+    interval: Point | None = None
+    covariance: Matrix2 | None = None
+    ellipse_radius: PositiveFloat | None = None
+    model_sigma: PositiveFloat | tuple[PositiveFloat, PositiveFloat] | None = None
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def validate_region(self) -> "MeasurementUncertainty":
+        ellipse = self.covariance is not None and self.ellipse_radius is not None
+        if (self.covariance is None) != (self.ellipse_radius is None):
+            raise ValueError("An ellipse requires covariance and radius")
+        if self.covariance is not None:
+            (xx, xy), (yx, yy) = self.covariance
+            if not isclose(xy, yx, rel_tol=1e-9, abs_tol=1e-12) or xx <= 0 or yy <= 0 or xy * yx >= xx * yy:
+                raise ValueError("Ellipse covariance must be symmetric positive definite")
+        if self.interval is not None and (ellipse or self.interval[0] > self.interval[1]):
+            raise ValueError("Expected one ordered scalar interval or one ellipse")
+        if self.level is None:
+            if self.reason is None or ellipse or self.interval is not None:
+                raise ValueError("Coverage unavailable requires a reason")
+        elif self.scope is None or self.reason is not None or not (ellipse or self.interval is not None):
+            raise ValueError("A region with stated coverage requires a scope")
+        return self
 
 
 class FlightInlier(EngineModel):
@@ -68,6 +101,11 @@ class ShotSpeed(EngineModel):
     span_s: float | None = Field(default=None, ge=0)
     reprojection_rms_px: float | None = Field(default=None, ge=0)
     scaled_reprojection_rms_px: float | None = Field(default=None, ge=0)
+    speed_uncertainty: MeasurementUncertainty | None = None
+    bounce_position_uncertainty: MeasurementUncertainty | None = None
+    net_clearance_uncertainty: MeasurementUncertainty | None = None
+    peak_height_m: float | None = None
+    peak_height_uncertainty: MeasurementUncertainty | None = None
 
 
 class ShotSpin(EngineModel):
@@ -75,6 +113,7 @@ class ShotSpin(EngineModel):
     range_rpm: tuple[float, float] | None = None
     axis_court_xyz: tuple[float, float, float] | None = None
     evidence: Evidence
+    rate_uncertainty: MeasurementUncertainty | None = None
 
 
 class HitterEvidence(Evidence):
@@ -87,6 +126,8 @@ class BounceTrajectory(EngineModel):
     time_s: float = Field(ge=0)
     covariance_m2: tuple[Point, Point]
     evidence: Evidence
+    time_uncertainty: MeasurementUncertainty | None = None
+    position_uncertainty: MeasurementUncertainty | None = None
 
 
 class ShotClassification(EngineModel):
@@ -107,6 +148,7 @@ class LineMeasurement(EngineModel):
     evidence: Evidence
     localization_evidence: Evidence | None = None
     timing_sigma_s: float | None = Field(default=None, ge=0)
+    signed_distance_uncertainty: MeasurementUncertainty | None = None
 
 
 class RallyOverride(EngineModel):
@@ -152,6 +194,7 @@ class Sample(EngineModel):
     value: float | None = None
     range: tuple[float, float] | None = None
     evidence: Evidence
+    value_uncertainty: MeasurementUncertainty | None = None
 
 
 class Distribution(EngineModel):
@@ -289,6 +332,7 @@ class BallFrame(EngineModel):
     trajectory_residual_px: float | None = Field(default=None, ge=0)
     candidate_peaks: list[BallPeak] | None = None
     resting_ball: list[BallPeak] | None = None
+    position_uncertainty: MeasurementUncertainty | None = None
 
 
 class PlayerObservation(EngineModel):
@@ -297,6 +341,7 @@ class PlayerObservation(EngineModel):
     foot_m: Point | None
     confidence: float = Field(ge=0, le=1)
     player_id: PositiveInt | None = None
+    foot_uncertainty: MeasurementUncertainty | None = None
 
     @property
     def rally_player_id(self) -> int:
@@ -326,6 +371,8 @@ class Shot(EngineModel):
     spin: ShotSpin | None = None
     sidespin_rpm: float | None = None
     sidespin: ShotSpin | None = None
+    subframe_time_s: float | None = Field(default=None, ge=0)
+    time_uncertainty: MeasurementUncertainty | None = None
 
 
 class Bounce(EngineModel):
@@ -339,6 +386,8 @@ class Bounce(EngineModel):
     event_evidence: Evidence | None = None
     measurement: LineMeasurement | None = None
     trajectory: BounceTrajectory | None = None
+    time_uncertainty: MeasurementUncertainty | None = None
+    court_position_uncertainty: MeasurementUncertainty | None = None
 
 
 class Rally(EngineModel):
@@ -415,6 +464,7 @@ class Analysis(EngineModel):
     placement_bins: tuple[PositiveInt, PositiveInt] = (8, 12)
     rally_length: Distribution | None = None
     unavailable: dict[str, Evidence] = Field(default_factory=dict)
+    numeric_uncertainty: dict[str, str] | None = None
 
 
     @model_validator(mode="before")

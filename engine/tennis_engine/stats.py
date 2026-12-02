@@ -4,7 +4,10 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from statistics import mean
 
+from scipy.stats import beta
+
 from .court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, SERVICE_DISTANCE_M
+from .measurement_uncertainty import LEVEL, interval, unavailable
 from .schema import (
     Analysis, Bounce, Distribution, Evidence, MatchPlayerStats, PlacementGrid, PlayerFrame,
     PlayerStats, Point, Rally, RallyStats, Sample, Shot,
@@ -69,8 +72,14 @@ def _speed_summary(shots: Sequence[Shot], combine) -> Sample:
                 and shot.speed.range_kmh is not None]
     if not measured:
         return _sample(0)
-    return _sample(len(measured), combine(shot.speed_kmh for shot in measured),
-                   tuple(combine(shot.speed.range_kmh[index] for shot in measured) for index in (0, 1)))
+    bounds = tuple(combine(shot.speed.range_kmh[index] for shot in measured) for index in (0, 1))
+    sample = _sample(len(measured), combine(shot.speed_kmh for shot in measured), bounds)
+    if len(measured) == 1 and measured[0].speed.speed_uncertainty is not None:
+        sample.value_uncertainty = measured[0].speed.speed_uncertainty
+    else:
+        sample.value_uncertainty = unavailable("componentwise_speed_range_envelope",
+                                              "joint_shot_speed_coverage_unmeasured")
+    return sample
 
 
 def _placement(points: Sequence[Point], bins: tuple[int, int]) -> PlacementGrid:
@@ -82,9 +91,29 @@ def _placement(points: Sequence[Point], bins: tuple[int, int]) -> PlacementGrid:
                          evidence=_evidence(None if points else "no_eligible_bounces"))
 
 
+def serve_binomial_bounds(successes: int, n: int) -> Point:
+    """Exact equal-tailed binomial interval, expressed in percentage points."""
+    alpha = (1 - LEVEL) / 2
+    low = beta.ppf(alpha, successes, n - successes + 1) if successes else 0.
+    high = beta.ppf(1 - alpha, successes + 1, n - successes) if successes < n else 1.
+    return float(100 * low), float(100 * high)
+
+
 def _serve_pct(attempts: Sequence[str]) -> Sample:
     known = [kind for kind in attempts if kind in ("in", "fault")]
-    return _sample(len(known), 100 * known.count("in") / len(known) if known else None)
+    if not known:
+        return _sample(0)
+    made, unknown = known.count("in"), attempts.count("unknown")
+    # Widen over every completion of unresolved outcomes. Lets are not attempts
+    # for the percentage. This interval assumes binomial sampling of attempts.
+    n = len(known) + unknown
+    lower, upper = serve_binomial_bounds(made, n)
+    if unknown:
+        upper = serve_binomial_bounds(made + unknown, n)[1]
+    sample = _sample(len(known), 100 * made / len(known))
+    sample.value_uncertainty = interval((lower, upper), "clopper_pearson_with_unknown_outcomes",
+                                        "binomial_attempts_given_correct_serve_attribution")
+    return sample
 
 
 def _player_match_stats(

@@ -307,3 +307,28 @@ development result until an independent labelled set exists.
 
 Higher-resolution court-guided crops of the far half, a lower score floor only inside the far search area, and
 bounded interpolation between detections. Near-player observations are unchanged.
+
+## Uncertainty
+
+Coverage is conditional on issuing a region. Synthetic ground truth comes from seeded local-contact, mixed-spin flight and rendered-court trials. The player test uses simulated box errors. Flight truth uses independent numerical integration. Coverage on unlabelled match footage remains unknown.
+
+| Measurement | Method and conditions | Covered / issued |
+|---|---|---|
+| Hit time | Resolved image kink, 25 / 30 / 60 fps | 703/714 (98.5%) · 693/703 (98.6%) · 784/808 (97.0%) |
+| Bounce time | Image intersection, 25 / 30 / 60 fps | 559/577 (96.9%) · 582/597 (97.5%) · 600/614 (97.7%) |
+| Bounce time | Frame-snapped timing, 25 / 30 / 60 fps | 311/323 (96.3%) · 291/303 (96.0%) · 270/286 (94.4%) |
+| Bounce position | Joint image-to-court ellipse, sub-frame, 25 / 30 / 60 fps | 545/577 (94.5%) · 577/597 (96.6%) · 587/610 (96.2%) |
+| Bounce position | Joint image-to-court ellipse, frame-snapped, 25 / 30 / 60 fps | 282/291 (96.9%) · 261/266 (98.1%) · 243/249 (97.6%) |
+| Bounce time | Shot-anchored 3D crossing, 25 / 30 / 60 fps | 152/153 (99.3%) · 175/176 (99.4%) · 166/169 (98.2%) |
+| Bounce position | Shot-anchored 3D ellipse, 25 / 30 / 60 fps | 153/153 (100.0%) · 176/176 (100.0%) · 169/169 (100.0%) |
+| Player foot position | Box proxy and court Jacobian, baseline / side-on / drone / low phone | 470/481 (97.7%) · 460/461 (99.8%) · 391/398 (98.2%) · 241/242 (99.6%) |
+| Player foot position | Subset behind either baseline | 405/408 (99.3%) |
+| Net clearance | Conditional flight covariance, 25 / 30 / 60 fps | 157/158 (99.4%) · 175/177 (98.9%) · 164/171 (95.9%) |
+| Peak height | Conditional flight covariance, 25 / 30 / 60 fps | 157/159 (98.7%) · 177/181 (97.8%) · 167/171 (97.7%) |
+| Signed line distance | Legacy image boundary-normal interval, 25 / 30 / 60 fps | 868/868 (100.0%) · 863/863 (100.0%) · 859/859 (100.0%) |
+| Launch speed | Existing mixed-spin holdout, 30 / 60 fps | 398/403 (98.8%) · 393/401 (98.0%) |
+| Top/backspin | Existing Magnus holdout, 30 / 60 fps | 13/13 (100.0%) · 19/19 (100.0%) |
+| Sidespin | Existing Magnus holdout, 30 / 60 fps | 9/9 (100.0%) · 17/17 (100.0%) |
+| Serve-in percentages | Clopper–Pearson, exact binomial enumeration over 1,001 rates for n=1, 2, 5, 10, 20, 50, 100 | 95.04% minimum |
+
+Games 9–10 cached labels give 69/69 signed line-distance intervals covering the reference, which uses auto-labelled court geometry. The ball benchmark gives 2,771/3,056 visible detections within 5 px. The learned hit benchmark gives 40/46 predictions matched within four frames. These fixed-tolerance results leave coverage of the new per-observation ball sigma and real sub-frame hit intervals unmeasured.

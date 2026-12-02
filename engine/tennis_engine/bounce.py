@@ -85,7 +85,7 @@ def _fit_flight(observations: list[Observation], pixel_scale: float) -> _FlightF
     return _FlightFit(coefficients, designs, variance, noise_variance, noise_known)
 
 
-def _shared_curvature_bounce(
+def shared_curvature_kink(
     observations: list[Observation], fps: float, pixel_scale: float,
 ) -> BounceLocalization | None:
     """Fit a continuous image-space kink with a common short-window curvature."""
@@ -220,7 +220,7 @@ def localize_bounce(
         if fps is not None and fps > 0:
             window = max(5, round(.30 * fps))
             nearby = observations(range(max(start, frame - window), min(stop, frame + window + 1)))
-            fitted = _shared_curvature_bounce(nearby, fps, pixel_scale)
+            fitted = shared_curvature_kink(nearby, fps, pixel_scale)
             if fitted is not None:
                 return fitted
         return BounceLocalization(xy, fallback_velocities=tuple(velocities), reason=reason)

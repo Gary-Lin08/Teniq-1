@@ -291,7 +291,7 @@ def synthetic_bounces(sigma, repetitions, seed, *, timing_only):
     return {"seed": seed, "repetitions_per_view_scenario_fps": repetitions, "results": results}
 
 
-def simulate(cameras, fps, speed, rng, *, spin_rpm=None):
+def simulate(cameras, fps, speed, rng, *, spin_rpm=None, with_ground_truth=False):
     """Draw a visible flight over the net and solve it independently of the fitter."""
     if spin_rpm is not None:
         top, side, kick = spin_rpm
@@ -382,7 +382,8 @@ def simulate(cameras, fps, speed, rng, *, spin_rpm=None):
         if np.all(depth > 0) and np.all((pixels >= 2) & (pixels < np.asarray(LABEL_SIZE) - 2)):
             origin = (start_x, start_y, height)
             chord_kmh = 3.6 * dist(origin, contact[:3]) / bounce_time
-            return start_frame, pixels, contact[:2], bounce_time, chord_kmh, origin[:2]
+            result = start_frame, pixels, contact[:2], bounce_time, chord_kmh, origin[:2]
+            return (*result, incoming.sol) if with_ground_truth else result
     raise RuntimeError(f"Could not draw a visible shot at {speed * 3.6:.1f} km/h (spin={spin_rpm})")
 
 
