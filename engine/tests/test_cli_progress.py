@@ -38,6 +38,24 @@ def test_progress_draws_frame_counts_eta_and_closes_each_stage():
     assert "100/200 frames" in text and "00:04 elapsed, 00:04 left" in text
 
 
+def test_progress_drops_empty_stages_and_late_frame_completion():
+    stream, clock = io.StringIO(), FakeClock()
+    bars = Progress(stream, clock=clock)
+    bars.stage("calibrating_court", 0)
+    clock.now = .1
+    bars.frames(.5, 10, 20)
+    clock.now = 3
+    bars.stage("calibrating_court", .5)
+    clock.now = 4
+    bars.frames(1, 20, 20)
+    bars.stage("events", 0)
+    clock.now = 6
+    bars.close()
+    finished = [line.split("\r\x1b[2K")[-1] for line in stream.getvalue().split("\n") if line.split("\r\x1b[2K")[-1]]
+    assert [line.split()[0] for line in finished] == ["Ball", "Court", "Hits"]
+    assert "done in 00:01" in finished[1] and "fps" not in finished[1]
+
+
 def test_progress_throttles_redraws():
     stream, clock = io.StringIO(), FakeClock()
     bars = Progress(stream, clock=clock)

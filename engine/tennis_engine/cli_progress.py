@@ -21,6 +21,7 @@ STAGES = {
 }
 WIDTH = 28
 REFRESH_S = .1
+SKIP_S = .5
 
 
 def _clock(seconds: float) -> str:
@@ -53,6 +54,9 @@ class Progress:
         self._draw()
 
     def frames(self, fraction: float, done: int, total: int | None) -> None:
+        if self.current != "analyzing_frames" and fraction >= 1:
+            # The frame loop reports its completion after later stages have started.
+            return
         if self.current != "analyzing_frames":
             self.stage("analyzing_frames", fraction)
         self.fraction = min(max(fraction, 0.0), 1.0)
@@ -98,7 +102,11 @@ class Progress:
     def _finish_stage(self) -> None:
         if self.current is None:
             return
-        self.stream.write("\r\x1b[2K" + self._line(final=True) + "\n")
+        if self.fraction == 0 and self.counts is None and self.clock() - self.stage_start < SKIP_S:
+            # A stage announced and immediately superseded did no visible work; drop its bar.
+            self.stream.write("\r\x1b[2K")
+        else:
+            self.stream.write("\r\x1b[2K" + self._line(final=True) + "\n")
         self.stream.flush()
         self.current = None
         self.last_draw = -1.0
