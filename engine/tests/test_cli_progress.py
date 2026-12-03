@@ -90,3 +90,21 @@ def test_analyze_prints_summary_by_default_and_json_on_request(tmp_path, capsys)
     assert main([*base, "-o", str(tmp_path / "b"), "--json", "--no-progress"]) == 0
     captured = capsys.readouterr()
     assert json.loads(captured.out)["frames"] == 4 and captured.err == ""
+
+
+def test_summary_counts_shot_types():
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from tennis_engine.cli_progress import summary
+
+    def shot(kind):
+        return SimpleNamespace(speed_kmh=None, classification=None if kind is None else SimpleNamespace(type=kind))
+
+    model = SimpleNamespace(
+        video=SimpleNamespace(frames=10), court=None, ball=[], players=None, bounces=[], overlay=None, warnings=[],
+        shots=[shot("forehand"), shot("backhand"), shot("forehand"), shot("unknown"), shot(None)],
+    )
+    assert "  Shot types    2 forehand, 1 backhand, 1 undecided" in summary(model, Path("out"), 1.0).splitlines()
+    model.shots = [shot(None)]
+    assert "Shot types" not in summary(model, Path("out"), 1.0)
