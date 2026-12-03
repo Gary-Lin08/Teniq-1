@@ -145,3 +145,14 @@ def test_analyze_draws_the_first_bar_before_validation_and_clears_it_on_error(tm
     assert captured.err.startswith("\rLoading models") or captured.err.startswith("\r\x1b[2KLoading models")
     assert "\r\x1b[2K" in captured.err and "done in" not in captured.err
     assert "--corner-lines requires" in captured.err
+
+
+def test_time_left_counts_from_when_work_began_not_from_stage_setup():
+    stream, clock = io.StringIO(), FakeClock()
+    bars = Progress(stream, clock=clock)
+    bars.stage("loading_models", 0)
+    clock.now = 47  # imports and model loading, no measurable progress
+    bars.stage("loading_models", 0)
+    clock.now = 50
+    bars.stage("loading_models", .1)
+    assert stream.getvalue().endswith("00:50 elapsed, 00:27 left")

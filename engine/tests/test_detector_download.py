@@ -53,12 +53,12 @@ def test_downloads_report_one_byte_fraction_and_are_cached(tmp_path, server):
     paths = ensure_weights(urls, fractions.append)
     assert [path.read_bytes() for path in paths] == [small, large]
     assert all(path.parent == tmp_path / "checkpoints" for path in paths)
-    assert fractions == [.25, .5, .75, 1.]
+    assert fractions == [0., .25, .5, .75, 1.]
     assert list((tmp_path / "checkpoints").glob("*.partial")) == []
 
     count = len(server.requests)
     assert ensure_weights(urls, fractions.append) == paths
-    assert len(server.requests) == count and len(fractions) == 4
+    assert len(server.requests) == count and len(fractions) == 5
 
 
 def test_hash_mismatch_keeps_nothing(tmp_path, server):
