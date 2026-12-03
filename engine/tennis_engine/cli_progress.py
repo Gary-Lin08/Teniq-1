@@ -112,6 +112,9 @@ class Progress:
         self.last_draw = -1.0
 
 
+SHOT_TYPES = ("serve", "forehand", "backhand", "volley", "overhead")
+
+
 def summary(model, out, elapsed: float) -> str:
     """Plain-language summary of an analysis for the terminal."""
     lines = [f"Analyzed {model.video.frames} frames in {_clock(elapsed)}."]
@@ -138,6 +141,12 @@ def summary(model, out, elapsed: float) -> str:
     if model.ball is not None:
         lines.append(f"  Events        {len(shots)} hits, {len(bounces)} bounces, "
                      f"{calls} line calls, {speeds} shot speeds")
+    types = [shot.classification.type for shot in shots if shot.classification is not None]
+    if types:
+        counts = [f"{types.count(kind)} {kind}" for kind in SHOT_TYPES if types.count(kind)]
+        if types.count("unknown"):
+            counts.append(f"{types.count('unknown')} undecided")
+        lines.append(f"  Shot types    {', '.join(counts)}")
     lines.append(f"  Output        {out / 'analysis.json'}" + (f", {out / model.overlay}" if model.overlay else ""))
     lines += [f"  Note: {warning}" for warning in model.warnings]
     return "\n".join(lines)
