@@ -1,0 +1,92 @@
+{
+ "schema_version": "teniq.paired-comparison.v1",
+ "dataset": "TrackNet tennis dataset",
+ "split": "test",
+ "date": "2026-12-02",
+ "games_evaluated": [
+  8,
+  9,
+  10
+ ],
+ "clip_count": 30,
+ "frames_scored": 5675,
+ "systems": {
+  "ours": {
+   "checkpoint_sha256": "b33850277e563bb2645c173a809e7a534353875f35aef620160bf5b21e572906",
+   "counts": {
+    "tp": 5094,
+    "fp1": 213,
+    "fp2": 21,
+    "fn": 165,
+    "tn": 182
+   },
+   "f1": 0.9623122697648059,
+   "accuracy": 0.9296916299559471
+  },
+  "wasb_official": {
+   "checkpoint_sha256": "9d391239ab10c733f8e5bfadf16ab72838e7a8ebc88e8ae2038501c03d42b4bb",
+   "counts": {
+    "tp": 5029,
+    "fp1": 249,
+    "fp2": 21,
+    "fn": 194,
+    "tn": 182
+   },
+   "f1": 0.9559019197871127,
+   "accuracy": 0.918237885462555,
+   "note": "authors' weights run with the authors' pipeline (step 1); reproduces the published 95.6 / 91.8"
+  }
+ },
+ "difference_ours_minus_wasb": {
+  "f1": {
+   "point": 0.006410349977693186,
+   "ci95": [
+    -0.0009398531023833145,
+    0.014062875286730225
+   ],
+   "share_of_replicates_above_zero": 0.959
+  },
+  "accuracy": {
+   "point": 0.011453744493392093,
+   "ci95": [
+    -0.001735106998264957,
+    0.02515243902439024
+   ],
+   "share_of_replicates_above_zero": 0.9572
+  },
+  "precision": {
+   "point": 0.0070340910829681524,
+   "ci95": [
+    -3.789859850988897e-05,
+    0.01434389656649715
+   ],
+   "share_of_replicates_above_zero": 0.9744
+  },
+  "recall": {
+   "point": 0.005768618092842459,
+   "ci95": [
+    -0.008919037906499616,
+    0.0207128492173847
+   ],
+   "share_of_replicates_above_zero": 0.7767
+  }
+ },
+ "clips_ours_better_worse_tied": [
+  16,
+  11,
+  3
+ ],
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 10000,
+  "seed": 20261202
+ },
+ "significant_at_95": false,
+ "protocol": "WASB tennis, visible flags {1,2}, TP if distance < 4 px, every labelled frame, same scorer for both",
+ "limitations": [
+  "The interval of the F1 difference includes zero: the two models are not statistically separated on these 30 clips.",
+  "Frames within a clip are correlated; the frame-level sign test is supporting evidence only."
+ ],
+ "source": "runs/wasb-official/paired-hr768.json"
+}

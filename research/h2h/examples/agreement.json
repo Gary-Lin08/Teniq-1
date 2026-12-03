@@ -1,0 +1,301 @@
+{
+  "input_hashes": {
+    "a": "34021e436e0f50cda21321a5b8bfe5798cf6a14efbb075507b1a1e6e55cc8471",
+    "b": "64c22eb936f9251e6ab0b7f3f712e4215340a907bbc5f294e9afd4f257f36e9d"
+  },
+  "event_agreement": {
+    "H": {
+      "tp": 6,
+      "a_events": 6,
+      "b_events": 7,
+      "precision_a_vs_b": {
+        "correct": 6,
+        "n": 6,
+        "value": 1.0,
+        "ci95": [
+          0.6096657120978346,
+          1.0
+        ]
+      },
+      "recall_a_vs_b": {
+        "correct": 6,
+        "n": 7,
+        "value": 0.8571428571428571,
+        "ci95": [
+          0.4868721707256811,
+          0.9743203756552565
+        ]
+      },
+      "f1": 0.9230769230769231
+    },
+    "B": {
+      "tp": 4,
+      "a_events": 5,
+      "b_events": 4,
+      "precision_a_vs_b": {
+        "correct": 4,
+        "n": 5,
+        "value": 0.8,
+        "ci95": [
+          0.37553462976252533,
+          0.9637758913675698
+        ]
+      },
+      "recall_a_vs_b": {
+        "correct": 4,
+        "n": 4,
+        "value": 1.0,
+        "ci95": [
+          0.5101091635454027,
+          1.0
+        ]
+      },
+      "f1": 0.8888888888888888
+    }
+  },
+  "call_agreement": {
+    "correct": 1,
+    "n": 3,
+    "value": 0.3333333333333333,
+    "ci95": [
+      0.06149194472039621,
+      0.7923403991979522
+    ]
+  },
+  "call_denominator": "Matched bounces judged in/out by both; all other call disagreements remain in queue.",
+  "matching": "Joint greedy over both classes, round(.15*fps) frames, no tag exclusion for agreement.",
+  "disagreements": [
+    {
+      "id": "pair:0:0",
+      "a_index": 0,
+      "b_index": 0,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 100,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "FH",
+        "player": "near",
+        "speed_kmh": 100
+      },
+      "b": {
+        "frame": 100,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "FH",
+        "player": "near",
+        "speed_kmh": 105
+      }
+    },
+    {
+      "id": "pair:1:1",
+      "a_index": 1,
+      "b_index": 1,
+      "fields": [
+        "call"
+      ],
+      "a": {
+        "frame": 150,
+        "label": "B",
+        "rally_id": "r1",
+        "call": "in",
+        "distance_band": "0-10 cm",
+        "line": "baseline",
+        "call_source": "line_camera"
+      },
+      "b": {
+        "frame": 150,
+        "label": "B",
+        "rally_id": "r1",
+        "call": "out",
+        "distance_band": "0-10 cm",
+        "line": "baseline",
+        "call_source": "line_camera"
+      }
+    },
+    {
+      "id": "pair:2:2",
+      "a_index": 2,
+      "b_index": 2,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 300,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": "BH",
+        "player": "near",
+        "speed_kmh": 100
+      },
+      "b": {
+        "frame": 300,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": "BH",
+        "player": "near",
+        "speed_kmh": 105
+      }
+    },
+    {
+      "id": "pair:4:4",
+      "a_index": 4,
+      "b_index": 4,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 500,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "volley",
+        "player": "near",
+        "speed_kmh": 100
+      },
+      "b": {
+        "frame": 500,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "volley",
+        "player": "near",
+        "speed_kmh": 105
+      }
+    },
+    {
+      "id": "pair:6:5",
+      "a_index": 6,
+      "b_index": 5,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 700,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": "smash",
+        "player": "near",
+        "speed_kmh": 100
+      },
+      "b": {
+        "frame": 700,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": "smash",
+        "player": "near",
+        "speed_kmh": 105
+      }
+    },
+    {
+      "id": "pair:7:6",
+      "a_index": 7,
+      "b_index": 6,
+      "fields": [
+        "call"
+      ],
+      "a": {
+        "frame": 750,
+        "label": "B",
+        "rally_id": "r2",
+        "call": "out",
+        "distance_band": "10-30 cm",
+        "line": "baseline",
+        "call_source": "line_camera"
+      },
+      "b": {
+        "frame": 750,
+        "label": "B",
+        "rally_id": "r2",
+        "call": "in",
+        "distance_band": "10-30 cm",
+        "line": "baseline",
+        "call_source": "line_camera"
+      }
+    },
+    {
+      "id": "pair:8:7",
+      "a_index": 8,
+      "b_index": 7,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 900,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "serve",
+        "player": "near",
+        "speed_kmh": 100,
+        "tags": [
+          "serve"
+        ]
+      },
+      "b": {
+        "frame": 900,
+        "label": "H",
+        "rally_id": "r1",
+        "stroke": "serve",
+        "player": "near",
+        "speed_kmh": 105,
+        "tags": [
+          "serve"
+        ]
+      }
+    },
+    {
+      "id": "pair:10:9",
+      "a_index": 10,
+      "b_index": 9,
+      "fields": [
+        "speed_kmh"
+      ],
+      "a": {
+        "frame": 1100,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": null,
+        "player": "near",
+        "speed_kmh": 100
+      },
+      "b": {
+        "frame": 1100,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": null,
+        "player": "near",
+        "speed_kmh": 105
+      }
+    },
+    {
+      "id": "a:5",
+      "a_index": 5,
+      "fields": [
+        "unmatched"
+      ],
+      "a": {
+        "frame": 550,
+        "label": "B",
+        "rally_id": "r1",
+        "call": "in",
+        "distance_band": "10-30 cm",
+        "line": "baseline",
+        "call_source": "line_camera"
+      }
+    },
+    {
+      "id": "b:10",
+      "b_index": 10,
+      "fields": [
+        "unmatched"
+      ],
+      "b": {
+        "frame": 1400,
+        "label": "H",
+        "rally_id": "r2",
+        "stroke": "FH"
+      }
+    }
+  ],
+  "accepted_count": 2
+}

@@ -1,0 +1,128 @@
+{
+ "schema_version": "teniq.coreml-performance.v1",
+ "date": "2026-12-02",
+ "hardware": "Apple M4",
+ "os": "macOS 26.5.1",
+ "backend": "Core ML (mlprogram)",
+ "precision": "FP16",
+ "coremltools": "9.0",
+ "torch": "2.7.1",
+ "checkpoint_sha256": "b33850277e563bb2645c173a809e7a534353875f35aef620160bf5b21e572906",
+ "model_input": {
+  "name": "frames",
+  "shape": [
+   1,
+   9,
+   432,
+   768
+  ],
+  "layout": "3 consecutive BGR frames, float32 in [0,1]"
+ },
+ "model_output": {
+  "name": "logits",
+  "shape": [
+   1,
+   3,
+   432,
+   768
+  ]
+ },
+ "frames_per_call": 3,
+ "model_only": {
+  "cpu_and_ne": {
+   "calls": 300,
+   "median_ms_per_call": 25.636458000001028,
+   "p10_ms": 25.20633299999986,
+   "p90_ms": 26.11166599999848,
+   "note": "ml.predict wall time from Python, includes input/output copies"
+  },
+  "all": {
+   "calls": 300,
+   "median_ms_per_call": 25.499083500001518,
+   "p10_ms": 25.145790999999917,
+   "p90_ms": 25.92066699999407,
+   "note": "ml.predict wall time from Python, includes input/output copies"
+  },
+  "cpu_and_gpu": {
+   "calls": 300,
+   "median_ms_per_call": 43.30656249999976,
+   "p10_ms": 41.935208000005275,
+   "p90_ms": 44.152000000003966,
+   "note": "ml.predict wall time from Python, includes input/output copies"
+  },
+  "cpu_only": {
+   "calls": 300,
+   "median_ms_per_call": 221.9156045000048,
+   "p10_ms": 196.60062500000208,
+   "p90_ms": 234.65433399999824,
+   "note": "ml.predict wall time from Python, includes input/output copies"
+  }
+ },
+ "end_to_end": {
+  "cpu_and_ne": {
+   "video": "208196aa.mp4",
+   "source_size": [
+    1920,
+    1080
+   ],
+   "video_fps": 30.0,
+   "frames": 748,
+   "model_calls": 746,
+   "schedule": "window 3, step 1 (one call per frame, each frame averaged over 3 windows), no flip",
+   "ms_per_frame_total": 51.321777963903735,
+   "ms_per_frame_inference": 39.3901087553485,
+   "ms_per_frame_decode_preprocess_postprocess": 11.931669208555238,
+   "frames_per_second": 19.484905622391576,
+   "realtime_factor": 0.6494968540797192,
+   "pipeline": "OpenCV decode -> letterbox -> Core ML -> sigmoid, 3-window mean -> blob decode -> hysteresis tracker -> JSON"
+  },
+  "all": {
+   "video": "208196aa.mp4",
+   "source_size": [
+    1920,
+    1080
+   ],
+   "video_fps": 30.0,
+   "frames": 748,
+   "model_calls": 746,
+   "schedule": "window 3, step 1 (one call per frame, each frame averaged over 3 windows), no flip",
+   "ms_per_frame_total": 51.39475172727274,
+   "ms_per_frame_inference": 39.396067913101994,
+   "ms_per_frame_decode_preprocess_postprocess": 11.998683814170745,
+   "frames_per_second": 19.45723962840641,
+   "realtime_factor": 0.6485746542802137,
+   "pipeline": "OpenCV decode -> letterbox -> Core ML -> sigmoid, 3-window mean -> blob decode -> hysteresis tracker -> JSON"
+  }
+ },
+ "parity": {
+  "cpu_and_ne": {
+   "windows": 13,
+   "max_abs_probability_difference": 0.002397108023641459,
+   "heatmaps_with_ball": 35,
+   "max_peak_shift_px": 3.605551275463989
+  },
+  "all": {
+   "windows": 13,
+   "max_abs_probability_difference": 0.002397108023641459,
+   "heatmaps_with_ball": 35,
+   "max_peak_shift_px": 3.605551275463989
+  },
+  "cpu_and_gpu": {
+   "windows": 13,
+   "max_abs_probability_difference": 0.0015303939702073777,
+   "heatmaps_with_ball": 35,
+   "max_peak_shift_px": 1.0
+  },
+  "cpu_only": {
+   "windows": 13,
+   "max_abs_probability_difference": 0.00785520044553728,
+   "heatmaps_with_ball": 35,
+   "max_peak_shift_px": 1.0
+  }
+ },
+ "limitations": [
+  "Measured on a Mac Mini, not on an iPhone; phone Neural Engines and thermal limits differ.",
+  "Python driver: per-call overhead and single-threaded pre/post-processing are included; a native app would be faster.",
+  "Step-1 schedule is the accuracy-benchmark setting; a step-3 schedule needs a third of the calls but its accuracy has not been measured."
+ ]
+}

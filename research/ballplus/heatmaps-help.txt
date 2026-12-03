@@ -1,0 +1,26 @@
+usage: ensemble_heatmaps.py [-h] --checkpoints CHECKPOINTS [CHECKPOINTS ...]
+                            --data DATA --out OUT [--games GAMES [GAMES ...]]
+                            [--grid W H] [--batch BATCH] [--workers WORKERS]
+                            [--device DEVICE] [--precision {fp32,bf16,fp16}]
+                            [--no-flip]
+
+GPU-only probability-map ensemble for BallNet final.pt checkpoints. Each model
+uses its saved input size, step-1 window averaging and optional flip from
+ballnet.train.clip_heatmaps. Bilinear align_corners=False maps target centre
+j+.5 to (j+.5)*input_width/output_width, matching ballnet.data's convention.
+Average probabilities equally (no logit averaging), then reuse decode at .3,
+top=3. Source coordinates and clip metadata match ballnet.train.export. This
+entry point is intended for the GPU server, not laptop evaluation.
+
+options:
+  -h, --help            show this help message and exit
+  --checkpoints CHECKPOINTS [CHECKPOINTS ...]
+  --data DATA
+  --out OUT
+  --games GAMES [GAMES ...]
+  --grid W H
+  --batch BATCH
+  --workers WORKERS
+  --device DEVICE
+  --precision {fp32,bf16,fp16}
+  --no-flip

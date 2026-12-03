@@ -1,0 +1,160 @@
+{
+ "registered": "2026-12-02",
+ "protocol": "docs/amateur-event-protocol.md",
+ "protocol_sha256": "fca27f837ddd1e1d2cea98414941da00fa8d400499f177422f034576da15d38f",
+ "rule": "per-class hard NMS window 1, keep score >= 0.5, bounce classes -> B, swing/serve -> H",
+ "systems": {
+  "tspot-final-800 (ours, zero-shot)": {
+   "checkpoint_sha256": "ea9bc3539b90c2cd128b4ee09c7de3d1a8c8278149c0aec6a909d2e218750e75",
+   "files": {
+    "amateur_0e9b15c0_0_482": "1b1bdb43f8e768428010d61255c1bd2e7a0bccd1e94849960032c759187f2a7f",
+    "amateur_1f0c4f4f_0_449": "42a418fe1482421c1a813606304d7f2b79df1277d2fae70dfa9272149fe65742",
+    "amateur_208196aa_0_748": "8af3d661763a44e38bf12080aa8c5c47b44b27191057567ee32fb6fb468a2726",
+    "amateur_36c07774_0_463": "4f6045e2f8cd8f60a4a7994a877cbdde874b3a7c76267087eb12ab6d0784d4de",
+    "amateur_3a44a822_0_483": "20e97dd8af4253bbada1e0ea3b16fd88b60e04906c591800543e86923c838545",
+    "amateur_5e09f4a9_0_316": "66d0c0bcfb519e663c71645f123a2e3614d6d1f036fd3fdea5637384f97c6acc",
+    "amateur_906fe34b_0_442": "70828e83b5ec731a82ade17634868a1f0ef6050485c7c5c8eeab416e7f45fd82",
+    "amateur_933269c4_0_336": "238e421980a55971be886d5b7ea7940bd6b4974954227888dab16783abaf33a4",
+    "amateur_9a91b6c3_0_353": "a7f31b75e86ae2a989da0ff8165f3a4ba19e79e3a174f2fdb6ab4e2ab6e95771",
+    "amateur_b0094086_0_219": "8cab22359563d921a4ad30d7aee25b45247d196bbd0e3c76a7f81895f7818fdf",
+    "amateur_f6014bfd_0_312": "a2d8335549ec085ea73193f28867749e25ce9fe02db136ae8b4e65d495e1abaf",
+    "amateur_f7f39c01_0_309": "ae5c2f05b24cfec36cfc6f685f5c55514e5ba5a7fd10c2276474387e4af18edc",
+    "amateur_ffbceba5_0_289": "611cf06ab2fc3970040210aaf59e919fa5d18c19cc6c100b2e034951b56262ed"
+   },
+   "summary": {
+    "amateur_0e9b15c0_0_482": {
+     "frames": 482,
+     "max_foreground_probability": 0.0037,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_1f0c4f4f_0_449": {
+     "frames": 449,
+     "max_foreground_probability": 0.0244,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_208196aa_0_748": {
+     "frames": 748,
+     "max_foreground_probability": 0.0106,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_36c07774_0_463": {
+     "frames": 463,
+     "max_foreground_probability": 0.4803,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_3a44a822_0_483": {
+     "frames": 483,
+     "max_foreground_probability": 0.0031,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_5e09f4a9_0_316": {
+     "frames": 316,
+     "max_foreground_probability": 0.0007,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_906fe34b_0_442": {
+     "frames": 442,
+     "max_foreground_probability": 0.0113,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_933269c4_0_336": {
+     "frames": 336,
+     "max_foreground_probability": 0.0005,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_9a91b6c3_0_353": {
+     "frames": 353,
+     "max_foreground_probability": 0.0048,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_b0094086_0_219": {
+     "frames": 219,
+     "max_foreground_probability": 0.1132,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_f6014bfd_0_312": {
+     "frames": 312,
+     "max_foreground_probability": 0.0138,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_f7f39c01_0_309": {
+     "frames": 309,
+     "max_foreground_probability": 0.0008,
+     "frames_with_foreground_ge_0.5": 0
+    },
+    "amateur_ffbceba5_0_289": {
+     "frames": 289,
+     "max_foreground_probability": 0.0046,
+     "frames_with_foreground_ge_0.5": 0
+    }
+   }
+  },
+  "E2E-Spot 200MF (authors, zero-shot)": {
+   "model": "E2E-Spot tennis_rny002gsm_gru_rgb, authors' weights and code",
+   "files": {
+    "pred.recall.json.gz": "8cfc2ceabc9a549270b76980ba2fbaa6e1b046f36c9ff759405a8bc1361722d8",
+    "pred.score.json.gz": "770cd341bbe2751cd95e5f46fe0a84d1148029be16b3b68feaafadd0560c6882"
+   },
+   "summary": {
+    "amateur_0e9b15c0_0_482": {
+     "max_foreground_probability": 0.358,
+     "events_ge_0.5": 0
+    },
+    "amateur_1f0c4f4f_0_449": {
+     "max_foreground_probability": 0.0489,
+     "events_ge_0.5": 0
+    },
+    "amateur_208196aa_0_748": {
+     "max_foreground_probability": 0.3675,
+     "events_ge_0.5": 0
+    },
+    "amateur_36c07774_0_463": {
+     "max_foreground_probability": 0.0997,
+     "events_ge_0.5": 0
+    },
+    "amateur_3a44a822_0_483": {
+     "max_foreground_probability": 0.0127,
+     "events_ge_0.5": 0
+    },
+    "amateur_5e09f4a9_0_316": {
+     "max_foreground_probability": 0,
+     "events_ge_0.5": 0
+    },
+    "amateur_906fe34b_0_442": {
+     "max_foreground_probability": 0.2226,
+     "events_ge_0.5": 0
+    },
+    "amateur_933269c4_0_336": {
+     "max_foreground_probability": 0.1203,
+     "events_ge_0.5": 0
+    },
+    "amateur_9a91b6c3_0_353": {
+     "max_foreground_probability": 0.0395,
+     "events_ge_0.5": 0
+    },
+    "amateur_b0094086_0_219": {
+     "max_foreground_probability": 0.8803,
+     "events_ge_0.5": 1
+    },
+    "amateur_f6014bfd_0_312": {
+     "max_foreground_probability": 0.5845,
+     "events_ge_0.5": 1
+    },
+    "amateur_f7f39c01_0_309": {
+     "max_foreground_probability": 0,
+     "events_ge_0.5": 0
+    },
+    "amateur_ffbceba5_0_289": {
+     "max_foreground_probability": 0.0473,
+     "events_ge_0.5": 0
+    }
+   }
+  }
+ },
+ "totals": {
+  "ours_frames_ge_0.5": 0,
+  "reference_events_ge_0.5": 2,
+  "videos": 13,
+  "frames": 5201
+ }
+}

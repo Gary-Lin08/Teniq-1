@@ -1,0 +1,79 @@
+{
+  "video": "synthetic.mp4",
+  "fps": 60,
+  "frame_offset": 0,
+  "policy_version": 1,
+  "events": [
+    {
+      "label": "H",
+      "stroke": "FH",
+      "speed_kmh": 80.4672,
+      "rally_id": "r1",
+      "frame": 60,
+      "id": "import-1"
+    },
+    {
+      "label": "B",
+      "call": "in",
+      "rally_id": "r1",
+      "frame": 90,
+      "id": "import-2"
+    },
+    {
+      "label": "H",
+      "stroke": "BH",
+      "speed_kmh": 64.37376,
+      "rally_id": "r2",
+      "frame": 180,
+      "id": "import-3"
+    },
+    {
+      "label": "B",
+      "call": "out",
+      "rally_id": "r2",
+      "frame": 210,
+      "id": "import-4"
+    }
+  ],
+  "import_provenance": {
+    "source": "app_synthetic.csv",
+    "mapping": {
+      "fps": 60,
+      "video": "synthetic.mp4",
+      "delimiter": ",",
+      "time_offset_seconds": 0,
+      "required_fields": [
+        "label",
+        "stroke",
+        "call"
+      ],
+      "columns": {
+        "time_seconds": "Contact seconds",
+        "label": "Kind",
+        "stroke": "Shot style",
+        "call": "Decision",
+        "speed_kmh": "Speed mph",
+        "rally_id": "Point"
+      },
+      "value_maps": {
+        "label": {
+          "Contact": "H",
+          "Landing": "B"
+        },
+        "stroke": {
+          "Forehand": "FH",
+          "Backhand": "BH",
+          "Volley": "volley",
+          "Overhead": "smash",
+          "Service": "serve"
+        },
+        "call": {
+          "Inside": "in",
+          "Outside": "out",
+          "Unclear": "cannot tell"
+        }
+      },
+      "speed_to_kmh": 1.609344
+    }
+  }
+}

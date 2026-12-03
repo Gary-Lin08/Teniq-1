@@ -1,0 +1,8 @@
+PASS wasb512 / games 8-10 / top-1 >= 0.5: metrics, counts and F1 CI exactly equal reference
+PASS wasb512 / games 8-10 / hysteresis tracking: metrics, counts and F1 CI exactly equal reference
+PASS wasb512 / games 9-10 / top-1 >= 0.5: metrics, counts and F1 CI exactly equal reference
+PASS wasb512 / games 9-10 / hysteresis tracking: metrics, counts and F1 CI exactly equal reference
+PASS hr768 / games 8-10 / top-1 >= 0.5: metrics, counts and F1 CI exactly equal reference
+PASS hr768 / games 8-10 / hysteresis tracking: metrics, counts and F1 CI exactly equal reference
+PASS hr768 / games 9-10 / top-1 >= 0.5: metrics, counts and F1 CI exactly equal reference
+PASS hr768 / games 9-10 / hysteresis tracking: metrics, counts and F1 CI exactly equal reference

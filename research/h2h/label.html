@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob: data:; connect-src 'none'">
+<title>Blind tennis event labeller</title>
+<style>
+:root{font:15px system-ui,sans-serif;color:#17212b;background:#f3f5f6}body{margin:0;padding:18px;max-width:1500px}h1{font-size:22px;margin:0 0 8px}h2{font-size:17px}main{display:grid;grid-template-columns:minmax(320px,1.5fr) minmax(300px,1fr);gap:18px}section{background:white;padding:16px;border:1px solid #bbc5cd;border-radius:6px;margin-bottom:12px}video{width:100%;max-height:58vh;background:#111}label{display:inline-flex;flex-direction:column;gap:4px;margin:5px 10px 5px 0}input,select,button,textarea{font:inherit;padding:7px;max-width:100%;box-sizing:border-box}input[type=number]{width:115px}input[type=checkbox]{width:auto}button{cursor:pointer;border:1px solid #73889a;border-radius:4px;background:#eef2f5;margin:4px 3px 4px 0}button.primary{background:#174c70;color:white}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cf7100}fieldset{border:1px solid #bbc5cd;margin:12px 0}fieldset label{display:inline-flex;flex-direction:row;align-items:center}p{line-height:1.45}.help{font-size:13px;color:#495c69}.status{min-height:1.4em;white-space:pre-wrap}#events{max-height:440px;overflow:auto;padding-left:25px}#events li{padding:7px 3px;border-bottom:1px solid #ddd}#events .selected{background:#e7f2fa}#readout{font-variant-numeric:tabular-nums;font-size:18px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}[hidden]{display:none!important}@media(max-width:800px){main{display:block}}
+</style>
+</head>
+<body>
+<h1>Blind tennis event labeller</h1>
+<p class="help">Annotate independently without system predictions. Hit = first racket contact; bounce = first ground contact. Judge in/out from line cameras only. No files leave this page.</p>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<main>
+<div>
+<section aria-label="Session and video">
+<label>Main video <input id="mainFile" type="file" accept="video/*"></label>
+<label>Main fps <input id="fps" type="number" value="60" min="0.001" step="any"></label>
+<label>Annotator <input id="annotator" type="text"></label>
+<div class="row"><button id="mainMode">Main-video mode</button><button id="lineMode">Line-camera mode</button></div>
+<div id="lineControls" hidden>
+<label>Line video <input id="lineFile" type="file" accept="video/*"></label>
+<label>Line fps <input id="lineFps" type="number" value="240" min="0.001" step="any"></label>
+<label>Offset in seconds <input id="offset" type="number" value="0" step="any"></label>
+<p class="help">Offset = main clap time − line clap time. Main time = line time + offset. Use the encoded playback timeline: some slow-motion exports play 240 captured frames at 30 fps; enter the encoded fps and transcode to real-time before using one constant offset if necessary. Offset and fps persist separately for each line-video filename.</p>
+<label>Link main bounce <select id="link"><option value="">Nearest within 0.15 seconds</option></select></label>
+<button id="findLink">Find synchronised bounce</button>
+</div>
+<video id="mainVideo" controls preload="metadata"></video>
+<video id="lineVideo" controls preload="metadata" hidden></video>
+<p id="readout" aria-live="off">Main frame 0 · 0.000 s</p>
+<div class="row"><button id="back10">−10 frames</button><button id="back">−1 frame</button><button id="play">Play / pause</button><button id="next">+1 frame</button><button id="next10">+10 frames</button>
+<label>Playback <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label></div>
+<p class="help">← / → step one frame; Shift + arrow steps ten. H marks hit, B marks bounce (line mode: link/update call). Space toggles playback. Shortcuts are inactive while typing. Frame index = round(currentTime × entered fps). Verify fps against the original recording; browser seeking is timestamp based.</p>
+</section>
+<section aria-label="Session files">
+<button id="export" class="primary">Export JSON</button>
+<label>Import JSON <input id="import" type="file" accept=".json,application/json"></label>
+<button id="newSession">New annotation session</button>
+<p class="help">Autosaved on this browser/device. File-URL localStorage support varies: export regularly. Import restores metadata and annotations, but video files must be selected again. Loading another main filename requires a new session.</p>
+<label>Notes <textarea id="notes" rows="2" cols="45"></textarea></label>
+</section>
+</div>
+<div>
+<section aria-label="Event editor">
+<h2 id="editorTitle">New event</h2>
+<label>Event <select id="label"><option value="H">Hit</option><option value="B">Bounce</option></select></label>
+<label>Frame (main timeline) <input id="eventFrame" type="number" min="0" step="1" value="0"></label>
+<label>Player <select id="player"><option value="">Unknown</option><option>near</option><option>far</option></select></label>
+<label>Stroke <select id="stroke"><option value="">Unknown</option><option>FH</option><option>BH</option><option>volley</option><option>smash</option><option>serve</option></select></label>
+<label>Rally ID <input id="rally" type="text" placeholder="e.g. point-001"></label>
+<label>Radar speed (km/h; hit only) <input id="speed" type="number" min="0" step="any"></label>
+<fieldset><legend>Tags</legend><label><input type="checkbox" value="serve" class="tag">serve</label><label><input type="checkbox" value="toss" class="tag">toss</label><label><input type="checkbox" value="dead" class="tag">dead</label><label><input type="checkbox" value="offscreen" class="tag">offscreen</label></fieldset>
+<fieldset id="bounceFields"><legend>Bounce — line-camera truth</legend>
+<label>Call <select id="call" disabled><option value="">Not reviewed</option><option>in</option><option>out</option><option>cannot tell</option></select></label>
+<label>Distance band <select id="distance"><option value="">Unknown</option><option>0-10 cm</option><option>10-30 cm</option><option>&gt;30 cm</option></select></label>
+<label>Line <select id="line"><option value="">Unknown</option><option>baseline</option><option>sideline</option><option>service line</option></select></label>
+<p class="help">For bounces, stroke identifies the preceding shot if known. In main mode, existing calls are preserved. Switch to line-camera mode to enter or change a call.</p>
+</fieldset>
+<button id="saveEvent" class="primary">Save event / line observation</button><button id="fresh">New event</button>
+</section>
+<section aria-label="Event list"><h2>Events <span id="count">0</span></h2><ol id="events"></ol></section>
+</div>
+</main>
+<script>
+'use strict';
+// Shared contract: tests parse this JSON literal and compare with common.SCHEMA.
+const EXPORT_SCHEMA = {"version":1,"labels":["H","B"],"strokes":["FH","BH","volley","smash","serve"],"players":["near","far"],"tags":["serve","toss","dead","offscreen"],"calls":["in","out","cannot tell"],"distance_bands":["0-10 cm","10-30 cm",">30 cm"],"lines":["baseline","sideline","service line"],"event_fields":["id","frame","label","tag","tags","player","stroke","rally_id","call","distance_band","line","call_source","line_observations","speed_kmh"]};
+const STORAGE_KEY = 'tennis-h2h-blind-v1';
+const $ = id => document.getElementById(id);
+let doc = blank(), selected = null, mode = 'main', urls = {}, lineName = '';
+function blank(){return {video:'',fps:60,n_frames:null,width:null,height:null,frame_offset:0,annotator:'',created:new Date().toISOString(),policy_version:1,notes:'',schema_version:EXPORT_SCHEMA.version,line_cameras:{},events:[]};}
+function status(message){$('status').textContent=message;}
+function positive(id){const n=Number($(id).value);if(!Number.isFinite(n)||n<=0)throw Error(id+' must be positive');return n;}
+function active(){return $(mode==='main'?'mainVideo':'lineVideo');}
+function activeFps(){return mode==='main'?positive('fps'):positive('lineFps');}
+function time(){return active().currentTime||0;}
+function lineConfig(){const offset=Number($('offset').value);if(!Number.isFinite(offset))throw Error('Offset must be finite');return {fps:positive('lineFps'),offset_seconds:offset};}
+function snapshot(){doc.fps=positive('fps');doc.annotator=$('annotator').value;doc.notes=$('notes').value;if(lineName)doc.line_cameras[lineName]=lineConfig();return doc;}
+function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()));status('Autosaved locally.');}catch(e){status('Autosave unavailable: '+e.message+'. Export JSON to preserve work.');}}
+function exportDocument(){return JSON.parse(JSON.stringify(snapshot()));}
+function checkDocument(value){
+ if(!value||!Array.isArray(value.events)||!Number.isFinite(value.fps)||value.fps<=0)throw Error('Expected sidecar with positive fps and events array');
+ if((value.frame_offset||0)!==0)throw Error('Nonzero frame_offset is unsupported; convert to original main-video frames first');
+ const ids=new Set();
+ for(const e of value.events){
+  const aliases={H:'H',HIT:'H',S:'H',SHOT:'H',B:'B',BOUNCE:'B'};e.label=aliases[String(e.label).trim().toUpperCase()];
+  if(!Number.isInteger(e.frame)||e.frame<0||!e.label)throw Error('Invalid event frame/label');
+  for(const [key,values] of [['call',EXPORT_SCHEMA.calls],['distance_band',EXPORT_SCHEMA.distance_bands],['line',EXPORT_SCHEMA.lines],['stroke',EXPORT_SCHEMA.strokes],['player',EXPORT_SCHEMA.players]])if(e[key]!=null&&e[key]!==''&&!values.includes(e[key]))throw Error('Invalid '+key);
+  for(const k of ['tag','tags'])if(e[k]!=null&&typeof e[k]!=='string'&&!(Array.isArray(e[k])&&e[k].every(t=>typeof t==='string')))throw Error('Invalid '+k);
+  if(typeof e.tags==='string')e.tags=[e.tags];
+  if(e.rally_id!=null&&typeof e.rally_id!=='string'&&!Number.isInteger(e.rally_id))throw Error('Invalid rally_id');
+  if(e.speed_kmh!=null&&(!Number.isFinite(e.speed_kmh)||e.speed_kmh<0))throw Error('Invalid speed');
+  if(e.id!=null&&(typeof e.id!=='string'||ids.has(e.id)))throw Error('Duplicate/invalid event id');
+  if(!e.id)e.id=uid();ids.add(e.id);
+ }
+ value.line_cameras=value.line_cameras||{};return value;
+}
+function uid(){return 'e-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+function safe(fn){return (...args)=>{try{return fn(...args);}catch(e){status(e.message);}};}
+function updateReadout(){try{const f=activeFps();$('readout').textContent=(mode==='main'?'Main':'Line')+' frame '+Math.round(time()*f)+' · '+time().toFixed(3)+' s'+(mode==='line'?' · main time '+(time()+lineConfig().offset_seconds).toFixed(3)+' s':'');if(!selected&&mode==='main')$('eventFrame').value=Math.round(time()*positive('fps'));}catch(e){status(e.message);}}
+function step(n){const v=active();v.pause();const target=(Math.round(time()*activeFps())+n)/activeFps();if(!v.src)throw Error('Load a video first');v.currentTime=Math.max(0,Math.min(Number.isFinite(v.duration)?v.duration:target,target));updateReadout();}
+function togglePlay(){const v=active();if(!v.src)throw Error('Load a video first');if(v.paused)v.play().catch(e=>status(e.message));else v.pause();}
+function setMode(value){$('mainVideo').pause();$('lineVideo').pause();mode=value;$('mainVideo').hidden=value!=='main';$('lineVideo').hidden=value!=='line';$('lineControls').hidden=value!=='line';$('call').disabled=value!=='line';updateReadout();}
+function refreshLinks(){const prev=$('link').value;$('link').replaceChildren();const auto=document.createElement('option');auto.value='';auto.textContent='Nearest within 0.15 seconds';$('link').append(auto);for(const e of [...doc.events].filter(e=>e.label==='B').sort((a,b)=>a.frame-b.frame)){const option=document.createElement('option');option.value=e.id;option.textContent=e.id+' · frame '+e.frame;$('link').append(option);}$('link').value=doc.events.some(e=>e.id===prev)?prev:'';}
+function render(){const list=$('events');list.replaceChildren();$('count').textContent=doc.events.length;for(const e of [...doc.events].sort((a,b)=>a.frame-b.frame)){const li=document.createElement('li');li.className=e.id===selected?'selected':'';const text=document.createElement('span');text.textContent=e.frame+' · '+e.label+' · '+(e.stroke||'?')+' · '+(e.player||'?')+(e.label==='B'?' · '+(e.call||'unreviewed')+' · '+(e.distance_band||'?'):'');li.append(text,document.createElement('br'));for(const [name,fn] of [['Jump',()=>jump(e)],['Edit',()=>edit(e)],['Delete',()=>remove(e.id)]]){const b=document.createElement('button');b.textContent=name;b.onclick=safe(fn);li.append(b);}list.append(li);}refreshLinks();}
+function edit(e){selected=e.id;$('editorTitle').textContent='Editing '+e.id;$('eventFrame').value=e.frame;$('label').value=e.label;$('player').value=e.player||'';$('stroke').value=e.stroke||'';$('rally').value=e.rally_id??'';$('speed').value=e.speed_kmh??'';const tagSet=new Set([...(Array.isArray(e.tags)?e.tags:[]),...(Array.isArray(e.tag)?e.tag:(e.tag?[e.tag]:[]))]);document.querySelectorAll('.tag').forEach(c=>c.checked=tagSet.has(c.value));$('call').value=e.call||'';$('distance').value=e.distance_band||'';$('line').value=e.line||'';render();if(e.label==='B')$('link').value=e.id;}
+function fresh(){selected=null;$('editorTitle').textContent='New event';$('call').value='';$('distance').value='';$('line').value='';$('speed').value='';$('link').value='';document.querySelectorAll('.tag').forEach(c=>c.checked=false);updateReadout();render();}
+function jump(e){const v=active();if(!v.src)throw Error('Load the video first');const t=e.frame/positive('fps')-(mode==='line'?lineConfig().offset_seconds:0);if(t<0||t>v.duration)throw Error('Event is outside this camera timeline');v.pause();v.currentTime=t;edit(e);}
+function remove(id){doc.events=doc.events.filter(e=>e.id!==id);if(selected===id)fresh();persist();render();}
+function nearestBounce(){const target=time()+lineConfig().offset_seconds;const bounces=doc.events.filter(e=>e.label==='B').map(e=>({e,d:Math.abs(e.frame/positive('fps')-target)})).sort((a,b)=>a.d-b.d);if(!bounces.length||bounces[0].d>.15)throw Error('No bounce within 0.15 s. Check clap offset or explicitly select the linked bounce.');if(bounces.length>1&&Math.abs(bounces[0].d-bounces[1].d)<1e-8)throw Error('Ambiguous bounce: explicitly select the link.');return bounces[0].e;}
+function lineSave(){if(!$('lineVideo').src||!lineName)throw Error('Load a line video first');const e=$('link').value?doc.events.find(e=>e.id===$('link').value):nearestBounce();if(!e||e.label!=='B')throw Error('Select a main-video bounce');if(!$('call').value)throw Error('Choose in, out or cannot tell');const config=lineConfig();const observation={video:lineName,frame:Math.round(time()*config.fps),fps:config.fps,offset_seconds:config.offset_seconds,main_time_seconds:time()+config.offset_seconds,call:$('call').value,distance_band:$('distance').value||null,line:$('line').value||null};e.line_observations=e.line_observations||[];e.line_observations.push(observation);e.call=observation.call;e.distance_band=observation.distance_band;e.line=observation.line;e.call_source='line_camera';persist();edit(e);status('Linked line-camera observation to main bounce '+e.id+'. Latest observation supplies the call; all observations retained.');}
+function saveEvent(forcedLabel=null){if(mode==='line'){lineSave();return;}const label=forcedLabel||$('label').value;let frame=forcedLabel?Math.round(time()*positive('fps')):Number($('eventFrame').value);if(!Number.isInteger(frame)||frame<0)throw Error('Frame must be a nonnegative integer');const existing=!forcedLabel&&selected?doc.events.find(e=>e.id===selected):null;const e=existing?JSON.parse(JSON.stringify(existing)):{id:uid()};Object.assign(e,{frame,label,player:$('player').value||null,stroke:$('stroke').value||null,rally_id:$('rally').value||null,tag:null,tags:[...new Set([...(existing?[...(Array.isArray(existing.tags)?existing.tags:[]),...(Array.isArray(existing.tag)?existing.tag:(existing.tag?[existing.tag]:[]))].filter(t=>!EXPORT_SCHEMA.tags.includes(t)):[]),...[...document.querySelectorAll('.tag:checked')].map(c=>c.value)])]});if(label==='B'){e.call=existing?.call||null;e.call_source=existing?.call_source||null;e.distance_band=$('distance').value||null;e.line=$('line').value||null;delete e.speed_kmh;}else{for(const k of ['call','call_source','distance_band','line','line_observations'])delete e[k];if($('speed').value!==''){const speed=Number($('speed').value);if(!Number.isFinite(speed)||speed<0)throw Error('Speed must be finite and nonnegative');e.speed_kmh=speed;}else delete e.speed_kmh;}if(existing)doc.events[doc.events.indexOf(existing)]=e;else doc.events.push(e);persist();if(forcedLabel){fresh();$('label').value=label;}else edit(e);render();}
+function restore(value){doc=checkDocument(value);$('fps').value=doc.fps;$('annotator').value=doc.annotator||'';$('notes').value=doc.notes||'';selected=null;fresh();render();}
+for(const [id,n] of [['back10',-10],['back',-1],['next',1],['next10',10]])$(id).onclick=safe(()=>step(n));
+$('play').onclick=safe(togglePlay);$('rate').onchange=()=>{for(const id of ['mainVideo','lineVideo'])$(id).playbackRate=Number($('rate').value);};
+$('mainMode').onclick=()=>setMode('main');$('lineMode').onclick=()=>setMode('line');
+$('saveEvent').onclick=safe(()=>saveEvent());$('fresh').onclick=fresh;
+$('findLink').onclick=safe(()=>{const e=nearestBounce();edit(e);status('Synchronised main bounce selected; choose its call from this camera.');});
+for(const [inputId,videoId] of [['mainFile','mainVideo'],['lineFile','lineVideo']])$(inputId).onchange=safe(()=>{const file=$(inputId).files[0];if(!file)return;if(videoId==='mainVideo'&&doc.video&&doc.video!==file.name)throw Error('Main filename differs. Export then start a new session, or import its sidecar.');if(urls[videoId])URL.revokeObjectURL(urls[videoId]);urls[videoId]=URL.createObjectURL(file);$(videoId).src=urls[videoId];if(videoId==='mainVideo')doc.video=file.name;else{lineName=file.name;const config=doc.line_cameras[lineName]||{fps:240,offset_seconds:0};$('lineFps').value=config.fps;$('offset').value=config.offset_seconds;}setMode(videoId==='mainVideo'?'main':'line');persist();});
+for(const id of ['mainVideo','lineVideo']){const v=$(id);v.ontimeupdate=updateReadout;v.onseeked=updateReadout;v.onerror=()=>status('Video codec unsupported or local file unavailable. Use a browser-supported encoding.');v.onloadedmetadata=safe(()=>{v.playbackRate=Number($('rate').value);if(id==='mainVideo'){doc.width=v.videoWidth;doc.height=v.videoHeight;doc.n_frames=Math.round(v.duration*positive('fps'));}persist();updateReadout();});}
+for(const id of ['fps','annotator','notes','lineFps','offset'])$(id).onchange=safe(()=>{if(id==='fps'&&Number.isFinite($('mainVideo').duration))doc.n_frames=Math.round($('mainVideo').duration*positive('fps'));persist();updateReadout();});
+$('export').onclick=safe(()=>{const value=exportDocument();checkDocument(value);const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=(doc.video||'annotations')+'.events_gt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('JSON exported.');});
+$('import').onchange=async()=>{try{const f=$('import').files[0];if(!f)return;const value=checkDocument(JSON.parse(await f.text()));if(doc.events.length&&!confirm('Replace current annotation draft? Export it first if needed.'))return;for(const id of ['mainVideo','lineVideo']){const v=$(id);v.pause();v.removeAttribute('src');v.load();if(urls[id])URL.revokeObjectURL(urls[id]);}urls={};lineName='';restore(value);setMode('main');persist();status('Imported. Select the matching local video files.');}catch(e){status('Import failed: '+e.message);}};
+$('newSession').onclick=()=>{if(!confirm('Clear this draft? Export it first to preserve annotations.'))return;for(const id of ['mainVideo','lineVideo']){const v=$(id);v.pause();v.removeAttribute('src');v.load();if(urls[id])URL.revokeObjectURL(urls[id]);}urls={};lineName='';for(const id of ['mainFile','lineFile','import'])$(id).value='';restore(blank());setMode('main');persist();};
+document.addEventListener('keydown',safe(event=>{if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(event.target.tagName)||event.ctrlKey||event.metaKey||event.altKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();step((event.key==='ArrowRight'?1:-1)*(event.shiftKey?10:1));}else if(event.key===' '){event.preventDefault();togglePlay();}else if(event.key.toLowerCase()==='h'&&mode==='main'){event.preventDefault();saveEvent('H');}else if(event.key.toLowerCase()==='b'){event.preventDefault();saveEvent('B');}}));
+try{const saved=localStorage.getItem(STORAGE_KEY);if(saved){restore(JSON.parse(saved));status('Restored autosaved draft. Select local videos again.');}else render();}catch(e){render();status('Could not restore autosave: '+e.message);}
+</script>
+</body>
+</html>

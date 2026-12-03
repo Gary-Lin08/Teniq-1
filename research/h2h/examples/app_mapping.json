@@ -1,0 +1,21 @@
+{
+  "fps": 60,
+  "video": "synthetic.mp4",
+  "delimiter": ",",
+  "time_offset_seconds": 0,
+  "required_fields": ["label", "stroke", "call"],
+  "columns": {
+    "time_seconds": "Contact seconds",
+    "label": "Kind",
+    "stroke": "Shot style",
+    "call": "Decision",
+    "speed_kmh": "Speed mph",
+    "rally_id": "Point"
+  },
+  "value_maps": {
+    "label": {"Contact": "H", "Landing": "B"},
+    "stroke": {"Forehand": "FH", "Backhand": "BH", "Volley": "volley", "Overhead": "smash", "Service": "serve"},
+    "call": {"Inside": "in", "Outside": "out", "Unclear": "cannot tell"}
+  },
+  "speed_to_kmh": 1.609344
+}

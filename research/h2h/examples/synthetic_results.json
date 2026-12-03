@@ -1,0 +1,2048 @@
+{
+  "protocol": "joint greedy; round(0.15*fps) frame tolerance; exclusion after matching",
+  "fps": 60,
+  "bootstrap_draws": 2000,
+  "seed": 1729,
+  "call_policy": "All judged truth bounces in each band; missing/abstained predictions are incorrect. Unknown truth excluded.",
+  "truth_coverage": {
+    "events": 11,
+    "bounces": 5,
+    "unjudgeable_bounces": 1,
+    "unreviewed_bounces": 0,
+    "judged_bounces_missing_distance": 0
+  },
+  "warnings": [],
+  "systems": {
+    "A": {
+      "detection": {
+        "main": {
+          "H": {
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "precision": {
+              "correct": 5,
+              "n": 6,
+              "value": 0.8333333333333334,
+              "ci95": [
+                0.43649717781352987,
+                0.9699466302516935
+              ]
+            },
+            "recall": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "f1": 0.9090909090909091,
+            "f1_ci95": [
+              0.8571428571428571,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "precision": {
+              "correct": 4,
+              "n": 4,
+              "value": 1.0,
+              "ci95": [
+                0.5101091635454027,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.37553462976252533,
+                0.9637758913675698
+              ]
+            },
+            "f1": 0.8888888888888888,
+            "f1_ci95": [
+              0.8,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        },
+        "all": {
+          "H": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0,
+            "precision": {
+              "correct": 6,
+              "n": 7,
+              "value": 0.8571428571428571,
+              "ci95": [
+                0.4868721707256811,
+                0.9743203756552565
+              ]
+            },
+            "recall": {
+              "correct": 6,
+              "n": 6,
+              "value": 1.0,
+              "ci95": [
+                0.6096657120978346,
+                1.0
+              ]
+            },
+            "f1": 0.9230769230769231,
+            "f1_ci95": [
+              0.8571428571428571,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "precision": {
+              "correct": 4,
+              "n": 4,
+              "value": 1.0,
+              "ci95": [
+                0.5101091635454027,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.37553462976252533,
+                0.9637758913675698
+              ]
+            },
+            "f1": 0.8888888888888888,
+            "f1_ci95": [
+              0.8,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:dead": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:offscreen": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:serve": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:toss": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:FH": {
+          "H": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 2,
+              "value": 0.5,
+              "ci95": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 0.6666666666666666,
+            "f1_ci95": [
+              0.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:BH": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:volley": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:smash": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:serve": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:unknown": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "precision": {
+              "correct": 4,
+              "n": 4,
+              "value": 1.0,
+              "ci95": [
+                0.5101091635454027,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.37553462976252533,
+                0.9637758913675698
+              ]
+            },
+            "f1": 0.8888888888888888,
+            "f1_ci95": [
+              0.8,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        }
+      },
+      "calls": {
+        "main": {
+          "10": {
+            "accuracy": {
+              "correct": 1,
+              "n": 2,
+              "value": 0.5,
+              "ci95": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "false_out": 1,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 1,
+              "n": 2,
+              "value": 0.5,
+              "ci95": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              2.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_out": 1,
+            "false_in": 1,
+            "false_out_rate": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_in_rate": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              2.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              2.0
+            ],
+            "missing_or_abstained": 1
+          }
+        },
+        "all": {
+          "10": {
+            "accuracy": {
+              "correct": 1,
+              "n": 2,
+              "value": 0.5,
+              "ci95": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "false_out": 1,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 1,
+              "n": 2,
+              "value": 0.5,
+              "ci95": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              2.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_out": 1,
+            "false_in": 1,
+            "false_out_rate": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_in_rate": {
+              "correct": 1,
+              "n": 4,
+              "value": 0.25,
+              "ci95": [
+                0.04558726080970055,
+                0.6993581574175981
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              2.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              2.0
+            ],
+            "missing_or_abstained": 1
+          }
+        },
+        "tag:dead": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:offscreen": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:serve": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:toss": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        }
+      },
+      "speed": {
+        "n": 5,
+        "eligible": 5,
+        "missing": 0,
+        "mae_kmh": 5.0,
+        "ci95": [
+          5.0,
+          5.0
+        ]
+      }
+    },
+    "B": {
+      "detection": {
+        "main": {
+          "H": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": [
+              1.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": [
+              1.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        },
+        "all": {
+          "H": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 6,
+              "n": 6,
+              "value": 1.0,
+              "ci95": [
+                0.6096657120978346,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 6,
+              "n": 6,
+              "value": 1.0,
+              "ci95": [
+                0.6096657120978346,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": [
+              1.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": [
+              1.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:dead": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:offscreen": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:serve": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "tag:toss": {
+          "H": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:FH": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:BH": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:volley": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:smash": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:serve": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "recall": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "f1": 0.0,
+            "f1_ci95": null,
+            "rallies": 0,
+            "missing_rally_ids": false
+          }
+        },
+        "stroke:unknown": {
+          "H": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 1,
+              "n": 1,
+              "value": 1.0,
+              "ci95": [
+                0.20654931437723745,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": null,
+            "rallies": 1,
+            "missing_rally_ids": false
+          },
+          "B": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "recall": {
+              "correct": 5,
+              "n": 5,
+              "value": 1.0,
+              "ci95": [
+                0.5655175352168251,
+                1.0
+              ]
+            },
+            "f1": 1.0,
+            "f1_ci95": [
+              1.0,
+              1.0
+            ],
+            "rallies": 2,
+            "missing_rally_ids": false
+          }
+        }
+      },
+      "calls": {
+        "main": {
+          "10": {
+            "accuracy": {
+              "correct": 2,
+              "n": 2,
+              "value": 1.0,
+              "ci95": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              0.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 4,
+              "n": 4,
+              "value": 1.0,
+              "ci95": [
+                0.5101091635454027,
+                1.0
+              ]
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 4,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.4898908364545973
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 4,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.4898908364545973
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              0.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          }
+        },
+        "all": {
+          "10": {
+            "accuracy": {
+              "correct": 2,
+              "n": 2,
+              "value": 1.0,
+              "ci95": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 2,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.6576197724933469
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              0.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 4,
+              "n": 4,
+              "value": 1.0,
+              "ci95": [
+                0.5101091635454027,
+                1.0
+              ]
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 4,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.4898908364545973
+              ]
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 4,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.4898908364545973
+              ]
+            },
+            "false_out_ci95": [
+              0.0,
+              0.0
+            ],
+            "false_in_ci95": [
+              0.0,
+              0.0
+            ],
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:dead": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:offscreen": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:serve": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        },
+        "tag:toss": {
+          "10": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          },
+          "30": {
+            "accuracy": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out": 0,
+            "false_in": 0,
+            "false_out_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_in_rate": {
+              "correct": 0,
+              "n": 0,
+              "value": null,
+              "ci95": null
+            },
+            "false_out_ci95": null,
+            "false_in_ci95": null,
+            "missing_or_abstained": 0
+          }
+        }
+      },
+      "speed": {
+        "n": 5,
+        "eligible": 5,
+        "missing": 0,
+        "mae_kmh": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "paired": {
+    "10": {
+      "n": 2,
+      "a_only_correct": 0,
+      "b_only_correct": 1,
+      "both_correct": 1,
+      "neither_correct": 0,
+      "mcnemar_exact_p": 1.0,
+      "claim_allowed": false,
+      "interpretation": "Per-ball McNemar; correlated balls within rallies may invalidate independence."
+    },
+    "30": {
+      "n": 4,
+      "a_only_correct": 0,
+      "b_only_correct": 3,
+      "both_correct": 1,
+      "neither_correct": 0,
+      "mcnemar_exact_p": 0.25,
+      "claim_allowed": false,
+      "interpretation": "Per-ball McNemar; correlated balls within rallies may invalidate independence."
+    }
+  }
+}

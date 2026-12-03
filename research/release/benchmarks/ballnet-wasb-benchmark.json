@@ -1,0 +1,117 @@
+{
+ "schema_version": "teniq.ball-benchmark.v1",
+ "dataset": "TrackNet tennis dataset",
+ "split": "test",
+ "date": "2026-12-02",
+ "game_split": {
+  "train": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "test": [
+   8,
+   9,
+   10
+  ]
+ },
+ "games_evaluated": [
+  8,
+  9,
+  10
+ ],
+ "clip_count": 30,
+ "frames_scored": 5675,
+ "frame_size_px": [
+  1280,
+  720
+ ],
+ "model_input_px": [
+  768,
+  432
+ ],
+ "checkpoint": {
+  "path": "runs/hr768/final.pt",
+  "sha256": "b33850277e563bb2645c173a809e7a534353875f35aef620160bf5b21e572906",
+  "parameters": 1480000,
+  "weights": "ema",
+  "seed": 0
+ },
+ "protocol": {
+  "name": "WASB-SBDT tennis",
+  "visible_flags": [
+   1,
+   2
+  ],
+  "true_positive": "distance < 4 px at 1280x720",
+  "frames": "every labelled frame of games 8-10",
+  "counts_legend": {
+   "fp1": "ball visible, prediction >= 4 px away",
+   "fp2": "ball not visible, prediction made",
+   "fn": "ball visible, no prediction",
+   "tn": "ball not visible, no prediction"
+  },
+  "tracker": "hysteresis (high .5, low .3), constants fixed on the training games",
+  "test_set_use": "monitored during development; see limitations"
+ },
+ "counts": {
+  "tp": 5094,
+  "fp1": 213,
+  "fp2": 21,
+  "fn": 165,
+  "tn": 182
+ },
+ "metrics": {
+  "f1": {
+   "value": 0.9623122697648059,
+   "numerator": 10188,
+   "denominator": 10587,
+   "ci95": [
+    0.954469507101086,
+    0.9690432212781677
+   ]
+  },
+  "precision": {
+   "value": 0.956081081081081,
+   "numerator": 5094,
+   "denominator": 5328
+  },
+  "recall": {
+   "value": 0.968625213918996,
+   "numerator": 5094,
+   "denominator": 5259
+  },
+  "accuracy": {
+   "value": 0.9296916299559471,
+   "numerator": 5276,
+   "denominator": 5675
+  }
+ },
+ "bootstrap": {
+  "unit": "clip",
+  "paired": false,
+  "replicates": 2000,
+  "seed": 20261201,
+  "interval": "percentile 95 %"
+ },
+ "reference": {
+  "name": "WASB (Tarashima et al., BMVC 2023), published",
+  "f1": 0.956,
+  "accuracy": 0.918,
+  "ap": 0.942,
+  "model_input_px": [
+   512,
+   288
+  ]
+ },
+ "limitations": [
+  "The test games were scored repeatedly while models were being developed, so this is not an untouched test set.",
+  "Our input is 768x432; the published WASB model uses 512x288. At 512x288 our network scores F1 0.948.",
+  "Professional broadcast footage only; nothing here measures amateur phone video."
+ ],
+ "source": "runs/hr768/bench-hysteresis.json"
+}

@@ -1,0 +1,524 @@
+{
+ "schema_version": "teniq.event-spotting-benchmark.v1",
+ "dataset": "E2E-Spot tennis (Hong et al., ECCV 2022)",
+ "split": "test",
+ "date": "2026-12-02",
+ "clips": 1622,
+ "matches": 9,
+ "frames": 660679,
+ "metric": "mAP over 6 classes at frame tolerances 0/1/2/4 (average precision per class; no single numerator/denominator)",
+ "units": "fraction",
+ "system": {
+  "name": "tspot ensemble",
+  "members": [
+   {
+    "backbone": "RegNet-Y 800MF + Gate-Shift + BiGRU",
+    "checkpoint": "runs/tspot-final-800/best.pt",
+    "sha256": "ea9bc3539b90c2cd128b4ee09c7de3d1a8c8278149c0aec6a909d2e218750e75"
+   },
+   {
+    "backbone": "RegNet-Y 400MF + Gate-Shift + BiGRU",
+    "checkpoint": "runs/tspot-final-400/best.pt",
+    "sha256": "f811f9c17ebd4e484738ce8b60c469de52b0162f88ca1e1488b6daf3b5ae5c35"
+   }
+  ],
+  "fusion": "mean of per-frame class probabilities",
+  "post_processing": "soft NMS, window 1 (quadratic decay), score threshold 0.01",
+  "input": "RGB, 224 px high clips, windows of 100 frames, stride 50"
+ },
+ "selection": {
+  "rule": "pre-registered 2026-12-02 20:10 before any test scoring: highest validation mAP@1 among {800MF, 400MF, mean of both} x {raw, nms1, nms2, snms1, snms2, snms3}",
+  "validation_mAP@1_of_selected": 0.9883879531609124,
+  "validation_clips": 455,
+  "test_scored": "once, for the selected configuration only"
+ },
+ "primary": {
+  "ours_rule": "snms1",
+  "reference": "E2E-Spot RegNet-Y 200MF GSM+GRU, authors' released weights and code, same video copies",
+  "reference_rule": "snms2 (its best rule on validation and on test)",
+  "results": {
+   "mAP@0": {
+    "ours": 0.6933033913389569,
+    "ours_ci95": [
+     0.6832236128695265,
+     0.7071361889663961
+    ],
+    "reference": 0.6340828971955216,
+    "reference_ci95": [
+     0.6233382078684864,
+     0.6472031111691933
+    ],
+    "difference": 0.05922049414343533,
+    "difference_ci95": [
+     0.051900206602684684,
+     0.06699563233400396
+    ],
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9704785432104973,
+    "ours_ci95": [
+     0.9672958514605833,
+     0.9740837241274609
+    ],
+    "reference": 0.9601851391655719,
+    "reference_ci95": [
+     0.9563218224695026,
+     0.9642910065989563
+    ],
+    "difference": 0.010293404044925403,
+    "difference_ci95": [
+     0.008295708899142551,
+     0.012357451140677655
+    ],
+    "significant_at_95": true
+   },
+   "mAP@2": {
+    "ours": 0.9780408579048467,
+    "ours_ci95": [
+     0.9751740926878564,
+     0.9811637135163863
+    ],
+    "reference": 0.9750972497744855,
+    "reference_ci95": [
+     0.971921784303505,
+     0.9784313216430681
+    ],
+    "difference": 0.0029436081303612083,
+    "difference_ci95": [
+     0.0016569894598145174,
+     0.004196971103009095
+    ],
+    "significant_at_95": true
+   },
+   "mAP@4": {
+    "ours": 0.979958490604328,
+    "ours_ci95": [
+     0.9772811162055682,
+     0.9829293139925649
+    ],
+    "reference": 0.9780933382331112,
+    "reference_ci95": [
+     0.9752054717696481,
+     0.9812948783337133
+    ],
+    "difference": 0.0018651523712168716,
+    "difference_ci95": [
+     0.0006428087193394161,
+     0.0030664951950396535
+    ],
+    "significant_at_95": true
+   }
+  }
+ },
+ "secondary_original_protocol": {
+  "ours_rule": "nms1",
+  "reference_rule": "nms1",
+  "results": {
+   "mAP@0": {
+    "ours": 0.5945031787708707,
+    "ours_ci95": [
+     0.5833740835632012,
+     0.6092730140749975
+    ],
+    "reference": 0.5521840485719735,
+    "reference_ci95": [
+     0.5405228903943736,
+     0.5657424927743626
+    ],
+    "difference": 0.042319130198897215,
+    "difference_ci95": [
+     0.03456087619009662,
+     0.05175519140265583
+    ],
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9637222998329483,
+    "ours_ci95": [
+     0.9603045017631012,
+     0.9678308042705761
+    ],
+    "reference": 0.94643997224604,
+    "reference_ci95": [
+     0.9422951251598294,
+     0.951267640938451
+    ],
+    "difference": 0.017282327586908286,
+    "difference_ci95": [
+     0.01444050900920324,
+     0.020112836651256072
+    ],
+    "significant_at_95": true
+   },
+   "mAP@2": {
+    "ours": 0.9781523442090295,
+    "ours_ci95": [
+     0.9753063753907928,
+     0.9812393054334541
+    ],
+    "reference": 0.9725432206373589,
+    "reference_ci95": [
+     0.9694094793799369,
+     0.9761195999410236
+    ],
+    "difference": 0.005609123571670649,
+    "difference_ci95": [
+     0.0041546583323343045,
+     0.0071627646917459264
+    ],
+    "significant_at_95": true
+   },
+   "mAP@4": {
+    "ours": 0.9812833693454684,
+    "ours_ci95": [
+     0.9786610879462269,
+     0.9843099244525609
+    ],
+    "reference": 0.978009273782773,
+    "reference_ci95": [
+     0.974995026083175,
+     0.9812515110047703
+    ],
+    "difference": 0.0032740955626954227,
+    "difference_ci95": [
+     0.0020732825586441406,
+     0.0044785800132221
+    ],
+    "significant_at_95": true
+   }
+  }
+ },
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 1000,
+  "seed": 20261202
+ },
+ "video_copies": "our own re-fetch of the 28 broadcast videos (H.264, <=720p source, 398x224 clips), frame offsets calibrated per match",
+ "limitations": [
+  "Not comparable with published numbers: the authors' model scores 97.0 mAP@1 on the authors' copies of the videos and 96.0 on ours.",
+  "Our models were trained on our copies; the reference was trained on the authors' copies, so the comparison favours us by an unknown amount.",
+  "The reference is a single 200MF model; ours is an ensemble of a 400MF and an 800MF model.",
+  "T-DEED (big) has been re-run on the same copies (see rerun_tdeed_big): tied at mAP@1. AdaSpot has not been re-run yet (needs 796x448 frames).",
+  "Professional broadcast footage only. On 13 amateur videos the 800MF member produces no detection above 0.5 (amevents/predictions/registry.json)."
+ ],
+ "source": [
+  "runs/tspot-final-ens/test-paired-e2espot-snms.json",
+  "runs/tspot-final-ens/test-paired-e2espot-nms1.json",
+  "runs/tspot-final-ens/val-postprocess.json"
+ ],
+ "rerun_tdeed_big": {
+  "model": "T-DEED (Xarles et al.), Tennis_big, RegNet-Y 800MF GSF + SGP-Mixer, authors' released checkpoint",
+  "code": "github.com/arturxe2/T-DEED commit d953b4de8a2ad941c565e1683c5b07255cbe644e (GPL-3.0), run unmodified via bench/rerun/tdeed_run.py",
+  "checkpoint_sha256": "ad5cd815d29983650ea8da6dcc892de4beb27e1b8157436113aa0f5ffe456391",
+  "published": {
+   "mAP@1": 0.9745,
+   "mAP@2": 0.9797,
+   "source": "T-DEED Revisited, Table 1 (mean of two seeds)"
+  },
+  "rerun_their_scorer": {
+   "raw": {
+    "mAP@1": 0.9493237142739165,
+    "mAP@2": 0.9574559978304255,
+    "mAP@4": 0.959459830977513
+   },
+   "nms1": {
+    "mAP@1": 0.9634770350889116,
+    "mAP@2": 0.9726094203316976,
+    "mAP@4": 0.9751071938965703
+   },
+   "snms3": {
+    "mAP@1": 0.9687176433572614,
+    "mAP@2": 0.9789123946548893,
+    "mAP@4": 0.9815548993615911
+   }
+  },
+  "rerun_our_scorer_every_rule": {
+   "raw": {
+    "mAP@0": 0.6373054370082106,
+    "mAP@1": 0.9493316113013196,
+    "mAP@2": 0.9574662663117671,
+    "mAP@4": 0.9594702296108943
+   },
+   "nms1": {
+    "mAP@0": 0.5569961910937569,
+    "mAP@1": 0.9525763411198023,
+    "mAP@2": 0.9721838609395025,
+    "mAP@4": 0.9776135428874477
+   },
+   "nms2": {
+    "mAP@0": 0.5550775767346382,
+    "mAP@1": 0.9507593123583709,
+    "mAP@2": 0.9752101297605776,
+    "mAP@4": 0.982126572966691
+   },
+   "snms1": {
+    "mAP@0": 0.5990790466294298,
+    "mAP@1": 0.9633936961564439,
+    "mAP@2": 0.9724876545773338,
+    "mAP@4": 0.974955060232623
+   },
+   "snms2": {
+    "mAP@0": 0.5689040128029527,
+    "mAP@1": 0.9687257655581175,
+    "mAP@2": 0.9789225751328606,
+    "mAP@4": 0.9815652837896915
+   },
+   "snms3": {
+    "mAP@0": 0.5644921950413396,
+    "mAP@1": 0.9672473107958331,
+    "mAP@2": 0.9794840218342342,
+    "mAP@4": 0.9822385376688209
+   }
+  },
+  "gap_published_minus_rerun_mAP@1": 0.005782356642738629,
+  "gap_analysis": "Same pattern as the E2E-Spot authors' model (97.0 on their copies, 96.0 on ours): our clips are a re-fetch of the broadcasts (<=720p H.264 source, re-encoded at 224 px), and four US Open test matches differ most. The released checkpoint is one seed, the paper reports the mean of two. Inference used the authors' code, window schedule and flip view.",
+  "reference_rule": "snms2 = its best rule on the test split itself (no validation run was made for it; this can only favour the reference)",
+  "paired_vs_ours": {
+   "mAP@0": {
+    "ours": 0.6933033913389569,
+    "reference": 0.5689040128029527,
+    "reference_ci95": [
+     0.5574364187623909,
+     0.5826489923239424
+    ],
+    "difference": 0.12439937853600425,
+    "difference_ci95": [
+     0.11559207069857957,
+     0.1347231598417875
+    ],
+    "share_of_replicates_above_zero": 1.0,
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9704785432104973,
+    "reference": 0.9687257655581175,
+    "reference_ci95": [
+     0.965188403468737,
+     0.9721696891816624
+    ],
+    "difference": 0.0017527776523798,
+    "difference_ci95": [
+     -2.6510611954799757e-05,
+     0.00368412757816039
+    ],
+    "share_of_replicates_above_zero": 0.973,
+    "significant_at_95": false
+   },
+   "mAP@2": {
+    "ours": 0.9780408579048467,
+    "reference": 0.9789225751328606,
+    "reference_ci95": [
+     0.9757372959946818,
+     0.9818128886345937
+    ],
+    "difference": -0.0008817172280138896,
+    "difference_ci95": [
+     -0.002115644660604099,
+     0.0004886532641820152
+    ],
+    "share_of_replicates_above_zero": 0.1142,
+    "significant_at_95": false
+   },
+   "mAP@4": {
+    "ours": 0.979958490604328,
+    "reference": 0.9815652837896915,
+    "reference_ci95": [
+     0.9785139667418998,
+     0.984343520922665
+    ],
+    "difference": -0.0016067931853634976,
+    "difference_ci95": [
+     -0.002787269791363234,
+     -0.00028145122594080973
+    ],
+    "share_of_replicates_above_zero": 0.0088,
+    "significant_at_95": true
+   }
+  },
+  "bootstrap": {
+   "unit": "clip",
+   "paired": true,
+   "replicates": 10000,
+   "seed": 20261203
+  },
+  "paired_vs_ours_both_hard_nms1": {
+   "mAP@0": {
+    "ours": 0.5945031787708707,
+    "reference": 0.5569961910937569,
+    "reference_ci95": [
+     0.5446076951345974,
+     0.5705228970310061
+    ],
+    "difference": 0.0375069876771138,
+    "difference_ci95": [
+     0.028930962323946763,
+     0.0476419540312123
+    ],
+    "share_of_replicates_above_zero": 1.0,
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9637222998329483,
+    "reference": 0.9525763411198023,
+    "reference_ci95": [
+     0.9486152910958331,
+     0.9569000265946627
+    ],
+    "difference": 0.011145958713146054,
+    "difference_ci95": [
+     0.008520133523850948,
+     0.013897894357220109
+    ],
+    "share_of_replicates_above_zero": 1.0,
+    "significant_at_95": true
+   },
+   "mAP@2": {
+    "ours": 0.9781523442090295,
+    "reference": 0.9721838609395025,
+    "reference_ci95": [
+     0.9688296602215641,
+     0.9753826980454589
+    ],
+    "difference": 0.005968483269527036,
+    "difference_ci95": [
+     0.004598045763543945,
+     0.007637562778422091
+    ],
+    "share_of_replicates_above_zero": 1.0,
+    "significant_at_95": true
+   },
+   "mAP@4": {
+    "ours": 0.9812833693454684,
+    "reference": 0.9776135428874477,
+    "reference_ci95": [
+     0.9745030502457196,
+     0.9804833502696476
+    ],
+    "difference": 0.0036698264580207196,
+    "difference_ci95": [
+     0.002470184573139411,
+     0.005114575368225127
+    ],
+    "share_of_replicates_above_zero": 1.0,
+    "significant_at_95": true
+   }
+  },
+  "conclusion": "mAP@1: +0.18 for us, interval [-0.003, +0.368] includes zero: tied. mAP@4: T-DEED higher by 0.16, interval excludes zero. mAP@0 is far higher for us (+12.4), but exact-frame scores of a model trained on other copies of the videos are confounded by residual frame misalignment, so no claim is made from it."
+ },
+ "rerun_tdeed_small": {
+  "model": "T-DEED Tennis_small (RegNet-Y 200MF), authors' released checkpoint",
+  "code": "github.com/arturxe2/T-DEED commit d953b4de8a2ad941c565e1683c5b07255cbe644e (GPL-3.0), run unmodified via bench/rerun/tdeed_run.py",
+  "checkpoint_sha256": "685b87c6782b356f57a774aae97e5d73884f0f73ba1186ca433a1c22eafa1b12",
+  "published": {
+   "mAP@1": 0.9703,
+   "mAP@2": 0.9792
+  },
+  "rerun_their_scorer": {
+   "raw": {
+    "mAP@1": 0.9349572140476381,
+    "mAP@2": 0.9481333155060918,
+    "mAP@4": 0.9510005313836997
+   },
+   "nms1": {
+    "mAP@1": 0.9538077409865952,
+    "mAP@2": 0.9689347207389608,
+    "mAP@4": 0.972364214669787
+   },
+   "snms3": {
+    "mAP@1": 0.9610838100980917,
+    "mAP@2": 0.9778692804419323,
+    "mAP@4": 0.9815193697757046
+   }
+  },
+  "rerun_our_scorer_every_rule": {
+   "raw": {
+    "mAP@0": 0.612948523385202,
+    "mAP@1": 0.9349573192765783,
+    "mAP@2": 0.9481346836888666,
+    "mAP@4": 0.9510051270138652
+   },
+   "nms1": {
+    "mAP@0": 0.525625367598964,
+    "mAP@1": 0.9418955512382764,
+    "mAP@2": 0.9689458713081418,
+    "mAP@4": 0.9760394531526951
+   },
+   "nms2": {
+    "mAP@0": 0.5233848032381215,
+    "mAP@1": 0.9392808295493392,
+    "mAP@2": 0.9729320249661084,
+    "mAP@4": 0.9822470722864288
+   },
+   "snms1": {
+    "mAP@0": 0.5654942360402612,
+    "mAP@1": 0.9537162079362306,
+    "mAP@2": 0.9688179962289584,
+    "mAP@4": 0.972230686304043
+   },
+   "snms2": {
+    "mAP@0": 0.5385812929187118,
+    "mAP@1": 0.9610828466097251,
+    "mAP@2": 0.9778691934924927,
+    "mAP@4": 0.9815214465552883
+   },
+   "snms3": {
+    "mAP@0": 0.5334074316475376,
+    "mAP@1": 0.9587005771403851,
+    "mAP@2": 0.9785826080219441,
+    "mAP@4": 0.9824694600684344
+   }
+  },
+  "gap_published_minus_rerun_mAP@1": 0.009216189901908312,
+  "reference_rule": "snms2 (its best rule on the test split)",
+  "bootstrap": {
+   "unit": "clip",
+   "paired": true,
+   "replicates": 1000,
+   "seed": 20261202
+  },
+  "paired_vs_ours": {
+   "mAP@0": {
+    "ours": 0.6933033913389569,
+    "reference": 0.5385812929187118,
+    "difference": 0.1547220984202451,
+    "difference_ci95": [
+     0.14424094693788259,
+     0.16425052754480318
+    ],
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9704785432104973,
+    "reference": 0.9610828466097251,
+    "difference": 0.009395696600772219,
+    "difference_ci95": [
+     0.007357635443699717,
+     0.011851519143616485
+    ],
+    "significant_at_95": true
+   },
+   "mAP@2": {
+    "ours": 0.9780408579048467,
+    "reference": 0.9778691934924927,
+    "difference": 0.0001716644123540556,
+    "difference_ci95": [
+     -0.0011653882947527672,
+     0.0017658875848688416
+    ],
+    "significant_at_95": false
+   },
+   "mAP@4": {
+    "ours": 0.979958490604328,
+    "reference": 0.9815214465552883,
+    "difference": -0.001562955950960232,
+    "difference_ci95": [
+     -0.002782129140228129,
+     -0.00010158912120450392
+    ],
+    "significant_at_95": true
+   }
+  }
+ }
+}
