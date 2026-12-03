@@ -8,6 +8,7 @@ style of tqdm, and closes each stage with its elapsed time. Stdout stays free fo
 from __future__ import annotations
 
 import sys
+import threading
 import time
 from typing import TextIO
 
@@ -21,6 +22,7 @@ STAGES = {
 }
 WIDTH = 28
 REFRESH_S = .1
+TICK_S = 1.0
 SKIP_S = .5
 
 
@@ -43,8 +45,27 @@ class Progress:
         self.fraction = 0.0
         self.counts: tuple[int, int | None] | None = None
         self.last_draw = -1.0
+        self.lock = threading.RLock()
+        self.stop = threading.Event()
+        self.ticker: threading.Thread | None = None
+
+    def start_ticker(self, interval: float = TICK_S) -> None:
+        """Redraw the live bar while a stage reports nothing, so its elapsed time keeps counting."""
+
+        def tick() -> None:
+            while not self.stop.wait(interval):
+                with self.lock:
+                    if self.current is not None and self.clock() - self.last_draw >= interval:
+                        self._draw()
+
+        self.ticker = threading.Thread(target=tick, name="teniq-progress", daemon=True)
+        self.ticker.start()
 
     def stage(self, name: str, fraction: float) -> None:
+        with self.lock:
+            self._stage(name, fraction)
+
+    def _stage(self, name: str, fraction: float) -> None:
         if name != self.current:
             self._finish_stage()
             self.current = name
@@ -54,18 +75,39 @@ class Progress:
         self._draw()
 
     def frames(self, fraction: float, done: int, total: int | None) -> None:
+        with self.lock:
+            self._frames(fraction, done, total)
+
+    def _frames(self, fraction: float, done: int, total: int | None) -> None:
         if self.current != "analyzing_frames" and fraction >= 1:
             # The frame loop reports its completion after later stages have started.
             return
         if self.current != "analyzing_frames":
-            self.stage("analyzing_frames", fraction)
+            self._stage("analyzing_frames", fraction)
         self.fraction = min(max(fraction, 0.0), 1.0)
         self.counts = done, total
         self._draw()
 
     def close(self) -> float:
-        self._finish_stage()
+        self._stop_ticker()
+        with self.lock:
+            self._finish_stage()
         return self.clock() - self.start
+
+    def abort(self) -> None:
+        """Clear the live bar so an error message starts on a clean line."""
+        self._stop_ticker()
+        with self.lock:
+            if self.current is not None:
+                self.stream.write("\r\x1b[2K")
+                self.stream.flush()
+                self.current = None
+
+    def _stop_ticker(self) -> None:
+        self.stop.set()
+        if self.ticker is not None:
+            self.ticker.join()
+            self.ticker = None
 
     def _label(self) -> str:
         return STAGES.get(self.current or "", (self.current or "").replace("_", " ").capitalize())

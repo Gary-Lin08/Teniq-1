@@ -3,6 +3,7 @@ import json
 
 import cv2
 import numpy as np
+import pytest
 
 from tennis_engine.cli import main
 from tennis_engine.cli_progress import Progress
@@ -108,3 +109,39 @@ def test_summary_counts_shot_types():
     assert "  Shot types    2 forehand, 1 backhand, 1 undecided" in summary(model, Path("out"), 1.0).splitlines()
     model.shots = [shot(None)]
     assert "Shot types" not in summary(model, Path("out"), 1.0)
+
+
+def test_ticker_keeps_elapsed_time_counting_while_a_stage_is_silent():
+    import time
+
+    stream = io.StringIO()
+    bars = Progress(stream)
+    bars.stage("loading_models", 0)
+    bars.start_ticker(interval=.05)
+    time.sleep(.6)  # longer than SKIP_S, so close() keeps the finished bar
+    bars.close()
+    live = [part for part in stream.getvalue().split("\r\x1b[2K") if part.startswith("Loading models")]
+    assert len(live) >= 4 and live[-1].endswith("\n") and "done in" in live[-1]
+    assert bars.ticker is None
+
+
+def test_abort_clears_the_live_bar_and_stops_the_ticker():
+    stream = io.StringIO()
+    bars = Progress(stream)
+    bars.stage("loading_models", 0)
+    bars.start_ticker(interval=.05)
+    bars.abort()
+    text = stream.getvalue()
+    assert text.endswith("\r\x1b[2K") and "\n" not in text
+    assert bars.ticker is None and bars.current is None
+
+
+def test_analyze_draws_the_first_bar_before_validation_and_clears_it_on_error(tmp_path, capsys):
+    video = tmp_path / "clip.mp4"
+    _video(video)
+    with pytest.raises(SystemExit):
+        main(["analyze", str(video), "-o", str(tmp_path / "a"), "--corner-lines", "singles"])
+    captured = capsys.readouterr()
+    assert captured.err.startswith("\rLoading models") or captured.err.startswith("\r\x1b[2KLoading models")
+    assert "\r\x1b[2K" in captured.err and "done in" not in captured.err
+    assert "--corner-lines requires" in captured.err
