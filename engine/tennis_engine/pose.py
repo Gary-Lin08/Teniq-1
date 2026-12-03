@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from math import ceil, dist, floor, hypot
 from pathlib import Path
 from statistics import median
-from urllib.parse import urlparse
 
 import cv2
 import numpy as np
@@ -18,6 +17,7 @@ from .players import _iou
 from .profiling import NO_TIMINGS, StageTimings
 from .schema import Box, Evidence, Hand, PlayerObservation, Point, Shot, ShotClassification
 from .video import open_video
+from .weights_download import cache_path, ensure_weights
 
 POSE_MODEL = "torchvision.keypointrcnn_resnet50_fpn.COCO_V1"
 POSE_WEIGHTS_UNAVAILABLE = "pose weights unavailable"
@@ -40,29 +40,21 @@ class Pose:
         return max(dist(self.head_px, self.torso_px), 1.)
 
 
-def _pose_url() -> str:
+def pose_url() -> str:
     from torchvision.models.detection import KeypointRCNN_ResNet50_FPN_Weights
 
     return KeypointRCNN_ResNet50_FPN_Weights.COCO_V1.url
 
 
 def ensure_pose_weights() -> Path:
-    """Download the COCO keypoint model into the Torch cache if it is absent; return its path.
-
-    Like the person detector, the download is quiet and checked against the hash in the file name.
-    """
-    path = PoseDetector.weights_path()
-    if not path.is_file():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        torch.hub.download_url_to_file(_pose_url(), str(path), hash_prefix=path.stem.rsplit("-", 1)[1],
-                                       progress=False)
-    return path
+    """Download the COCO keypoint model into the Torch cache if it is absent; return its path."""
+    return ensure_weights([pose_url()])[0]
 
 
 class PoseDetector:
     @staticmethod
     def weights_path() -> Path:
-        return Path(torch.hub.get_dir()) / "checkpoints" / Path(urlparse(_pose_url()).path).name
+        return cache_path(pose_url())
 
     def __init__(self, device: torch.device) -> None:
         from torchvision.models.detection import keypointrcnn_resnet50_fpn

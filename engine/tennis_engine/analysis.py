@@ -33,7 +33,7 @@ from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
 from .players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, Detection, PersonDetector, Player,
-    ensure_detector_weights,
+    detector_url,
     court_foot, far_player_keyframes, hit_keyframes, interpolate_far_players, interpolate_players,
     player_keyframes, reusable_far_detections, sample_rally_far_players, select_singles_players,
 )
@@ -42,7 +42,7 @@ from .measurement_uncertainty import ball_image_uncertainty, bundled_ball_sigma
 from .measurements import measure_bounce, measure_hit_time, player_foot_uncertainty
 from .numeric_fields import numeric_uncertainty_rules
 from .plausibility import plausible_bounce, plausible_hits
-from .pose import ensure_pose_weights
+from .pose import pose_url
 from .profiling import NO_TIMINGS, StageTimings
 from .overlay import render_overlay as draw_overlay
 from .schema import (
@@ -61,6 +61,7 @@ from .tracknet import (
 from .trajectory import CANDIDATE_COUNT, clean_candidates, resting_candidates
 from .uncertainty import BallSigmaCalibration
 from .video import open_video
+from .weights_download import ensure_weights
 
 
 @dataclass(frozen=True)
@@ -347,13 +348,6 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         or (cached.ball is not None and cached.ball_model is None)
     ):
         cached = None
-    # Fetch the person detector now, inside the loading stage, so the download neither interrupts
-    # the frame loop nor forces player detection to wait until the loop ends.
-    detector_pending_download = config.download_detector
-    if (config.download_detector and config.track_players and config.player_weights is None
-            and cached is None):
-        ensure_detector_weights()
-        detector_pending_download = False
     model = None
     coreml_ball = (_ball_coreml(config, warnings)
                    if cached is None and not reference and config.ball_backend != "torch" else None)
@@ -439,9 +433,17 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         else:
             warnings.append("Event detector weights absent. Using heuristic hit and bounce detection.")
         timings.set_backend("events", "torch" if event_model is not None else "heuristic")
-        # Shot type needs the pose model, which is only useful once there is a ball track.
-        if config.download_detector and config.track_players:
-            ensure_pose_weights()
+
+    # Fetch missing TorchVision weights now, inside the loading stage and on its bar, so the
+    # downloads neither interrupt the frame loop nor force player detection to wait for its end.
+    # Shot type needs the pose model, which is only useful once there is a ball track.
+    detector_pending_download = config.download_detector
+    if config.download_detector and config.track_players:
+        urls = [detector_url()] if config.player_weights is None and cached is None else []
+        if has_ball:
+            urls.append(pose_url())
+        ensure_weights(urls, None if progress is None else (lambda fraction: progress("loading_models", fraction)))
+        detector_pending_download = False
 
     ball_points: list[BallPoint | None] = []
     candidates: list[list[BallPoint]] = []
