@@ -64,6 +64,24 @@ def court_foot(detection: Detection, court: Calibration) -> Point | None:
     return None
 
 
+def ensure_detector_weights() -> Path:
+    """Download the COCO person detector into the Torch cache if it is absent; return its path.
+
+    The download is quiet and checked against the hash in the file name, so it can run during
+    model loading without breaking the progress display.
+    """
+    from torchvision.models.detection import FasterRCNN_MobileNet_V3_Large_FPN_Weights
+
+    url = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1.url
+    name = Path(urlparse(url).path).name
+    path = Path(torch.hub.get_dir()) / "checkpoints" / name
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.hub.download_url_to_file(url, str(path), hash_prefix=name.rsplit("-", 1)[1].split(".")[0],
+                                       progress=False)
+    return path
+
+
 class PersonDetector:
     """Load official COCO weights from the Torch cache or an explicit local path."""
 
