@@ -55,14 +55,14 @@ Teniq-1 weights are not published yet (dataset licence review). [MODEL_CARD.md](
 
 ## Benchmarks
 
-Held-out games of the public TrackNet tennis dataset (Huang et al., 2019), clip-level bootstrap. Protocol and confidence intervals: [engine/BENCHMARKS.md](engine/BENCHMARKS.md).
+Held-out games of the public TrackNet tennis dataset (Huang et al., 2019), clip-level bootstrap. Confidence intervals, protocol and limits: [engine/BENCHMARKS.md](engine/BENCHMARKS.md#1-release-benchmarks).
 
 | Task | Metric | Result |
 |---|---|---|
 | Court calibration | Homographies found / clips · median error vs audited line labels | **228 / 228 · 2.15 px** |
 | Ball tracking (≤ 5 px) | Precision / recall / F1 | 0.90 / 0.77 / **0.83** |
-| Bounce detection | F1 · median landing-position error | 0.79 · 0.13 m |
-| Line calls | Wrong decisive calls (in↔out) · share marked uncertain | **0 / 56** · 19 % |
+| Bounce detection | F1 · median landing-position error | 0.80 · 0.13 m |
+| Line calls | Wrong decisive calls (in↔out) · share marked uncertain | **0 / 56** · 19 % *(all 56 were in-balls; out-calls unmeasured)* |
 | Hit detection | F1 | 0.58 *(weakest stage; see roadmap)* |
 | Shot speed (synthetic, spin-free flights) | Median / p90 error · range covers truth | 1.9 % / 5.4 % · 100 % |
 | Shot speed (synthetic, mixed spin) | Median / p90 error · range covers truth | 2.5 % / 7.5 % · 99 % (30 fps); 2.1 % / 7.2 % · 98 % (60 fps) |

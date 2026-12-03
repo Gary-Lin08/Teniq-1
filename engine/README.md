@@ -192,10 +192,10 @@ PYTHONPATH=engine python engine/scripts/benchmark_flight.py --out /tmp/flight-re
 
 See [PERFORMANCE.md](tennis_engine/PERFORMANCE.md) for measured coverage, errors and timings.
 
-The court and event commands produce `court-benchmark.json` and `event-benchmark.json` with checkpoint provenance, denominators and per-clip results. The TrackNet benchmark produces `benchmark.json` and `benchmark.md`. [BENCHMARKS.md](BENCHMARKS.md) compiles the saved reports and labels bounded runs as smoke runs. [Training and benchmark commands](TRAINING.md)
+The court and event commands produce `court-benchmark.json` and `event-benchmark.json` with checkpoint provenance, denominators and per-clip results. The TrackNet benchmark produces `benchmark.json` and `benchmark.md`. [BENCHMARKS.md](BENCHMARKS.md) lists release results, synthetic experiments and development results separately. `benchmarks-report` compiles saved reports into [benchmarks/smoke-runs.md](benchmarks/smoke-runs.md) and labels bounded runs as smoke runs. [Training and benchmark commands](TRAINING.md)
 
 ```sh
-tennis-engine benchmarks-report --runs /tmp/tennis-benchmarks --out engine/BENCHMARKS.md
+tennis-engine benchmarks-report --runs /tmp/tennis-benchmarks --out engine/benchmarks/smoke-runs.md
 ```
 
 Keep benchmark JSON inputs, audit labels, annotated shots and checkpoints outside the source tree. New benchmark JSON records dataset, split, run date and an engine source SHA-256 independent of Git.

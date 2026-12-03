@@ -34,8 +34,8 @@ cleaning, RANSAC arc association, and the 3D ballistic flight fit with gravity a
 ## Evaluation
 
 See [engine/BENCHMARKS.md](engine/BENCHMARKS.md) and [`models/benchmarks/`](models/benchmarks). Headline test-split
-results: court 228/228 at 2.15 px median; ball F1 0.83 at 5 px; bounce F1 0.79; hit F1 0.58; zero wrong decisive line
-calls, with 19 % marked uncertain.
+results: court 228/228 at 2.15 px median; ball F1 0.83 at 5 px; bounce F1 0.80; hit F1 0.58; zero wrong decisive line
+calls, with 19 % marked uncertain (all 56 decisive calls were on in-balls, so out-call accuracy is unmeasured).
 
 ## Limitations
 
