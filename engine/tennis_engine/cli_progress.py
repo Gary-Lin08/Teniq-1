@@ -116,7 +116,14 @@ def summary(model, out, elapsed: float) -> str:
     """Plain-language summary of an analysis for the terminal."""
     lines = [f"Analyzed {model.video.frames} frames in {_clock(elapsed)}."]
     court = model.court
-    lines.append(f"  Court         {'calibrated (' + court.source + ')' if court is not None else 'not found'}")
+    fit = getattr(model, "court_landmark_fit", None)
+    if court is None:
+        state = "not found"
+    elif fit is not None:
+        state = f"calibrated ({len(fit.landmarks_px)} marked points, fit RMS {fit.reprojection_rms_px:.1f} px)"
+    else:
+        state = f"calibrated ({court.source})"
+    lines.append(f"  Court         {state}")
     if model.ball is not None:
         seen = sum(1 for obs in model.ball if obs.position_px is not None)
         lines.append(f"  Ball          seen in {seen} / {len(model.ball)} frames")

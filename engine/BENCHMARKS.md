@@ -84,6 +84,23 @@ frames. Court error is now available for 17 of 19 detected bounces, but all 19 c
 timing and ball terms keep the intervals too wide, or the far court is too foreshortened. Making those calls
 requires higher frame rates and better bounce timing, not a looser gate.
 
+### Phone behind baseline court calibration
+
+Single-frame geometric calibration at 960×540, OpenCV 4.14, synthetic seed 83127 (development stress test, not a held-out benchmark). 72 low-camera views cross heights 1.2 / 1.8 / 2.5 m, setbacks 0 / 2 / 4 / 6 m behind the baseline, bottom crops of 0 / 15 / 30 % of the near baseline and roll ±2°, with horizontal FOV 65–110°, a translucent net, a foreground occluder and sensor noise. Ground error is the per-view P95 over a 41×81 on-court grid restricted to visible pixels (and to the support polygon for partial fits). A wrong fit has P95 above 0.50 m. Simulator and fitter share a pinhole model, so these are geometry tests only.
+
+| Path | Accepted | Median / max view P95 | Wrong fits |
+|---|---:|---:|---:|
+| Low phone, automatic | 35 / 72 | 0.306 / 3.051 m | 16 / 35 accepted |
+| Low phone, `--court-points` (visible landmarks, 0.75 px marking noise) | 54 / 72 | 0.232 / 0.790 m | 3 / 54 accepted |
+| Elevated, oblique, side and high controls, automatic | 72 / 72 | 0.157 / 0.477 m | 0 / 72 |
+
+Automatic calibration is not reliable for low phone views: 16 of 35 accepted views are wrong by more than 0.5 m. Candidate geometric gates were tried and dropped because further seeds exposed aliases and stricter checks rejected valid controls. Marked points cut wrong fits to 3 of 54; the 18 refusals have fewer than four usable visible landmarks. Real-footage metre accuracy is unmeasured.
+
+```sh
+PYTHONPATH=engine python engine/scripts/benchmark_court_phone.py --out engine/runs/amateur-court/phone --seed 83127
+PYTHONPATH=engine python engine/scripts/benchmark_court_phone.py --family controls --out engine/runs/amateur-court/controls --seed 83127
+```
+
 ### Bounce timing and position (synthetic)
 
 Held-out synthetic contacts (720 per frame rate, including net-zone landings and drop shots). Coverage is the share
