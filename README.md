@@ -37,7 +37,7 @@ In a new terminal, run `source teniq-env/bin/activate` again before using `teniq
 teniq analyze match.mp4 -o out/ --overlay --download-detector
 ```
 
-This writes `out/analysis.json` and `out/overlay.mp4`, with a progress bar and time remaining for each stage. `--download-detector` fetches the TorchVision person detector on first use.
+This writes `out/analysis.json` and `out/overlay.mp4`, with a progress bar and time remaining for each stage. `--download-detector` fetches the official TorchVision COCO models on first use: the person detector (74 MB) and, when a ball model is given, the pose model used for shot type (226 MB).
 
 Without model weights the engine calibrates the court and tracks players; ball, bounce, line-call and speed results are marked unavailable. With weights:
 

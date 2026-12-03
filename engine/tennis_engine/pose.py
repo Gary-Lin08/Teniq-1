@@ -40,13 +40,29 @@ class Pose:
         return max(dist(self.head_px, self.torso_px), 1.)
 
 
+def _pose_url() -> str:
+    from torchvision.models.detection import KeypointRCNN_ResNet50_FPN_Weights
+
+    return KeypointRCNN_ResNet50_FPN_Weights.COCO_V1.url
+
+
+def ensure_pose_weights() -> Path:
+    """Download the COCO keypoint model into the Torch cache if it is absent; return its path.
+
+    Like the person detector, the download is quiet and checked against the hash in the file name.
+    """
+    path = PoseDetector.weights_path()
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.hub.download_url_to_file(_pose_url(), str(path), hash_prefix=path.stem.rsplit("-", 1)[1],
+                                       progress=False)
+    return path
+
+
 class PoseDetector:
     @staticmethod
     def weights_path() -> Path:
-        from torchvision.models.detection import KeypointRCNN_ResNet50_FPN_Weights
-
-        weights = KeypointRCNN_ResNet50_FPN_Weights.COCO_V1
-        return Path(torch.hub.get_dir()) / "checkpoints" / Path(urlparse(weights.url).path).name
+        return Path(torch.hub.get_dir()) / "checkpoints" / Path(urlparse(_pose_url()).path).name
 
     def __init__(self, device: torch.device) -> None:
         from torchvision.models.detection import keypointrcnn_resnet50_fpn

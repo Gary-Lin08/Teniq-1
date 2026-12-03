@@ -42,6 +42,7 @@ from .measurement_uncertainty import ball_image_uncertainty, bundled_ball_sigma
 from .measurements import measure_bounce, measure_hit_time, player_foot_uncertainty
 from .numeric_fields import numeric_uncertainty_rules
 from .plausibility import plausible_bounce, plausible_hits
+from .pose import ensure_pose_weights
 from .profiling import NO_TIMINGS, StageTimings
 from .overlay import render_overlay as draw_overlay
 from .schema import (
@@ -438,6 +439,9 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         else:
             warnings.append("Event detector weights absent. Using heuristic hit and bounce detection.")
         timings.set_backend("events", "torch" if event_model is not None else "heuristic")
+        # Shot type needs the pose model, which is only useful once there is a ball track.
+        if config.download_detector and config.track_players:
+            ensure_pose_weights()
 
     ball_points: list[BallPoint | None] = []
     candidates: list[list[BallPoint]] = []
