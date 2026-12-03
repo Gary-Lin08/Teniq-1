@@ -64,6 +64,9 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--sets-to-win", type=int, default=2)
     analyze.add_argument("--initial-server", type=int)
     analyze.add_argument("--trail-frames", type=int, default=14)
+    analyze.add_argument("--json", action="store_true", help="Print a JSON result line on stdout instead of a summary")
+    analyze.add_argument("--no-progress", dest="show_progress", action="store_false",
+                         help="Do not draw progress bars on stderr")
     detector = analyze.add_mutually_exclusive_group()
     detector.add_argument("--no-players", action="store_true")
     detector.add_argument("--player-weights", type=Path, help="Local TorchVision COCO_V1 state dict")
@@ -223,8 +226,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _analyze(args: argparse.Namespace) -> None:
     from math import isfinite
+    from time import monotonic
 
     from .analysis import AnalysisConfig, analyze
+    from .cli_progress import Progress, summary
     from .court import calibrate
     from .schema import ScoreOptions
 
@@ -253,7 +258,10 @@ def _analyze(args: argparse.Namespace) -> None:
         if not player.isascii() or not player.isdecimal() or int(player) < 1 or hand not in ("right", "left"):
             raise ValueError("--player-hand requires a positive player ID and right or left")
         hands[int(player)] = hand
+    started = monotonic()
+    bars = Progress() if args.show_progress else None
     model = analyze(AnalysisConfig(
+        progress=bars.stage if bars else None, frame_progress=bars.frames if bars else None,
         video=args.video, out=args.out, weights=args.weights, device=args.device,
         court_weights=args.court_weights, event_weights=args.event_weights, ball_sigma=args.ball_sigma,
         court=calibrate(corners, corner_lines, reprojection_rms_px=args.court_rms_px) if corners is not None else None,
@@ -266,8 +274,13 @@ def _analyze(args: argparse.Namespace) -> None:
                                    initial_server_player_id=args.initial_server),
         **_inference_options(args),
     ))
-    print(json.dumps({"analysis": str(args.out / "analysis.json"), "frames": model.video.frames,
-                      "overlay": model.overlay, "warnings": model.warnings}))
+    if bars:
+        bars.close()
+    if args.json:
+        print(json.dumps({"analysis": str(args.out / "analysis.json"), "frames": model.video.frames,
+                          "overlay": model.overlay, "warnings": model.warnings}))
+    else:
+        print(summary(model, args.out, monotonic() - started))
 
 
 def _train(args: argparse.Namespace) -> None:

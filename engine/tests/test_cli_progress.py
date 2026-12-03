@@ -1,0 +1,74 @@
+import io
+import json
+
+import cv2
+import numpy as np
+
+from tennis_engine.cli import main
+from tennis_engine.cli_progress import Progress
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_progress_draws_frame_counts_eta_and_closes_each_stage():
+    stream, clock = io.StringIO(), FakeClock()
+    bars = Progress(stream, clock=clock)
+    bars.stage("loading_models", 0)
+    clock.now = 2
+    bars.frames(.25, 50, 200)
+    clock.now = 6
+    bars.frames(.5, 100, 200)
+    clock.now = 7
+    bars.stage("calibrating_court", 0)
+    clock.now = 9
+    assert bars.close() == 9
+
+    text = stream.getvalue()
+    finished = [line.split("\r\x1b[2K")[-1] for line in text.split("\n") if line]
+    assert finished[0].startswith("Loading models") and "done in 00:02" in finished[0]
+    assert finished[1].startswith("Ball & players") and "200/200 frames" in finished[1] and "done in 00:05" in finished[1]
+    assert finished[2].startswith("Court") and "100%" in finished[2] and "done in 00:02" in finished[2]
+    # Live line at 50% after 4 s in the stage: 4 s left.
+    assert "100/200 frames" in text and "00:04 elapsed, 00:04 left" in text
+
+
+def test_progress_throttles_redraws():
+    stream, clock = io.StringIO(), FakeClock()
+    bars = Progress(stream, clock=clock)
+    for i in range(100):
+        clock.now = i * .001
+        bars.frames(i / 100, i, 100)
+    assert stream.getvalue().count("\r") == 1
+
+
+def _video(path):
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 24, (160, 120))
+    try:
+        for _ in range(4):
+            writer.write(np.zeros((120, 160, 3), dtype=np.uint8))
+    finally:
+        writer.release()
+
+
+def test_analyze_prints_summary_by_default_and_json_on_request(tmp_path, capsys):
+    video = tmp_path / "clip.mp4"
+    _video(video)
+    calibration = tmp_path / "calibration.json"
+    calibration.write_text(json.dumps({"corners_px": [[48, 28], [112, 28], [146, 98], [14, 98]]}))
+    base = ["analyze", str(video), "--calibration", str(calibration), "--device", "cpu", "--no-players"]
+
+    assert main([*base, "-o", str(tmp_path / "a")]) == 0
+    captured = capsys.readouterr()
+    assert "Analyzed 4 frames" in captured.out and "calibrated (manual)" in captured.out
+    assert "Ball          unavailable" in captured.out
+    assert "done in" in captured.err
+
+    assert main([*base, "-o", str(tmp_path / "b"), "--json", "--no-progress"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["frames"] == 4 and captured.err == ""

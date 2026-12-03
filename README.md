@@ -33,7 +33,7 @@ pip install "git+https://github.com/Gary-Lin08/Teniq-1.git#subdirectory=engine"
 teniq analyze match.mp4 -o out/ --overlay --download-detector
 ```
 
-This writes `out/analysis.json` and `out/overlay.mp4`. `--download-detector` fetches the TorchVision person detector on first use.
+This writes `out/analysis.json` and `out/overlay.mp4`, with a progress bar and time remaining for each stage. `--download-detector` fetches the TorchVision person detector on first use.
 
 Without model weights the engine calibrates the court and tracks players; ball, bounce, line-call and speed results are marked unavailable. With weights:
 
