@@ -200,7 +200,7 @@
   "Not comparable with published numbers: the authors' model scores 97.0 mAP@1 on the authors' copies of the videos and 96.0 on ours.",
   "Our models were trained on our copies; the reference was trained on the authors' copies, so the comparison favours us by an unknown amount.",
   "The reference is a single 200MF model; ours is an ensemble of a 400MF and an 800MF model.",
-  "T-DEED (big) has been re-run on the same copies (see rerun_tdeed_big): tied at mAP@1. AdaSpot has not been re-run yet (needs 796x448 frames).",
+  "T-DEED (big and small) and AdaSpot (big) have been re-run on the same copies: tied with T-DEED big and with AdaSpot at mAP@1; AdaSpot is higher at exact-frame tolerance.",
   "Professional broadcast footage only. On 13 amateur videos the 800MF member produces no detection above 0.5 (amevents/predictions/registry.json)."
  ],
  "source": [
@@ -520,5 +520,196 @@
     "significant_at_95": true
    }
   }
+ },
+ "rerun_adaspot_big": {
+  "model": "AdaSpot (Xarles et al., CVPR 2026), Tennis_big, authors' released checkpoint (Hugging Face arturxe/AdaSpot, MIT)",
+  "code": "github.com/arturxe2/AdaSpot commit 6a46bbc0f4b3120d75ebcd6179c7275449388431 (MIT), run unmodified via bench/rerun/adaspot_run.py",
+  "checkpoint_sha256": "8fc9958ab561817888a24f2fdc8493f8563120ecea2d3a04720f12c6622c34d4",
+  "published": {
+   "mAP@0": 0.7402,
+   "mAP@1": 0.9736,
+   "mAP@2": 0.9779,
+   "source": "AdaSpot paper, Table 1 (mean of three seeds)"
+  },
+  "input": "796x448 clips of the nine test matches, re-cut from the same source stream as our 398x224 clips (identical frame counts), same calibrated frame offsets",
+  "rerun_our_scorer_every_rule": {
+   "raw": {
+    "mAP@0": 0.7513593686294602,
+    "mAP@1": 0.9612695314182375,
+    "mAP@2": 0.9672489741976764,
+    "mAP@4": 0.9685073304913018
+   },
+   "nms1": {
+    "mAP@0": 0.6254883807890254,
+    "mAP@1": 0.9632823249490579,
+    "mAP@2": 0.977293561111736,
+    "mAP@4": 0.9802368199446848
+   },
+   "nms2": {
+    "mAP@0": 0.6245395516122472,
+    "mAP@1": 0.9608173310103063,
+    "mAP@2": 0.9764918159492738,
+    "mAP@4": 0.9802995023732651
+   },
+   "snms1": {
+    "mAP@0": 0.7333599973366387,
+    "mAP@1": 0.9703999439876229,
+    "mAP@2": 0.9772581713083376,
+    "mAP@4": 0.9787895336203469
+   },
+   "snms2": {
+    "mAP@0": 0.715309594009483,
+    "mAP@1": 0.9705128601935501,
+    "mAP@2": 0.9782261601551764,
+    "mAP@4": 0.9799021128044526
+   },
+   "snms3": {
+    "mAP@0": 0.7038298659317085,
+    "mAP@1": 0.969244008454408,
+    "mAP@2": 0.9784516867274696,
+    "mAP@4": 0.9803545993780415
+   }
+  },
+  "gap_published_minus_rerun": {
+   "mAP@0": 0.02489040599051695,
+   "mAP@1": 0.0030871398064499234,
+   "mAP@2": -0.0003261601551763915
+  },
+  "gap_analysis": "Our clips come from a <=720p H.264 stream re-encoded at 448 px, the authors extracted frames from their own copies; the released checkpoint is one seed, the paper reports the mean of three; inference ran on Apple silicon in 32-bit floats with one window per forward pass instead of CUDA bfloat16 autocast with four. The loss at one-frame tolerance (0.31) is smaller than for E2E-Spot (0.99) and T-DEED (0.58).",
+  "reference_rule": "snms2 = its best rule on the test split itself (this can only favour the reference)",
+  "paired_vs_ours": {
+   "mAP@0": {
+    "ours": 0.6933033913389569,
+    "reference": 0.715309594009483,
+    "reference_ci95": [
+     0.7053496601187473,
+     0.7273220871207423
+    ],
+    "difference": -0.02200620267052611,
+    "difference_ci95": [
+     -0.028276344660460473,
+     -0.014538046044628938
+    ],
+    "share_of_replicates_above_zero": 0.0,
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9704785432104973,
+    "reference": 0.9705128601935501,
+    "reference_ci95": [
+     0.9671374851885278,
+     0.9739980350410162
+    ],
+    "difference": -3.431698305278452e-05,
+    "difference_ci95": [
+     -0.0018089170163113621,
+     0.001963370800686426
+    ],
+    "share_of_replicates_above_zero": 0.5154,
+    "significant_at_95": false
+   },
+   "mAP@2": {
+    "ours": 0.9780408579048467,
+    "reference": 0.9782261601551764,
+    "reference_ci95": [
+     0.9755344801220757,
+     0.9810179615149074
+    ],
+    "difference": -0.0001853022503296442,
+    "difference_ci95": [
+     -0.0015132749833342007,
+     0.001164825575917905
+    ],
+    "share_of_replicates_above_zero": 0.3956,
+    "significant_at_95": false
+   },
+   "mAP@4": {
+    "ours": 0.979958490604328,
+    "reference": 0.9799021128044526,
+    "reference_ci95": [
+     0.9772667359525317,
+     0.9826086337661865
+    ],
+    "difference": 5.6377799875440004e-05,
+    "difference_ci95": [
+     -0.0011789753908022504,
+     0.0013170939807389814
+    ],
+    "share_of_replicates_above_zero": 0.5388,
+    "significant_at_95": false
+   }
+  },
+  "bootstrap": {
+   "unit": "clip",
+   "paired": true,
+   "replicates": 10000,
+   "seed": 20261203
+  },
+  "paired_vs_ours_both_hard_nms1": {
+   "mAP@0": {
+    "ours": 0.5945031787708707,
+    "reference": 0.6254883807890254,
+    "reference_ci95": [
+     0.6144611906133335,
+     0.6383722616547313
+    ],
+    "difference": -0.03098520201815469,
+    "difference_ci95": [
+     -0.03835518068186494,
+     -0.022485036304792816
+    ],
+    "share_of_replicates_above_zero": 0.0,
+    "significant_at_95": true
+   },
+   "mAP@1": {
+    "ours": 0.9637222998329483,
+    "reference": 0.9632823249490579,
+    "reference_ci95": [
+     0.9595154994598561,
+     0.9673559530031951
+    ],
+    "difference": 0.00043997488389047046,
+    "difference_ci95": [
+     -0.0020521440765635113,
+     0.003120545089057125
+    ],
+    "share_of_replicates_above_zero": 0.65,
+    "significant_at_95": false
+   },
+   "mAP@2": {
+    "ours": 0.9781523442090295,
+    "reference": 0.977293561111736,
+    "reference_ci95": [
+     0.9745746953962069,
+     0.9802116459710848
+    ],
+    "difference": 0.0008587830972934807,
+    "difference_ci95": [
+     -0.0006985322173569397,
+     0.00244648134338743
+    ],
+    "share_of_replicates_above_zero": 0.86,
+    "significant_at_95": false
+   },
+   "mAP@4": {
+    "ours": 0.9812833693454684,
+    "reference": 0.9802368199446848,
+    "reference_ci95": [
+     0.9776159231485905,
+     0.9830421553017263
+    ],
+    "difference": 0.0010465494007836362,
+    "difference_ci95": [
+     -0.00026375017021929015,
+     0.002431381031696045
+    ],
+    "share_of_replicates_above_zero": 0.939,
+    "significant_at_95": false
+   }
+  },
+  "conclusion": "Tied at one-, two- and four-frame tolerance (mAP@1 difference -0.003, interval [-0.18, +0.20]). AdaSpot is higher at exact-frame tolerance by 2.2 points, interval [-2.83, -1.45], despite being trained on other copies of the videos.",
+  "frames": 660679,
+  "device": "Apple M4 (MPS), fp32",
+  "minutes": 333
  }
 }
