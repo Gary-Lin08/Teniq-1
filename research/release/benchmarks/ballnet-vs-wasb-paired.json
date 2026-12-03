@@ -88,5 +88,92 @@
   "The interval of the F1 difference includes zero: the two models are not statistically separated on these 30 clips.",
   "Frames within a clip are correlated; the frame-level sign test is supporting evidence only."
  ],
- "source": "runs/wasb-official/paired-hr768.json"
+ "source": "runs/wasb-official/paired-hr768.json",
+ "preregistered_three_seed_ensemble": {
+  "registered": "2026-12-02, before seeds 1 and 2 were trained (remote/chain_ball_seeds.sh header)",
+  "system": "mean heat map of three hr768 trackers that differ only in the random seed (0, 1, 2), unchanged hysteresis tracker",
+  "checkpoints_sha256": {
+   "seed0": "b33850277e563bb2645c173a809e7a534353875f35aef620160bf5b21e572906",
+   "seed1": "8a06fe33001efe8a18874e2fb9eeeae048ab4bbc865a2c3d65274477e2904b0f",
+   "seed2": "6b18ff6dd81bc8c1d835bb87773a89c0a6dac3ccc220b96310d3e98d2ac401c0"
+  },
+  "training_monitor_raw_f1_4px_at_end": {
+   "seed0": 0.9548829240434038,
+   "seed1": 0.9496457974344247,
+   "seed2": 0.8850925360992475
+  },
+  "ours": {
+   "tp": 5056,
+   "fp1": 189,
+   "fp2": 13,
+   "fn": 227,
+   "tn": 190,
+   "f1": 0.9593017740252348,
+   "accuracy": 0.9244052863436123,
+   "precision": 0.9615823507036896,
+   "recall": 0.9570319893999621
+  },
+  "ours_f1_ci95": [
+   0.9505785448127083,
+   0.9662828094200642
+  ],
+  "wasb_official": {
+   "tp": 5029,
+   "fp1": 249,
+   "fp2": 21,
+   "fn": 194,
+   "tn": 182,
+   "f1": 0.9559019197871127,
+   "accuracy": 0.918237885462555
+  },
+  "difference_ours_minus_wasb": {
+   "f1": {
+    "point": 0.0033998542381220576,
+    "ci95": [
+     -0.005368244858919291,
+     0.01208264474724352
+    ],
+    "share_of_replicates_above_zero": 0.7884
+   },
+   "accuracy": {
+    "point": 0.006167400881057272,
+    "ci95": [
+     -0.00939882957971272,
+     0.02157809983896941
+    ],
+    "share_of_replicates_above_zero": 0.7883
+   },
+   "precision": {
+    "point": 0.012535360705576704,
+    "ci95": [
+     0.00691089805667322,
+     0.018281012604071223
+    ],
+    "share_of_replicates_above_zero": 1.0
+   },
+   "recall": {
+    "point": -0.0058246064261914254,
+    "ci95": [
+     -0.02174620663546034,
+     0.01007779339025161
+    ],
+    "share_of_replicates_above_zero": 0.2397
+   }
+  },
+  "clips_ours_better_worse_tied": [
+   16,
+   13,
+   1
+  ],
+  "bootstrap": {
+   "unit": "clip",
+   "paired": true,
+   "replicates": 10000,
+   "seed": 20261202
+  },
+  "significant_at_95": false,
+  "outcome": "Not significant, and lower than the single seed-0 model (F1 95.9 versus 96.2). Reported as registered; no further variant is tried on these test games. The single hr768 model remains the reported system.",
+  "note": "Seed 1 training was paused (SIGSTOP) for about an hour and resumed; seed 2 ended with a clearly lower monitor score than seeds 0 and 1.",
+  "source": "runs/wasb-official/paired-ens768x3.json"
+ }
 }
