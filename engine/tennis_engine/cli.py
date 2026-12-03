@@ -73,7 +73,8 @@ def build_parser() -> argparse.ArgumentParser:
     detector.add_argument("--no-players", action="store_true")
     detector.add_argument("--player-weights", type=Path, help="Local TorchVision COCO_V1 state dict")
     detector.add_argument("--download-detector", action="store_true",
-                          help="Allow TorchVision to fetch its official COCO_V1 weights")
+                          help="Fetch the official TorchVision COCO_V1 person detector and, with a ball model, "
+                               "the pose model used for shot type")
     _add_inference_options(analyze)
 
     profile = subcommands.add_parser("profile", help="Time the local analysis pipeline with overlay")
