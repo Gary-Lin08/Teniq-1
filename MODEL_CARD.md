@@ -42,7 +42,7 @@ calls, with 19 % marked uncertain.
 - **Broadcast-trained.** The learned models only saw elevated broadcast cameras. The geometric fitter covers other
   court views, but ball and event accuracy on amateur phone footage is lower and not yet benchmarked with labels.
 - **Low frame rates and small balls** (24–30 fps, distant camera) reduce detections. Speed is often withheld
-  (2/17 shots published on our amateur test clips).
+  (3 / 12 shots published on our amateur test clips).
 - **Hit detection** is the weakest stage (F1 0.58), mostly from missed near-player contacts.
 - **Shot type** is measured only for forehands and backhands on one professional practice video (10 / 13 correct on held-out rallies, 0 wrong). Serve, volley and overhead rules are unit-tested but not benchmarked.
 - **Top-down drone views:** players are found in only a minority of frames (194 of 1,425 on our 60 fps clay drone clip), so most hits come from ball direction changes alone.
