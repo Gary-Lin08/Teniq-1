@@ -15,6 +15,8 @@ tennis-engine benchmark-tracknet --data /tmp/tracknet/dataset/Dataset \
   --weights engine/runs/tracknet/best.pt --split test -o /tmp/tennis-benchmarks/tracknet
 ```
 
+`analyze` draws a progress bar for each stage on stderr, with frame counts, frames per second, elapsed and remaining time, then prints a short summary of what was found. Add `--json` to print the result as one JSON line on stdout instead, and `--no-progress` to turn the bars off.
+
 See [TRAINING.md](TRAINING.md) for training, resuming and transferring checkpoints.
 
 ## Analysis stages
