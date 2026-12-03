@@ -1,160 +1,161 @@
-# 宣传语清单(2026-12-02)
+# Claims register (2026-12-02)
 
-发布前,"GitHub 用户研究"会话按这张表逐条核对 README 和对外文字。规则:
+Before release, every README line and every public statement is checked against this table. Rules:
 
-- 一句话只有在"支撑文件"里能找到对应数字时才能写;数字、口径、比较对象必须和支撑文件一致。
-- "是否显著"一栏为"否"或"未测"的,只能用"允许的措辞",不能出现"超过、领先、最好、最准、SOTA、击败"这类词。
-- 结果更新后先改这张表,再改 README。标"待定"的行在结果出来之前**不能写任何数字**。
+- A sentence may be written only if its number appears in the "Evidence" file. Numbers, protocol and comparison target must match that file.
+- Where "Significant" says "No" or "Not tested", only the "Allowed wording" may be used. Words such as "beats, leads, best, most accurate, SOTA, outperforms" must not appear.
+- When a result changes, update this table first, then the README. Rows marked "Pending" **may not carry any number** until the result exists.
 
-## 0. "SOTA"一词的使用条件,以及现有最强模型的复跑状态(2026-12-02 新增,优先级最高)
+## 0. When "SOTA" may be used, and the re-run status of the strongest existing models (added 2026-12-02, highest priority)
 
-**规则**:"SOTA / 最好 / 超过现有最强"只在满足全部三条时才能写:(1)对方模型用它的官方权重在**我们这份测试数据**上复跑过;
-(2)用同一个评分函数、同一套后处理选择规则;(3)逐片段配对 bootstrap 的 95% 区间**下限 > 0**。
-不满足时写"与现有最强持平",或者写明"未能复跑"。不引用对方在其他数据集(例如羽毛球)上的数字来比较。
+**Rule**: "SOTA / best / beats the strongest existing model" may be written only when all three hold: (1) the other model has been re-run with its official weights on **our copy of the test data**;
+(2) both use the same scoring function and the same rule for choosing post-processing; (3) the 95% interval of a clip-level paired bootstrap has a **lower bound > 0**.
+Otherwise write "on par with the strongest existing model", or state "could not be re-run". Numbers the other model reports on other datasets (for example badminton) are not used for comparison.
 
-### E2E-Spot 网球榜单
+### E2E-Spot tennis leaderboard
 
-| 模型 | 论文数字(mAP@1 / @2) | 官方代码 | 公开的网球权重 | 能否在我们的视频上复跑 | 状态 |
+| Model | Paper (mAP@1 / @2) | Official code | Public tennis weights | Can it be re-run on our videos | Status |
 |---|---|---|---|---|---|
-| E2E-Spot 200MF(Hong 等,ECCV 2022) | 96.1 / 97.7 | BSD-3 | 有 | 能 | **已复跑**:1 帧容差 96.02(软 NMS)/ 94.64(硬 NMS);论文数字与复跑的差距约 1 个点,原因是我们的视频是重新从 YouTube 获取的副本(4 场美网比赛画质差异最大),不是时间对齐问题 |
-| T-DEED Revisited 800MF(Xarles 等) | **97.45** / 97.97 | `arturxe2/T-DEED`,GPL-3.0,提交 `d953b4d` | 有:`Tennis_big/checkpoint_best.pt`,sha256 `ad5cd815…6391` | 能 | **已复跑**(2026-12-03):在我们的测试视频上,作者自己的打分函数给出 96.87 / 97.89;与论文差 −0.58 / −0.08,原因和 E2E-Spot 一样是视频副本不同(另外论文是两个种子的平均,公开的是其中一个)。小模型(200MF,sha256 `685b87c6…1b12`)也已复跑:96.11 / 97.79,论文 97.03 / 97.92,差 −0.92 / −0.13;我们对它的配对差 @1 是 +0.94,区间 [+0.74, +1.19] |
-| AdaSpot(Xarles 等,CVPR 2026) | 97.36 / 97.79(0 帧 74.02) | `arturxe2/AdaSpot`,MIT,提交 `6a46bbc` | 有:Hugging Face `arturxe/AdaSpot`(MIT)`Tennis_big-1/checkpoint_best.pt`,sha256 `8fc9958a…34d4` | 能:重新取了 9 场测试比赛的 796×448 片段(与 224p 片段同一视频流,帧数完全一致) | **已复跑**(2026-12-03,Mac Mini,32 位浮点,共 66 万帧):在我们的测试视频上 0 / 1 / 2 帧容差为 71.53 / 97.05 / 97.82;与论文差 −2.49 / −0.31 / +0.03,原因是视频副本不同、论文是三个种子的平均、推理精度不同 |
+| E2E-Spot 200MF (Hong et al., ECCV 2022) | 96.1 / 97.7 | BSD-3 | Yes | Yes | **Re-run**: 1-frame tolerance 96.02 (soft NMS) / 94.64 (hard NMS). The gap of about 1 point to the paper comes from our videos being a fresh copy fetched from YouTube (the 4 US Open matches differ most), not from frame alignment |
+| T-DEED Revisited 800MF (Xarles et al.) | **97.45** / 97.97 | `arturxe2/T-DEED`, GPL-3.0, commit `d953b4d` | Yes: `Tennis_big/checkpoint_best.pt`, sha256 `ad5cd815…6391` | Yes | **Re-run** (2026-12-03): on our test videos the authors' own scorer gives 96.87 / 97.89, −0.58 / −0.08 from the paper. The cause is the same video-copy difference as for E2E-Spot; the paper also averages two seeds and only one is released. The small model (200MF, sha256 `685b87c6…1b12`) was re-run too: 96.11 / 97.79 against the paper's 97.03 / 97.92, a gap of −0.92 / −0.13; our paired difference against it at @1 is +0.94, interval [+0.74, +1.19] |
+| AdaSpot (Xarles et al., CVPR 2026) | 97.36 / 97.79 (0-frame 74.02) | `arturxe2/AdaSpot`, MIT, commit `6a46bbc` | Yes: Hugging Face `arturxe/AdaSpot` (MIT) `Tennis_big-1/checkpoint_best.pt`, sha256 `8fc9958a…34d4` | Yes: the 9 test matches were fetched again as 796×448 clips (same video stream as the 224p clips, identical frame counts) | **Re-run** (2026-12-03, Mac Mini, 32-bit float, 660k frames in total): on our test videos 71.53 / 97.05 / 97.82 at 0 / 1 / 2 frames, −2.49 / −0.31 / +0.03 from the paper. Causes: a different video copy, the paper averages three seeds, and a different inference precision |
 
-**与 T-DEED 的配对比较(同一份测试视频,1622 段,按片段配对 bootstrap 10000 次;T-DEED 用它在测试集上自己最好的规则)**:
+**Paired comparison with T-DEED (same test videos, 1622 clips, clip-level paired bootstrap, 10,000 replicates; T-DEED uses its own best rule on the test set)**:
 
-| 容差 | 我们 | T-DEED 大模型 | 配对差 | 95% 区间 | 结论 |
+| Tolerance | Ours | T-DEED big | Paired difference | 95% interval | Conclusion |
 |---|---|---|---|---|---|
-| 1 帧 | 97.05 | 96.87 | +0.18 | [−0.003, +0.368] | **持平**(下限不大于 0) |
-| 2 帧 | 97.80 | 97.89 | −0.09 | [−0.21, +0.05] | 持平 |
-| 4 帧 | 98.00 | 98.16 | −0.16 | [−0.28, −0.03] | **T-DEED 更高** |
-| 0 帧 | 69.33 | 56.89 | +12.44 | [+11.56, +13.47] | 不据此下结论:对手是在另一份视频副本上训练的,0 帧容差的成绩受副本之间残余的帧对齐误差影响 |
+| 1 frame | 97.05 | 96.87 | +0.18 | [−0.003, +0.368] | **On par** (lower bound not above 0) |
+| 2 frames | 97.80 | 97.89 | −0.09 | [−0.21, +0.05] | On par |
+| 4 frames | 98.00 | 98.16 | −0.16 | [−0.28, −0.03] | **T-DEED higher** |
+| 0 frames | 69.33 | 56.89 | +12.44 | [+11.56, +13.47] | No conclusion drawn: the opponent was trained on another copy of the videos, and exact-frame scores are affected by the residual frame misalignment between copies |
 
-双方都用原论文的硬 NMS(窗 1)时,1 帧容差是 96.37 对 95.26,差 +1.11,区间 [+0.85, +1.39];但 T-DEED 论文本身用软 NMS,所以以上表为准。
+With the original papers' hard NMS (window 1) for both, the 1-frame score is 96.37 against 95.26, a difference of +1.11, interval [+0.85, +1.39]. The T-DEED paper itself uses soft NMS, so the table above is the one that counts.
 
-**与 AdaSpot 的配对比较(同一份测试比赛,AdaSpot 用 796×448 片段和它在测试集上自己最好的规则,10000 次重抽样)**:
+**Paired comparison with AdaSpot (same test matches; AdaSpot uses the 796×448 clips and its own best rule on the test set; 10,000 replicates)**:
 
-| 容差 | 我们 | AdaSpot 大模型 | 配对差 | 95% 区间 | 结论 |
+| Tolerance | Ours | AdaSpot big | Paired difference | 95% interval | Conclusion |
 |---|---|---|---|---|---|
-| 1 帧 | 97.05 | 97.05 | −0.003 | [−0.18, +0.20] | **持平** |
-| 2 帧 | 97.80 | 97.82 | −0.02 | [−0.15, +0.12] | 持平 |
-| 4 帧 | 98.00 | 97.99 | +0.01 | [−0.12, +0.13] | 持平 |
-| 0 帧 | 69.33 | 71.53 | −2.20 | [−2.83, −1.45] | **AdaSpot 更高**(它是在另一份副本上训练的,仍然更准,所以这是它的真实优势) |
+| 1 frame | 97.05 | 97.05 | −0.003 | [−0.18, +0.20] | **On par** |
+| 2 frames | 97.80 | 97.82 | −0.02 | [−0.15, +0.12] | On par |
+| 4 frames | 98.00 | 97.99 | +0.01 | [−0.12, +0.13] | On par |
+| 0 frames | 69.33 | 71.53 | −2.20 | [−2.83, −1.45] | **AdaSpot higher** (it was trained on another copy and is still more precise, so this is a real advantage) |
 
-**结论:视频击球模型在 1 帧容差上与现有最强的两个模型(AdaSpot、T-DEED)都持平,在精确到帧(0 帧容差)上低于 AdaSpot。不能写 SOTA。** 允许写:"在同一份视频上与 AdaSpot、T-DEED 持平,显著高于 E2E-Spot 官方模型。"
-### 球追踪(WASB 网球测试集)
+**Conclusion: at 1-frame tolerance the video event model is on par with both of the strongest existing models (AdaSpot, T-DEED), and at exact-frame tolerance (0 frames) it is below AdaSpot. SOTA may not be claimed.** Allowed: "On the same videos, on par with AdaSpot and T-DEED, and significantly above the official E2E-Spot model."
 
-| 模型 | 公开的网球权重 | 状态 |
+### Ball tracking (WASB tennis test set)
+
+| Model | Public tennis weights | Status |
 |---|---|---|
-| WASB(BMVC 2023) | 有(官方仓库,MIT 代码) | **已复跑**:F1 95.59,与论文 95.6 一致;配对结果见第 1 节 |
-| TrackNetV2、MonoTrack、ResTrackNetV2、DeepBall、BallSeg(WASB 仓库提供的网球权重) | 有 | 未复跑。WASB 论文自己的表里它们都低于 WASB,所以最强对手仍是 WASB |
-| TrackNetV3 | 官方仓库只提供羽毛球权重 | **没有可用的网球权重**,不比较,也不引用它的羽毛球数字 |
-| TrackNetV4 | 仓库 `TrackNetV4/TrackNetV4`(MIT)的结果表里列了网球成绩,但"权重下载"一栏全是空链接(`#`) | **没有找到可下载的网球权重**。它表里的网球 F1 97.3–97.5 用的是另一种划分(测试 17193 帧,WASB 测试集是 5675 帧),不能和 WASB 协议的数字比 |
-| TrackNetV5(arXiv 2512.02789) | 论文页面没有代码或权重链接;实验在 TrackNetV2 的羽毛球数据集上(F1 98.59) | **没有网球权重**,不比较,不引用 |
+| WASB (BMVC 2023) | Yes (official repository, MIT code) | **Re-run**: F1 95.59, matching the paper's 95.6; paired result in section 1 |
+| TrackNetV2, MonoTrack, ResTrackNetV2, DeepBall, BallSeg (tennis weights provided in the WASB repository) | Yes | Not re-run. In the WASB paper's own table they are all below WASB, so WASB remains the strongest opponent |
+| TrackNetV3 | The official repository provides badminton weights only | **No usable tennis weights**; not compared, and its badminton numbers are not quoted |
+| TrackNetV4 | Repository `TrackNetV4/TrackNetV4` (MIT) lists tennis results, but every "weights download" link is empty (`#`) | **No downloadable tennis weights found**. Its tennis F1 of 97.3–97.5 uses a different split (17,193 test frames; the WASB test set has 5,675), so it cannot be compared with WASB-protocol numbers |
+| TrackNetV5 (arXiv 2512.02789) | The paper page links no code or weights; experiments are on the TrackNetV2 badminton dataset (F1 98.59) | **No tennis weights**; not compared, not quoted |
 
-结论:球追踪能做配对比较的最强公开模型就是 WASB,配对区间下限 −0.09,不大于 0,所以只能写"与现有最强持平"。
+Conclusion: WASB is the strongest public model that can be compared in a paired test. The lower bound of the paired interval is −0.09, not above 0, so only "on par with the strongest existing model" may be written.
 
-## 1. 球追踪(TrackNet 数据集,WASB 协议)
+## 1. Ball tracking (TrackNet dataset, WASB protocol)
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "球追踪超过已发表的最好成绩" |
-| 支撑文件 | `release/benchmarks/ballnet-wasb-benchmark.json`、`release/benchmarks/ballnet-vs-wasb-paired.json` |
-| 我们的结果 | F1 96.2%(10188 / 10587),95% 区间 [95.4, 96.9];30 段、5675 帧;按片段 bootstrap |
-| 比较对象 | WASB(BMVC 2023)论文 F1 95.6%;我们用作者公开的权重和代码复算得到 95.59%,与论文一致 |
-| 是否显著 | **否**。同一批片段上的配对差 +0.64 个百分点,95% 区间 [−0.09, +1.41],区间包含 0;30 段里我们高 16 段、低 11 段、平 3 段 |
-| 允许的措辞 | "在 TrackNet 测试集上 F1 点估计 96.2%,高于 WASB 的 95.6%;与 WASB 官方权重的配对差为 +0.64 个百分点,95% 区间 [−0.09, +1.41],统计上未显著。" 或 "与已发表的最好成绩持平或略高。" |
-| 禁止的措辞 | "超过 / 领先 / 刷新 WASB";"球追踪 SOTA";只写 96.2 对 95.6 而不写区间;把第 9–10 局的子集结果(+1.35)当主结果 |
-| 必须同时写明 | 我们的输入是 768×432,WASB 是 512×288,同为约 150 万参数;在 512×288 下我们是 94.8%,低于 WASB。测试局在开发中被多次看过分数。只在职业转播画面上测过 |
-| 预登记的三种子融合(2026-12-03 已出结果) | 三个只差随机种子的 hr768 模型做热图平均:F1 95.93(区间见结果文件),对 WASB 的配对差 +0.34,95% 区间 [−0.54, +1.21],**未显著,而且低于单模型的 96.2**;精确率显著更高(+1.25,[+0.69, +1.83]),召回率更低。其中第三个种子训练结束时的监控分数明显偏低(88.5% 对 95.5%)。按登记如实报告,不再在这份测试集上尝试其他方案;对外报告的系统仍是单个 hr768 模型,结论仍是"与现有最强持平" |
+| Intended claim | "Ball tracking beats the best published result" |
+| Evidence | `release/benchmarks/ballnet-wasb-benchmark.json`, `release/benchmarks/ballnet-vs-wasb-paired.json` |
+| Our result | F1 96.2% (10188 / 10587), 95% interval [95.4, 96.9]; 30 clips, 5675 frames; clip-level bootstrap |
+| Compared with | WASB (BMVC 2023), paper F1 95.6%; recomputed with the authors' public weights and code: 95.59%, matching the paper |
+| Significant | **No**. Paired difference on the same clips +0.64 points, 95% interval [−0.09, +1.41], which includes 0; of 30 clips we are higher on 16, lower on 11, tied on 3 |
+| Allowed wording | "On the TrackNet test set the F1 point estimate is 96.2%, above WASB's 95.6%; the paired difference against WASB's official weights is +0.64 points, 95% interval [−0.09, +1.41], not statistically significant." Or: "On par with, or slightly above, the best published result." |
+| Forbidden wording | "Beats / leads / sets a new record over WASB"; "ball tracking SOTA"; quoting 96.2 against 95.6 without the interval; presenting the games 9–10 subset result (+1.35) as the main result |
+| Must also state | Our input is 768×432 and WASB's is 512×288, both about 1.5 million parameters; at 512×288 we score 94.8%, below WASB. The test games were looked at several times during development. Tested only on professional broadcast footage |
+| Pre-registered three-seed ensemble (result 2026-12-03) | Heat-map average of three hr768 models that differ only in the random seed: F1 95.93 (interval in the result file), paired difference against WASB +0.34, 95% interval [−0.54, +1.21], **not significant, and below the single model's 96.2**; precision significantly higher (+1.25, [+0.69, +1.83]), recall lower. The third seed ended training with a clearly lower monitor score (88.5% against 95.5%). Reported as registered; no other variant is tried on this test set. The reported system remains the single hr768 model, and the conclusion remains "on par with the strongest existing model" |
 
-## 2. 球追踪模型大小
+## 2. Ball-tracking model size
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "148 万参数的轻量模型" |
-| 支撑文件 | `docs/handoff-teniq.md` 第 1 节;`ballnet/model.py` |
-| 比较对象 | WASB 约 150 万参数(同一量级) |
-| 是否显著 | 不适用(事实陈述) |
-| 允许的措辞 | "148 万参数,与 WASB 同一量级。" |
-| 禁止的措辞 | "比 WASB 更小 / 更轻";"更高效"(我们的输入分辨率更高,单帧计算量更大) |
+| Intended claim | "A lightweight model with 1.48 million parameters" |
+| Evidence | `docs/handoff-teniq.md` section 1; `ballnet/model.py` |
+| Compared with | WASB, about 1.5 million parameters (same order) |
+| Significant | Not applicable (statement of fact) |
+| Allowed wording | "1.48 million parameters, the same order as WASB." |
+| Forbidden wording | "Smaller / lighter than WASB"; "more efficient" (our input resolution is higher, so per-frame compute is larger) |
 
-## 3. 视频击球 / 弹跳模型(E2E-Spot 网球榜单)
+## 3. Video event model for hits and bounces (E2E-Spot tennis leaderboard)
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "在公开的击球 / 弹跳榜单上超过已发表模型" |
-| 支撑文件 | `release/benchmarks/tspot-e2espot-benchmark.json`(测试集 9 场、1622 段、66 万帧;2026-12-02 按预登记只打了一次分) |
-| 我们的结果 | 400MF + 800MF 两模型逐帧概率平均,软 NMS 窗 1(在验证集上选定):mAP @0 / @1 / @2 / @4 = **69.33 / 97.05 / 97.80 / 98.00** |
-| 比较对象 | E2E-Spot 官方 200MF 模型在**同一份视频**上,用它自己最好的规则(软 NMS 窗 2):63.41 / 96.02 / 97.51 / 97.81 |
-| 是否显著 | **是**(按片段配对 bootstrap,1000 次):@1 差 +1.03,区间 [+0.83, +1.24];@0 差 +5.92,区间 [+5.19, +6.70];@2 差 +0.29,区间 [+0.17, +0.42]。双方都用原论文的硬 NMS 时:96.37 对 94.64,差 +1.73,区间 [+1.44, +2.01] |
-| 允许的措辞 | "在同一份视频上,我们的模型 mAP@1 为 97.05,E2E-Spot 官方模型为 96.02,配对差 +1.03(95% 区间 [+0.83, +1.24])。" |
-| 禁止的措辞 | "SOTA / 榜单第一"(对 T-DEED 和 AdaSpot 的配对区间下限都不大于 0,见第 0 节);直接和论文数字比("超过 T-DEED 的 97.45"是错的:97.05 < 97.45,而且视频副本不同);不提模型大小差别 |
-| 必须同时写明 | (1)我们的视频是重新从 YouTube 获取的副本,同一个官方模型在这份视频上是 96.0,在作者的视频上是 97.0,所以和论文数字不可直接比;(2)我们的模型在自己的副本上训练,官方模型在作者的副本上训练,有主场优势;(3)对手是单个 200MF 模型,我们是 400MF + 800MF 两个模型的融合;(4)只在职业转播画面上有效,业余视频上零样本不可用(5b) |
-| 与 AdaSpot 的比较 | 已复跑(第 0 节):1 帧容差 97.05 对 97.05,配对差 −0.003,区间 [−0.18, +0.20],**持平**;0 帧容差 AdaSpot 高 2.2(显著)。禁止写:"超过 AdaSpot"或"精确到帧最准" |
-| 与 T-DEED 的比较 | 已复跑(第 0 节):1 帧容差 97.05 对 96.87,配对差 +0.18,区间 [−0.003, +0.368],**持平**;4 帧容差 T-DEED 高 0.16(显著)。允许写:"在同一份视频上与 T-DEED 持平(mAP@1 97.05 对 96.87,差异未显著),高于 E2E-Spot 官方模型。" 禁止写:"超过 T-DEED" |
+| Intended claim | "Beats published models on the public hit / bounce leaderboard" |
+| Evidence | `release/benchmarks/tspot-e2espot-benchmark.json` (test set: 9 matches, 1622 clips, 660k frames; scored once on 2026-12-02 as pre-registered) |
+| Our result | Per-frame probability average of the 400MF and 800MF models, soft NMS window 1 (chosen on the validation set): mAP @0 / @1 / @2 / @4 = **69.33 / 97.05 / 97.80 / 98.00** |
+| Compared with | The official E2E-Spot 200MF model on **the same videos**, with its own best rule (soft NMS window 2): 63.41 / 96.02 / 97.51 / 97.81 |
+| Significant | **Yes** (clip-level paired bootstrap, 1,000 replicates): @1 difference +1.03, interval [+0.83, +1.24]; @0 +5.92, [+5.19, +6.70]; @2 +0.29, [+0.17, +0.42]. With the original paper's hard NMS for both: 96.37 against 94.64, difference +1.73, interval [+1.44, +2.01] |
+| Allowed wording | "On the same videos our model reaches mAP@1 97.05 and the official E2E-Spot model 96.02; paired difference +1.03 (95% interval [+0.83, +1.24])." |
+| Forbidden wording | "SOTA / top of the leaderboard" (the paired lower bounds against T-DEED and AdaSpot are not above 0, see section 0); direct comparison with paper numbers ("beats T-DEED's 97.45" is wrong: 97.05 < 97.45, and the video copies differ); omitting the difference in model size |
+| Must also state | (1) Our videos are a fresh copy fetched from YouTube; the same official model scores 96.0 on it and 97.0 on the authors' copy, so paper numbers are not directly comparable. (2) Our model was trained on our copy and the official model on the authors' copy, which gives us a home advantage. (3) The opponent is a single 200MF model; ours is an ensemble of a 400MF and an 800MF model. (4) Valid only on professional broadcast footage; zero-shot it is not usable on amateur video (5b) |
+| Against AdaSpot | Re-run (section 0): 1-frame tolerance 97.05 against 97.05, paired difference −0.003, interval [−0.18, +0.20], **on par**; at 0 frames AdaSpot is 2.2 higher (significant). Forbidden: "beats AdaSpot" or "most frame-accurate" |
+| Against T-DEED | Re-run (section 0): 1-frame tolerance 97.05 against 96.87, paired difference +0.18, interval [−0.003, +0.368], **on par**; at 4 frames T-DEED is 0.16 higher (significant). Allowed: "On the same videos, on par with T-DEED (mAP@1 97.05 against 96.87, difference not significant) and above the official E2E-Spot model." Forbidden: "beats T-DEED" |
 
-## 4. 业余视频上的球追踪 —— 待定
+## 4. Ball tracking on amateur video (Pending)
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "在业余手机视频上也准" |
-| 支撑文件 | `release/benchmarks/amateur-ball-benchmark.json`(**尚未生成**,等 2002 帧人工校对);协议 `docs/amateur-ball-protocol.md` |
-| 比较对象 | 无(没有其他系统在这批视频上跑过) |
-| 是否显著 | 不适用;区间按 13 段视频 bootstrap,会比较宽 |
-| 允许的措辞(出分后) | "在 13 段业余视频的 2002 帧人工校对标注上,F1 为 X(区间 [a, b])。" 盲标帧的结果若明显更低,引用较低者 |
-| 禁止的措辞 | 出分前的任何数字或"在业余视频上表现良好";"比某某更准"(没有比较对象);把 TrackNet 上的 96.2% 说成业余视频上的成绩 |
+| Intended claim | "Also accurate on amateur phone video" |
+| Evidence | `release/benchmarks/amateur-ball-benchmark.json` (**not yet generated**; waiting for the manual review of 2002 frames); protocol `docs/amateur-ball-protocol.md` |
+| Compared with | None (no other system has been run on these videos) |
+| Significant | Not applicable; the interval comes from a bootstrap over 13 videos and will be fairly wide |
+| Allowed wording (once scored) | "On 2002 manually reviewed frames from 13 amateur videos, F1 is X (interval [a, b])." If the blind-labelled frames score clearly lower, quote the lower figure |
+| Forbidden wording | Any number, or "performs well on amateur video", before scoring; "more accurate than X" (there is nothing to compare with); presenting the 96.2% on TrackNet as an amateur-video result |
 
-## 5. 业余视频上的击球 / 弹跳(轨迹 + 姿态模型 v1)
+## 5. Hits and bounces on amateur video (trajectory + pose model v1)
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "击球 / 弹跳检测超过论文基线" |
-| 支撑文件 | `out/amateur-events/events-pose/report.json`;对照行在 `report/published.json`(来源 `third_party/amateur-bench`) |
-| 我们的结果 | 测试集(4 段视频,71 个弹跳、69 个击球)弹跳 F1 0.704,击球 F1 0.583 |
-| 比较对象 | 同样只用球轨迹和姿态的 RallyArb 基线:0.621 / 0.459 |
-| 是否显著 | **未测,且样本很小**(4 段视频);没有做配对检验 |
-| 允许的措辞 | "在公开业余基准的测试集上,弹跳 / 击球 F1 为 0.704 / 0.583,点估计高于同类输入的基线(0.621 / 0.459);测试集只有 4 段视频,差异未做显著性检验。" |
-| 禁止的措辞 | "超过基线"而不带限定;与看视频的模型比较时说"接近"或"可比"(留一法微调的 E2E-Spot 是 0.846 / 0.941,零样本的 E2E-Spot 是 0.776 / 0.905,都明显高于我们) |
-| 必须同时写明 | 新的视频击球模型**没有**在这个基准上测过:该基准不公开视频 |
+| Intended claim | "Hit / bounce detection beats the paper baseline" |
+| Evidence | `out/amateur-events/events-pose/report.json`; the baseline row is in `report/published.json` (source `third_party/amateur-bench`) |
+| Our result | Test set (4 videos, 71 bounces, 69 hits): bounce F1 0.704, hit F1 0.583 |
+| Compared with | The RallyArb baseline with the same inputs (ball trajectory and pose): 0.621 / 0.459 |
+| Significant | **Not tested, and the sample is very small** (4 videos); no paired test was done |
+| Allowed wording | "On the test set of the public amateur benchmark, bounce / hit F1 is 0.704 / 0.583, a point estimate above the baseline with the same inputs (0.621 / 0.459); the test set has only 4 videos and the difference was not tested for significance." |
+| Forbidden wording | "Beats the baseline" without qualification; calling it "close to" or "comparable with" video models (E2E-Spot fine-tuned leave-one-out scores 0.846 / 0.941 and zero-shot 0.776 / 0.905, both clearly higher than ours) |
+| Must also state | The new video event model has **not** been tested on this benchmark, because the benchmark does not publish its videos |
 
-### 5b. 视频击球模型用在业余视频上(2026-12-02 实测)
+### 5b. The video event model on amateur video (measured 2026-12-02)
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "击球 / 弹跳模型可用于业余视频" |
-| 支撑文件 | `amevents/predictions/registry.json`(协议 `docs/amateur-event-protocol.md`,规则先于预测登记) |
-| 实测 | 13 段业余视频共 5201 帧,零样本:我们的 800MF 模型**没有任何一帧**的前景概率达到 0.5(最高 0.48,多数视频低于 0.03);E2E-Spot 官方模型一共只有 2 个事件达到 0.5。按登记的规则,两个模型的召回率都接近 0,这一点不依赖人工标注 |
-| 是否显著 | 不适用 |
-| 允许的措辞 | "视频击球模型只在职业转播画面上训练和评测;在业余手机视频上零样本基本不出检测,尚不可用。" |
-| 禁止的措辞 | 任何暗示它能用于业余视频的说法;把 E2E-Spot 榜单分数和"业余可用"放在一起 |
+| Intended claim | "The hit / bounce model works on amateur video" |
+| Evidence | `amevents/predictions/registry.json` (protocol `docs/amateur-event-protocol.md`; rules registered before predictions) |
+| Measured | 13 amateur videos, 5201 frames, zero-shot: our 800MF model **never** reaches a foreground probability of 0.5 on any frame (maximum 0.48, below 0.03 on most videos); the official E2E-Spot model reaches 0.5 on only 2 events in total. Under the registered rule, recall is close to 0 for both models, and this does not depend on manual labels |
+| Significant | Not applicable |
+| Allowed wording | "The video event model was trained and evaluated only on professional broadcast footage; zero-shot on amateur phone video it produces almost no detections and is not yet usable." |
+| Forbidden wording | Anything implying it works on amateur video; putting the E2E-Spot leaderboard score next to "works on amateur video" |
 
-## 6. 与 SwingVision 的比较
+## 6. Comparison with SwingVision
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "比 SwingVision 更准" |
-| 支撑文件 | **无**。同场对比还没有拍(规程 `docs/swingvision-head-to-head.md`) |
-| 比较对象 | SwingVision 自报"距线 10 cm 内的判定 97%";ITF 认证不等于精度证明;它没有公开 F1 / mAP |
-| 是否显著 | 未测 |
-| 允许的措辞 | "尚未与 SwingVision 做同场对比;对比规程和打分脚本已公开。" |
-| 禁止的措辞 | 任何暗示优于、等同于或接近 SwingVision 的说法;拿我们在转播数据上的分数和它自报的 97% 并列 |
+| Intended claim | "More accurate than SwingVision" |
+| Evidence | **None**. The same-court comparison has not been filmed yet (protocol `docs/swingvision-head-to-head.md`) |
+| Compared with | SwingVision self-reports "97% of calls within 10 cm of the line"; ITF certification is not proof of accuracy; it publishes no F1 / mAP |
+| Significant | Not tested |
+| Allowed wording | "Not yet compared with SwingVision on the same court; the comparison protocol and scoring script are public." |
+| Forbidden wording | Anything implying better than, equal to or close to SwingVision; putting our broadcast-data scores next to its self-reported 97% |
 
-## 7. 端上速度
+## 7. On-device speed
 
-| 项目 | 内容 |
+| Item | Content |
 |---|---|
-| 想写的话 | "能在手机上实时运行" |
-| 支撑文件 | `release/benchmarks/ballnet-coreml-performance.json` |
-| 我们的结果 | Apple M4(Mac Mini)Neural Engine,Core ML FP16:**模型单次调用中位数 25.6 毫秒**(一次输入 3 帧);**整段视频端到端每帧 51.3 毫秒**(解码 + 推理 + 后处理,1080p / 30 fps 视频,逐帧滑窗),即 19.5 帧/秒,是实时的 0.65 倍 |
-| 比较对象 | 无。SwingVision 在 iPhone 上实时运行,我们没有在 iPhone 上测过 |
-| 是否显著 | 不适用 |
-| 允许的措辞 | "在 M4 Mac 的 Neural Engine 上,模型单次推理约 26 毫秒;按基准所用的逐帧方案,整段 1080p 视频的处理速度约为 19.5 帧/秒。" |
-| 禁止的措辞 | "实时";"手机上可运行 / 可实时";只报 26 毫秒而不报端到端;"每 3 帧调用一次即可实时"(该方案的精度没有测过) |
+| Intended claim | "Runs in real time on a phone" |
+| Evidence | `release/benchmarks/ballnet-coreml-performance.json` |
+| Our result | Apple M4 (Mac Mini) Neural Engine, Core ML FP16: **median single model call 25.6 ms** (3 frames per call); **end to end over a whole video 51.3 ms per frame** (decode + inference + post-processing, 1080p / 30 fps video, frame-by-frame sliding window), i.e. 19.5 frames per second, 0.65× real time |
+| Compared with | None. SwingVision runs in real time on iPhone; we have not measured on iPhone |
+| Significant | Not applicable |
+| Allowed wording | "On the Neural Engine of an M4 Mac, one model inference takes about 26 ms; with the frame-by-frame scheme used in the benchmark, a whole 1080p video is processed at about 19.5 frames per second." |
+| Forbidden wording | "Real time"; "runs / runs in real time on a phone"; quoting 26 ms without the end-to-end figure; "calling once every 3 frames is enough for real time" (the accuracy of that scheme has not been measured) |
 
-## 8. 总括性的话
+## 8. Overall statements
 
-| 想写的话 | 结论 |
+| Intended claim | Verdict |
 |---|---|
-| "最好的网球模型" / "全面超过现有产品" | **禁止**。没有任何一项达到统计显著的领先,SwingVision 对比未做 |
-| "开源、可复现的基准,所有数字带区间和分母" | 允许,前提是 `release/benchmarks/` 里的文件和打分脚本随仓库公开 |
-| "训练数据:TrackNet 数据集、E2E-Spot 网球数据(职业比赛转播)" | 必须写。两者的许可都没有确认,所以本仓库不分发在这些数据上训练出的权重 |
+| "The best tennis model" / "beats existing products across the board" | **Forbidden**. No item shows a statistically significant lead, and the SwingVision comparison has not been done |
+| "An open, reproducible benchmark; every number has an interval and a denominator" | Allowed, provided the files in `release/benchmarks/` and the scoring scripts are published with the repository |
+| "Training data: the TrackNet dataset and the E2E-Spot tennis data (professional broadcasts)" | Must be stated. The licences of both are unconfirmed, so this repository does not distribute weights trained on them |

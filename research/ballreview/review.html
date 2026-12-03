@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>球位置校对</title>
+<title>Ball position review</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; background: #14161a; color: #e8e8e8; font: 14px/1.5 -apple-system, "PingFang SC", sans-serif; }
@@ -26,12 +26,12 @@
 </head>
 <body>
 <header>
-  <b>球位置校对</b>
+  <b>Ball position review</b>
   <span id="count"></span>
   <div id="bar"><div id="fill"></div></div>
   <span id="where" class="dim"></span>
-  <button id="export">导出标注</button>
-  <label><button id="importBtn">导入继续</button><input id="import" type="file" accept=".json" hidden></label>
+  <button id="export">Export labels</button>
+  <label><button id="importBtn">Import and continue</button><input id="import" type="file" accept=".json" hidden></label>
 </header>
 <main>
   <div id="stage"><canvas id="view"></canvas></div>
@@ -44,15 +44,15 @@
     </div>
     <div class="card">
       <table>
-        <tr><td><kbd>空格</kbd></td><td><b>对</b>:模型说得对(位置对,或确实没有球)</td></tr>
-        <tr><td>点画面</td><td><b>改位置</b>:球其实在这里</td></tr>
-        <tr><td><kbd>X</kbd></td><td><b>没有球</b>:画面里看不到球</td></tr>
-        <tr><td><kbd>U</kbd></td><td>看不清,无法判断(不计分,但会统计)</td></tr>
-        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>上一帧 / 下一帧(不改标注)</td></tr>
-        <tr><td><kbd>W A S D</kbd></td><td>把刚点的位置微调 1 像素</td></tr>
-        <tr><td><kbd>Z</kbd></td><td>放大镜 4× / 8× 切换</td></tr>
+        <tr><td><kbd>Space</kbd></td><td><b>Correct</b>: the model is right (position correct, or there really is no ball)</td></tr>
+        <tr><td>Click the frame</td><td><b>Move</b>: the ball is actually here</td></tr>
+        <tr><td><kbd>X</kbd></td><td><b>No ball</b>: no ball visible in the frame</td></tr>
+        <tr><td><kbd>U</kbd></td><td>Unclear, cannot decide (not scored, but counted)</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next frame (labels unchanged)</td></tr>
+        <tr><td><kbd>W A S D</kbd></td><td>Nudge the last click by 1 pixel</td></tr>
+        <tr><td><kbd>Z</kbd></td><td>Toggle magnifier 4× / 8×</td></tr>
       </table>
-      <div class="dim" style="margin-top:6px">黄色"盲标"帧不显示模型结果:请直接点球,或按 <kbd>X</kbd>。球被挡住但能确定位置时,请点它所在的位置。</div>
+      <div class="dim" style="margin-top:6px">Yellow "blind" frames hide the model's result: click the ball directly, or press <kbd>X</kbd>. If the ball is hidden but its position is certain, click where it is.</div>
     </div>
   </aside>
 </main>
@@ -108,13 +108,13 @@ function draw() {
     if (mouse) { zx.strokeStyle = '#fff'; zx.lineWidth = 1; zx.beginPath(); zx.moveTo(150, 140); zx.lineTo(150, 160); zx.moveTo(140, 150); zx.lineTo(160, 150); zx.stroke(); }
   }
   const done = items.filter(x => labels[x.id]).length;
-  $('count').textContent = `${done} / ${items.length} 已标`;
+  $('count').textContent = `${done} / ${items.length} labelled`;
   $('fill').style.width = (100 * done / items.length) + '%';
-  $('where').textContent = `第 ${at + 1} 帧 · 视频 ${it.video} · 帧号 ${it.frame}`;
-  $('mode').innerHTML = it.mode === 'blind' ? '<span class="blind">盲标帧(不显示模型结果)</span>' : '预标注帧';
-  $('model').innerHTML = it.mode === 'blind' ? '' : (pred ? '模型:球在<span style="color:#4ea1ff">蓝圈</span>处' : '模型:<b>没有球</b>');
-  const text = { agree: '<span class="ok">对</span>', moved: '<span class="ok">已改位置</span>(绿圈)', absent: '<span class="bad">没有球</span>', unsure: '看不清' };
-  $('answer').innerHTML = '你的标注:' + (lab ? text[lab.answer] : '<span class="dim">未标</span>');
+  $('where').textContent = `Item ${at + 1} · video ${it.video} · frame ${it.frame}`;
+  $('mode').innerHTML = it.mode === 'blind' ? '<span class="blind">Blind frame (model result hidden)</span>' : 'Pre-labelled frame';
+  $('model').innerHTML = it.mode === 'blind' ? '' : (pred ? 'Model: ball at the <span style="color:#4ea1ff">blue circle</span>' : 'Model: <b>no ball</b>');
+  const text = { agree: '<span class="ok">Correct</span>', moved: '<span class="ok">Moved</span> (green circle)', absent: '<span class="bad">No ball</span>', unsure: 'Unclear' };
+  $('answer').innerHTML = 'Your label: ' + (lab ? text[lab.answer] : '<span class="dim">not labelled</span>');
 }
 
 function answer(kind, xy) {
@@ -161,7 +161,7 @@ $('importBtn').onclick = e => { e.preventDefault(); $('import').click(); };
 $('import').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   const data = JSON.parse(await file.text());
-  if (data.seed !== MANIFEST.seed) { alert('这份标注不是这套帧的'); return; }
+  if (data.seed !== MANIFEST.seed) { alert('These labels belong to a different frame set'); return; }
   labels = Object.assign({}, data.labels, labels); save(); load(firstOpen());
 };
 load(firstOpen());
