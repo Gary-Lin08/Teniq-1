@@ -251,11 +251,31 @@ def _unique_calibration_fields(pairs):
 
 
 def _analyze(args: argparse.Namespace) -> None:
+    from time import monotonic
+
+    from .cli_progress import Progress
+
+    # Draw the first bar before importing Torch and OpenCV: on a fresh install the first import
+    # can take tens of seconds while the system checks the new native libraries.
+    started = monotonic()
+    bars = Progress() if args.show_progress else None
+    if bars:
+        bars.stage("loading_models", 0.0)
+        bars.start_ticker()
+    try:
+        _run_analysis(args, bars, started)
+    except BaseException:
+        if bars:
+            bars.abort()
+        raise
+
+
+def _run_analysis(args: argparse.Namespace, bars, started: float) -> None:
     from math import isfinite
     from time import monotonic
 
     from .analysis import AnalysisConfig, analyze
-    from .cli_progress import Progress, summary
+    from .cli_progress import summary
     from .court import calibrate, calibrate_landmarks
     from .court_visibility import line_agreement
     from .schema import CourtLandmarkFit, ScoreOptions
@@ -308,8 +328,6 @@ def _analyze(args: argparse.Namespace) -> None:
         if not player.isascii() or not player.isdecimal() or int(player) < 1 or hand not in ("right", "left"):
             raise ValueError("--player-hand requires a positive player ID and right or left")
         hands[int(player)] = hand
-    started = monotonic()
-    bars = Progress() if args.show_progress else None
     model = analyze(AnalysisConfig(
         progress=bars.stage if bars else None, frame_progress=bars.frames if bars else None,
         video=args.video, out=args.out, weights=args.weights, device=args.device,
