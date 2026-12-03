@@ -45,6 +45,8 @@ def ensure_weights(urls: Sequence[str], report: Callable[[float], None] | None =
     sizes = [_size(url) for url, _ in missing]
     total = sum(sizes) if all(sizes) else 0
     done = 0
+    if report is not None and total:
+        report(0.0)  # Marks the start of the transfer, so time left reflects download speed.
     for url, path in missing:
         path.parent.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()

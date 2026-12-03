@@ -42,6 +42,9 @@ class Progress:
         self.start = clock()
         self.current: str | None = None
         self.stage_start = self.start
+        # Time left is extrapolated from when measurable work began: the last report at 0%, or the
+        # stage start. Setup time inside a stage (imports, model loading) would otherwise inflate it.
+        self.work_start = self.start
         self.fraction = 0.0
         self.counts: tuple[int, int | None] | None = None
         self.last_draw = -1.0
@@ -69,9 +72,11 @@ class Progress:
         if name != self.current:
             self._finish_stage()
             self.current = name
-            self.stage_start = self.clock()
+            self.stage_start = self.work_start = self.clock()
             self.counts = None
         self.fraction = min(max(fraction, 0.0), 1.0)
+        if self.fraction == 0:
+            self.work_start = self.clock()
         self._draw()
 
     def frames(self, fraction: float, done: int, total: int | None) -> None:
@@ -127,8 +132,8 @@ class Progress:
                 parts.append(f"{done / elapsed:5.1f} fps")
         if final:
             parts.append(f"done in {_clock(elapsed)}")
-        elif fraction > .02 and elapsed > 1:
-            parts.append(f"{_clock(elapsed)} elapsed, {_clock(elapsed * (1 - fraction) / fraction)} left")
+        elif fraction > .02 and (working := self.clock() - self.work_start) > 1:
+            parts.append(f"{_clock(elapsed)} elapsed, {_clock(working * (1 - fraction) / fraction)} left")
         else:
             parts.append(f"{_clock(elapsed)} elapsed")
         return "  ".join(parts)
