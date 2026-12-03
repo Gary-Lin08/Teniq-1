@@ -46,9 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--overlay", action="store_true", help="Write overlay.mp4")
     analyze.add_argument("--fps", type=float, help="Override nominal source frame rate")
     manual = analyze.add_mutually_exclusive_group()
-    manual.add_argument("--calibration", type=Path, help="JSON with corners_px and optional corner_lines")
+    manual.add_argument("--calibration", type=Path, help="JSON with corners_px or named points_px")
     manual.add_argument("--corners", type=float, nargs=8, metavar="PX",
                         help="x y for far-left, far-right, near-right, near-left")
+    manual.add_argument("--court-points", nargs="+", metavar="NAME=X,Y",
+                        help="Four or more named court landmarks in source pixels")
     analyze.add_argument("--corner-lines", choices=("singles", "doubles"),
                          help="Which sidelines the manual corners use (default: doubles)")
     analyze.add_argument("--court-kind", choices=("singles", "doubles"), default="singles",
@@ -224,34 +226,81 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _named_court_points(entries: Sequence[str]) -> dict[str, tuple[float, float]]:
+    points = {}
+    for entry in entries:
+        name, separator, coordinates = entry.partition("=")
+        try:
+            x, y = map(float, coordinates.split(","))
+        except ValueError as exc:
+            raise ValueError("--court-points requires NAME=X,Y entries") from exc
+        if not separator or not name or name in points:
+            raise ValueError("--court-points requires different named court landmarks")
+        points[name] = (x, y)
+    return points
+
+
+def _unique_calibration_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate calibration field or landmark: {key}")
+        result[key] = value
+    return result
+
+
 def _analyze(args: argparse.Namespace) -> None:
     from math import isfinite
     from time import monotonic
 
     from .analysis import AnalysisConfig, analyze
     from .cli_progress import Progress, summary
-    from .court import calibrate
-    from .schema import ScoreOptions
+    from .court import calibrate, calibrate_landmarks
+    from .court_visibility import line_agreement
+    from .schema import CourtLandmarkFit, ScoreOptions
+    from .video import open_video
 
     corners = None
+    points = None
+    landmark_fit = None
     corner_lines = args.corner_lines or "doubles"
     if args.calibration is not None:
-        raw = json.loads(args.calibration.read_text())
-        if not isinstance(raw, dict) or "corners_px" not in raw:
-            raise ValueError("Calibration JSON requires corners_px")
-        corners = raw["corners_px"]
-        if args.corner_lines is None:
+        raw = json.loads(args.calibration.read_text(), object_pairs_hook=_unique_calibration_fields)
+        if not isinstance(raw, dict) or ("corners_px" in raw) == ("points_px" in raw):
+            raise ValueError("Calibration JSON requires exactly one of corners_px or points_px")
+        corners = raw.get("corners_px")
+        points = raw.get("points_px")
+        if "points_px" in raw and not isinstance(points, dict):
+            raise ValueError("points_px must be an object mapping landmark names to [x, y] pairs")
+        if points is not None and "corner_lines" in raw:
+            raise ValueError("corner_lines applies only to corners_px; named points identify their lines")
+        if corners is not None and args.corner_lines is None:
             corner_lines = raw.get("corner_lines", "doubles")
     elif args.corners is not None:
         corners = list(zip(args.corners[::2], args.corners[1::2]))
+    elif args.court_points is not None:
+        points = _named_court_points(args.court_points)
     elif args.corner_lines is not None:
         raise ValueError("--corner-lines requires --corners or --calibration")
+    if points is not None and args.corner_lines is not None:
+        raise ValueError("--corner-lines applies only to manual corners")
     if corner_lines not in ("singles", "doubles"):
         raise ValueError("corner_lines must be singles or doubles")
-    if (args.corners is not None or args.calibration is not None) and not isinstance(corners, list):
+    if points is None and (args.corners is not None or args.calibration is not None) and not isinstance(corners, list):
         raise ValueError("corners_px must be an array of four [x, y] pairs")
     if args.court_rms_px is not None and (corners is None or not isfinite(args.court_rms_px) or args.court_rms_px < 0):
         raise ValueError("--court-rms-px requires manual corners and a finite, nonnegative RMS")
+    court = calibrate(corners, corner_lines, reprojection_rms_px=args.court_rms_px) if corners is not None else None
+    if points is not None:
+        with open_video(args.video, args.fps) as (_, frames):
+            opening = next(frames, None)
+        if opening is None:
+            raise ValueError("Manual court points require a decoded opening frame")
+        court = calibrate_landmarks(points, opening.shape[:2][::-1])
+        agreement = line_agreement(court, opening)
+        landmark_fit = CourtLandmarkFit(frame=0, landmarks_px=points,
+                                       reprojection_rms_px=court.reprojection_rms_px,
+                                       line_agreement=agreement.accepted, line_support=agreement.line_support)
     hands = {}
     for entry in args.player_hand:
         player, _, hand = entry.partition("=")
@@ -264,7 +313,7 @@ def _analyze(args: argparse.Namespace) -> None:
         progress=bars.stage if bars else None, frame_progress=bars.frames if bars else None,
         video=args.video, out=args.out, weights=args.weights, device=args.device,
         court_weights=args.court_weights, event_weights=args.event_weights, ball_sigma=args.ball_sigma,
-        court=calibrate(corners, corner_lines, reprojection_rms_px=args.court_rms_px) if corners is not None else None,
+        court=court, landmark_fit=landmark_fit,
         court_kind=args.court_kind, line_uncertainty_m=args.line_uncertainty_m,
         fps_override=args.fps, overlay=args.overlay, track_players=not args.no_players,
         player_weights=args.player_weights, download_detector=args.download_detector,
@@ -278,7 +327,8 @@ def _analyze(args: argparse.Namespace) -> None:
         bars.close()
     if args.json:
         print(json.dumps({"analysis": str(args.out / "analysis.json"), "frames": model.video.frames,
-                          "overlay": model.overlay, "warnings": model.warnings}))
+                          "overlay": model.overlay, "warnings": model.warnings,
+                          **({"court_points_rms_px": court.reprojection_rms_px} if points is not None else {})}))
     else:
         print(summary(model, args.out, monotonic() - started))
 

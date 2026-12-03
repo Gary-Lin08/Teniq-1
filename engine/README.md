@@ -32,6 +32,18 @@ The planar court template defines the 14 doubles, singles and service-line keypo
 
 For a fixed view with incomplete or ambiguous lines, supply `--calibration court.json` or `--corners` followed by eight pixel coordinates. The corner order is far-left, far-right, near-right, near-left. Select the sidelines the corners refer to through `corner_lines` in JSON or `--corner-lines` on the command line. Use the outer edge of each line. The coordinates anchor the opening view. In landmark replay, the selected frame anchors its camera scene.
 
+When a near corner is off screen, as with a phone behind the baseline, `--court-points NAME=X,Y ...` accepts four or more visible named landmarks, or the same marks as a `points_px` object in calibration JSON. Use source-resolution coordinates from the opening frame and spread the points across both court axes. The fit uses every point and refuses duplicate, non-finite, out-of-frame, collinear or ill-conditioned marks, a folded projected court, and sets whose reprojection RMS exceeds 5 px at 1280×720 (scaled by image diagonal). The marks and RMS are saved in `court_landmark_fit`, and the terminal summary prints the RMS. With exactly four points the RMS is zero even for wrong marks: it is a fit residual, not an accuracy measurement.
+
+Landmark names: `far_left_doubles`, `far_right_doubles`, `near_right_doubles`, `near_left_doubles`, the same four ending in `_singles`, `far_left_service`, `far_right_service`, `near_right_service`, `near_left_service`, `far_service_t`, `near_service_t`, and `net_centre_ground` where the net meets the ground at the centre. Net tape and post tops are not on the court plane. `--corners`, `--court-points` and `--calibration` are mutually exclusive; `--corner-lines` and `--court-rms-px` apply only to corners.
+
+```sh
+teniq analyze match.mp4 -o out/ --overlay \
+  --court-points far_left_doubles=270,155 far_right_doubles=706,166 \
+  near_left_service=176,398 near_right_service=805,411
+```
+
+Automatic calibration from a low phone can confuse distant lines (see the [phone sweep](BENCHMARKS.md#phone-behind-baseline-court-calibration)); mark visible landmarks when the overlay shows the court in the wrong place.
+
 When camera motion is detected, the engine tracks manual anchors and accepted automatic fits in fixed-camera mode. It follows static features with optical flow, masks detected players and the ball, then refines the projected court against adaptive paint ridges. It checks alignment in source pixels, excluding player boxes and off-screen samples. Each retained frame needs a median of at most 3 px, at least 55% of samples within 4 px, and support on the sufficiently visible lines. Empty segments mark tracking gaps so the overlay, bounce positions and calls stop there. Paint-verified landmarks are tracked even in a stationary view. A stationary view with unverified manual landmarks can still use the manual override. Landmark replay reuses available ball and player observations.
 
 ```json

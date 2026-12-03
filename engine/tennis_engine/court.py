@@ -155,10 +155,19 @@ COURT_LANDMARKS["net_centre_ground"] = (DOUBLES_WIDTH_M / 2, NET_Y_M)
 
 def calibrate_landmarks(landmarks: Mapping[str, Point], size: tuple[int, int]) -> Calibration:
     """Fit all marked intersections with normalized DLT and pixel-error refinement."""
-    if len(landmarks) < 4 or not landmarks.keys() <= COURT_LANDMARKS.keys():
+    if not isinstance(landmarks, Mapping) or len(landmarks) < 4:
         raise ValueError("Mark at least four different named court landmarks.")
+    unknown = landmarks.keys() - COURT_LANDMARKS.keys()
+    if unknown:
+        raise ValueError(f"Unknown court landmarks: {', '.join(sorted(unknown))}. "
+                         f"Available names: {', '.join(COURT_LANDMARKS)}")
+    if len(size) != 2 or not np.isfinite(size).all() or min(size) <= 0:
+        raise ValueError("Frame dimensions must be positive and finite.")
     world = np.asarray([COURT_LANDMARKS[name] for name in landmarks])
-    image = np.asarray(list(landmarks.values()), dtype=float)
+    try:
+        image = np.asarray(list(landmarks.values()), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Each landmark must be a finite [x, y] pixel pair.") from exc
     if (image.shape != world.shape or not np.isfinite(image).all()
             or np.any(image < 0) or np.any(image >= size)):
         raise ValueError("Each landmark must be inside the selected frame.")
@@ -210,6 +219,10 @@ def calibrate_landmarks(landmarks: Mapping[str, Point], size: tuple[int, int]) -
             or corners[:2, 1].mean() >= corners[2:, 1].mean()):
         raise ValueError("These marks do not form a court. Check the near, far, left and right labels.")
     rms = float(np.sqrt(np.mean(np.sum(residual(refined.x).reshape(-1, 2) ** 2, axis=1))))
+    tolerance = 5. * np.hypot(*size) / np.hypot(1280, 720)
+    if not refined.success or not np.isfinite(rms) or rms > tolerance:
+        raise ValueError(f"Court landmarks disagree (reprojection RMS {rms:.2f} px; "
+                         f"limit {tolerance:.2f} px). Check the labels and pixel coordinates.")
     return Calibration(tuple(map(tuple, corners)), np.linalg.inv(forward), forward, "manual", "doubles", rms)
 
 
