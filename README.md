@@ -21,11 +21,15 @@ The web and macOS apps built on the engine are in [tennis-ai-app](https://github
 
 ## Install
 
-Python 3.11 or newer.
+Python 3.11 or newer. Install into a virtual environment (on macOS, `pip install` outside one is often refused):
 
 ```sh
+python3 -m venv teniq-env
+source teniq-env/bin/activate
 pip install "git+https://github.com/Gary-Lin08/Teniq-1.git#subdirectory=engine"
 ```
+
+In a new terminal, run `source teniq-env/bin/activate` again before using `teniq`.
 
 ## Quick start
 
@@ -38,7 +42,7 @@ This writes `out/analysis.json` and `out/overlay.mp4`, with a progress bar and t
 Without model weights the engine calibrates the court and tracks players; ball, bounce, line-call and speed results are marked unavailable. With weights:
 
 ```sh
-teniq analyze match.mp4 -o out/ --overlay \
+teniq analyze match.mp4 -o out/ --overlay --download-detector \
   --weights tracknet.pt --court-weights court.pt --event-weights events.pt
 ```
 
