@@ -33,6 +33,7 @@ from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
 from .players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, Detection, PersonDetector, Player,
+    ensure_detector_weights,
     court_foot, far_player_keyframes, hit_keyframes, interpolate_far_players, interpolate_players,
     player_keyframes, reusable_far_detections, sample_rally_far_players, select_singles_players,
 )
@@ -345,6 +346,13 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         or (cached.ball is not None and cached.ball_model is None)
     ):
         cached = None
+    # Fetch the person detector now, inside the loading stage, so the download neither interrupts
+    # the frame loop nor forces player detection to wait until the loop ends.
+    detector_pending_download = config.download_detector
+    if (config.download_detector and config.track_players and config.player_weights is None
+            and cached is None):
+        ensure_detector_weights()
+        detector_pending_download = False
     model = None
     coreml_ball = (_ball_coreml(config, warnings)
                    if cached is None and not reference and config.ball_backend != "torch" else None)
@@ -532,7 +540,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
     player_prefetch = None
     court_pool = ball_pool = None
     if not (config.sequential or reference):
-        if cached is None and config.track_players and not config.download_detector:
+        if cached is None and config.track_players and not detector_pending_download:
             pool = workers.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="players"))
             player_prefetch = _PlayerPrefetch(pool, config, timings)
         if model is not None:
