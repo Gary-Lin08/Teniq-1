@@ -119,6 +119,13 @@ class CourtCameras:
         # calibration is decomposed only once.
         self._recover = lru_cache(maxsize=512)(self._recover_matrix)
 
+    def __getstate__(self) -> dict:
+        # Helper processes rebuild the cache; recovery is deterministic.
+        return {"court": self.court, "image_size": self.image_size}
+
+    def __setstate__(self, state: dict) -> None:
+        self.__init__(state["court"], state["image_size"])
+
     def _recover_matrix(self, values: tuple[float, ...]) -> Camera | None:
         return recover_camera(np.asarray(values).reshape(3, 3), self.image_size)
 
