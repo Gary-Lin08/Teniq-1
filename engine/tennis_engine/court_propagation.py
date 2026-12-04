@@ -1,6 +1,9 @@
 """Track calibrated court geometry between painted-line anchors in one camera scene."""
 
+import os
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from tempfile import TemporaryFile
@@ -20,6 +23,35 @@ from .schema import Box, Point
 class CourtObstacles:
     players: Sequence[Box] = ()
     ball: Point | None = None
+
+
+# OpenCV releases the GIL in mask, distance and flow kernels. A few worker
+# threads overlap that work with the sequential tracker without changing it.
+_WORKERS = 3
+_LOOKAHEAD = 4
+
+
+class _PaintReader:
+    """Load paint distances by frame, starting upcoming frames on worker threads."""
+
+    def __init__(self, load: Callable[[int], PaintDistance], pool: Executor) -> None:
+        self.load = load
+        self.pool = pool
+        self.pending: dict[int, Future] = {}
+
+    def __call__(self, index: int) -> PaintDistance:
+        future = self.pending.pop(index, None)
+        return self.load(index) if future is None else future.result()
+
+    def ahead(self, indices: Iterable[int]) -> None:
+        for index in indices:
+            if index not in self.pending:
+                self.pending[index] = self.pool.submit(self.load, index)
+
+    def clear(self) -> None:
+        for future in self.pending.values():
+            future.cancel()
+        self.pending.clear()
 
 
 @dataclass(frozen=True)
@@ -190,7 +222,7 @@ class _GeometricTracker:
 def _group_frames(
     start: int, end: int, keys: Mapping[int, CourtKeyframe], anchors: Mapping[int, Calibration],
     motions: Sequence[_MotionEstimate | None], read_paint: Callable[[int], PaintDistance],
-    *, breaks: set[int] | None = None,
+    *, breaks: set[int] | None = None, pool: Executor | None = None,
 ) -> Iterator[CourtSegment]:
     cursor = start
     while cursor <= end:
@@ -201,6 +233,7 @@ def _group_frames(
         if tracked:
             keyframes = []
             legacy_rms = []
+            estimates: dict[int, tuple[Calibration, CourtAlignment, list[np.ndarray]]] = {}
             for index in range(cursor, stop):
                 key = keys[index]
                 fit = key.calibration
@@ -221,13 +254,22 @@ def _group_frames(
                     # With no complete flow bracket, use the unwarped midpoint.
                     # Constant image velocity cancels without comparing across a gap.
                     if key.alignment.automatic:
-                        updated = estimate_reprojection(fit, key.alignment, read_paint(index), neighbors=neighbors)
-                        if fit.support_polygon_px is None or updated.reprojection is not None:
-                            fit = updated
+                        estimates[index] = fit, key.alignment, neighbors
                     else:
-                        fit = replace(fit, reprojection_rms_px=None, reprojection=None)
-                    key = replace(key, calibration=fit)
+                        key = replace(key, calibration=replace(fit, reprojection_rms_px=None, reprojection=None))
                 keyframes.append(key)
+
+            # Each estimate depends only on its own frame and the input keys.
+            def estimate(job: tuple[int, tuple[Calibration, CourtAlignment, list[np.ndarray]]]) -> Calibration:
+                index, (fit, alignment, neighbors) = job
+                return estimate_reprojection(fit, alignment, read_paint(index), neighbors=neighbors)
+
+            updates = (pool.map if pool is not None else map)(estimate, estimates.items())
+            for (index, (fit, _, _)), updated in zip(estimates.items(), updates, strict=True):
+                position = index - cursor
+                if fit.support_polygon_px is None or updated.reprojection is not None:
+                    fit = updated
+                keyframes[position] = replace(keyframes[position], calibration=fit)
             accepted = sum(index in anchors and anchors[index].source != "manual" for index in range(cursor, stop))
             yield CourtSegment(cursor, stop - 1, tuple(keyframes),
                                float(np.median(legacy_rms)) if legacy_rms else None, accepted)
@@ -320,113 +362,148 @@ def propagate_court(
                if fit.reprojection is not None else fit for index, fit in anchors.items()}
     ordered_anchors = sorted(anchors)
     frame_iter = iter(frames)
-    for first, stop in zip(scene_starts, [*scene_starts[1:], count], strict=True):
-        sites = [index for index in ordered_anchors if first <= index < stop]
-        scene_frames = zip(range(first, stop), frame_iter)
-        if not sites:
-            for _ in scene_frames:
-                pass
-            result.append(CourtSegment(first, stop - 1, (), tracking_gap=True))
-            continue
-        # Store one bit per pixel on disk so backward tracking can reuse the same
-        # decode and memory stays bounded even for a long single camera take.
-        motions: list[_MotionEstimate | None] = []
-        motion = None
-        keys: dict[int, CourtKeyframe] = {}
-        provisional: dict[int, CourtKeyframe] = {}
-        confirmed_anchors: dict[int, Calibration] = {}
-        with TemporaryFile() as masks, TemporaryFile() as dark_masks:
-            conventional = [index for index in sites if anchors[index].support_polygon_px is None]
-            if len(conventional) >= 2:
-                sites = conventional
-            need_net = any(anchors[index].support_polygon_px is not None for index in sites)
-            for index, frame in scene_frames:
-                if motion is None:
-                    height, width = frame.shape[:2]
-                    motion = _Motion((width, height))
-                    packed_size = (width * height + 7) // 8
-                elif frame.shape[:2] != (height, width):
-                    raise ValueError("Video frame dimensions changed during court tracking")
-                motions.append(motion.update(frame, obstacles_at(index)))
-                if need_net:
-                    paint, dark = partial_masks(frame)
-                    dark_masks.write(np.packbits(dark).tobytes())
-                else:
-                    paint = paint_mask(frame)
-                masks.write(np.packbits(paint).tobytes())
-                if on_frame is not None:
-                    on_frame(index)
-            decoded_stop = first + len(motions)
-            sites = [index for index in sites if index < decoded_stop]
-
-            def read_paint(index: int) -> PaintDistance:
-                masks.seek((index - first) * packed_size)
-                packed = np.frombuffer(masks.read(packed_size), dtype=np.uint8)
-                mask = np.unpackbits(packed, count=width * height).reshape(height, width) * 255
-                dark = None
-                if need_net:
-                    dark_masks.seek((index - first) * packed_size)
-                    packed = np.frombuffer(dark_masks.read(packed_size), dtype=np.uint8)
-                    dark = np.unpackbits(packed, count=width * height).reshape(height, width) * 255
-                return PaintDistance.from_mask(mask, obstacles_at(index).players, net_floor=dark)
-
-            def record(index: int, fit: Calibration, alignment: CourtAlignment) -> bool:
-                accepted = alignment.automatic if fit.source == "geometric" else alignment.accepted
-                if accepted and fit.support_polygon_px is not None:
-                    fit = estimate_reprojection(fit, alignment, read_paint(index))
-                    accepted = fit.reprojection is not None
-                if accepted:
-                    keys[index] = CourtKeyframe(index, fit, alignment)
-                elif fit.source == "geometric" and alignment.trackable and fit.support_polygon_px is None:
-                    provisional[index] = CourtKeyframe(index, fit, alignment)
-                return accepted
-
-            def refine(index: int, estimate: Calibration) -> Calibration:
-                fit, alignment = refine_alignment(estimate, read_paint(index))
-                if record(index, fit, alignment):
-                    return fit
-                return estimate
-
-            if partial_max_span is not None:
-                keys = _track_partial(sites, anchors, motions, first, decoded_stop, read_paint, partial_max_span)
-                keys = _publishable_keys(keys, width, height)
-                breaks = _partial_breaks(keys, motions, first, width, height)
-                result.extend(_group_frames(first, stop - 1, keys, anchors, motions, read_paint, breaks=breaks))
-                continue
-
-            if any(anchors[index].source == "geometric" for index in sites):
-                index = sites[0]
-                seed, alignment = refine_alignment(anchors[index], read_paint(index))
-                if record(index, seed, alignment):
-                    confirmed_anchors[index] = anchors[index]
-                tracker = _GeometricTracker(seed)
-                for j in range(index + 1, decoded_stop):
-                    anchor = anchors.get(j)
-                    fit, alignment = tracker.update(read_paint(j), motions[j - first], anchor)
-                    if (record(j, fit, alignment) and anchor is not None
-                            and fit.court_to_image is anchor.court_to_image):
-                        confirmed_anchors[j] = anchor
-                tracker = _GeometricTracker(seed)
-                for j in range(index - 1, first - 1, -1):
-                    fit, alignment = tracker.update(read_paint(j), motions[j + 1 - first], None, reverse=True)
-                    record(j, fit, alignment)
-            else:
-                boundaries = [first, *((a + b) // 2 + 1 for a, b in pairwise(sites)), decoded_stop]
-                for offset, index in enumerate(sites):
-                    seed = refine(index, anchors[index])
-                    if index in keys:
-                        confirmed_anchors[index] = anchors[index]
-                    fit = seed
-                    for j in range(index + 1, boundaries[offset + 1]):
-                        fit = refine(j, _advance(fit, motions[j - first], reverse=False))
-                    fit = seed
-                    for j in range(index - 1, boundaries[offset] - 1, -1):
-                        fit = refine(j, _advance(fit, motions[j + 1 - first], reverse=True))
-            # A baseline junction can be occluded temporarily. Bound the
-            # distance to a confirmed fit and check the paint on each frame.
-            for left, right in pairwise(sorted(keys)):
-                keys.update((index, provisional[index]) for index in range(left + 1, right)
-                            if min(index - left, right - index) <= 12 and index in provisional)
-            keys = _publishable_keys(keys, width, height)
-            result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors, motions, read_paint))
+    with ThreadPoolExecutor(max_workers=_WORKERS, thread_name_prefix="court-paint") as pool:
+        for first, stop in zip(scene_starts, [*scene_starts[1:], count], strict=True):
+            _propagate_scene(first, stop, zip(range(first, stop), frame_iter), anchors, ordered_anchors,
+                             obstacles_at, on_frame, partial_max_span, pool, result)
     return result
+
+
+def _propagate_scene(
+    first: int, stop: int, scene_frames: Iterable[tuple[int, np.ndarray]], anchors: Mapping[int, Calibration],
+    ordered_anchors: Sequence[int], obstacles_at: Callable[[int], CourtObstacles],
+    on_frame: Callable[[int], None] | None, partial_max_span: int | None, pool: Executor,
+    result: list[CourtSegment],
+) -> None:
+    sites = [index for index in ordered_anchors if first <= index < stop]
+    if not sites:
+        for _ in scene_frames:
+            pass
+        result.append(CourtSegment(first, stop - 1, (), tracking_gap=True))
+        return
+    # Store one bit per pixel on disk so backward tracking can reuse the same
+    # decode and memory stays bounded even for a long single camera take.
+    motions: list[_MotionEstimate | None] = []
+    motion = None
+    keys: dict[int, CourtKeyframe] = {}
+    provisional: dict[int, CourtKeyframe] = {}
+    confirmed_anchors: dict[int, Calibration] = {}
+    with TemporaryFile() as masks, TemporaryFile() as dark_masks:
+        conventional = [index for index in sites if anchors[index].support_polygon_px is None]
+        if len(conventional) >= 2:
+            sites = conventional
+        need_net = any(anchors[index].support_polygon_px is not None for index in sites)
+
+        def pack(frame: np.ndarray) -> tuple[bytes, bytes | None]:
+            if need_net:
+                paint, dark = partial_masks(frame)
+                return np.packbits(paint).tobytes(), np.packbits(dark).tobytes()
+            return np.packbits(paint_mask(frame)).tobytes(), None
+
+        def store(packed: Future) -> None:
+            paint, dark = packed.result()
+            masks.write(paint)
+            if dark is not None:
+                dark_masks.write(dark)
+
+        packing: deque[Future] = deque()
+        for index, frame in scene_frames:
+            if motion is None:
+                height, width = frame.shape[:2]
+                motion = _Motion((width, height))
+                packed_size = (width * height + 7) // 8
+            elif frame.shape[:2] != (height, width):
+                raise ValueError("Video frame dimensions changed during court tracking")
+            packing.append(pool.submit(pack, frame))
+            motions.append(motion.update(frame, obstacles_at(index)))
+            if len(packing) > _LOOKAHEAD:
+                store(packing.popleft())
+            if on_frame is not None:
+                on_frame(index)
+        while packing:
+            store(packing.popleft())
+        masks.flush()
+        dark_masks.flush()
+        decoded_stop = first + len(motions)
+        sites = [index for index in sites if index < decoded_stop]
+
+        def unpack(file, index: int) -> np.ndarray:
+            # Positional reads let worker threads share the file.
+            packed = np.frombuffer(os.pread(file.fileno(), packed_size, (index - first) * packed_size), np.uint8)
+            return np.unpackbits(packed, count=width * height).reshape(height, width) * 255
+
+        def load_paint(index: int) -> PaintDistance:
+            dark = unpack(dark_masks, index) if need_net else None
+            return PaintDistance.from_mask(unpack(masks, index), obstacles_at(index).players, net_floor=dark)
+
+        read_paint = _PaintReader(load_paint, pool)
+
+        def sweep(indices: range) -> Iterator[int]:
+            """Yield frames in tracking order while the next frames load."""
+            try:
+                for index in indices:
+                    read_paint.ahead(indices[indices.index(index) + 1:][:_LOOKAHEAD])
+                    yield index
+            finally:
+                read_paint.clear()
+
+        def record(index: int, fit: Calibration, alignment: CourtAlignment) -> bool:
+            accepted = alignment.automatic if fit.source == "geometric" else alignment.accepted
+            if accepted and fit.support_polygon_px is not None:
+                fit = estimate_reprojection(fit, alignment, read_paint(index))
+                accepted = fit.reprojection is not None
+            if accepted:
+                keys[index] = CourtKeyframe(index, fit, alignment)
+            elif fit.source == "geometric" and alignment.trackable and fit.support_polygon_px is None:
+                provisional[index] = CourtKeyframe(index, fit, alignment)
+            return accepted
+
+        def refine(index: int, estimate: Calibration) -> Calibration:
+            fit, alignment = refine_alignment(estimate, read_paint(index))
+            if record(index, fit, alignment):
+                return fit
+            return estimate
+
+        if partial_max_span is not None:
+            keys = _track_partial(sites, anchors, motions, first, decoded_stop, read_paint, partial_max_span)
+            keys = _publishable_keys(keys, width, height)
+            breaks = _partial_breaks(keys, motions, first, width, height)
+            result.extend(_group_frames(first, stop - 1, keys, anchors, motions, read_paint, breaks=breaks,
+                                        pool=pool))
+            return
+
+        if any(anchors[index].source == "geometric" for index in sites):
+            index = sites[0]
+            seed, alignment = refine_alignment(anchors[index], read_paint(index))
+            if record(index, seed, alignment):
+                confirmed_anchors[index] = anchors[index]
+            tracker = _GeometricTracker(seed)
+            for j in sweep(range(index + 1, decoded_stop)):
+                anchor = anchors.get(j)
+                fit, alignment = tracker.update(read_paint(j), motions[j - first], anchor)
+                if (record(j, fit, alignment) and anchor is not None
+                        and fit.court_to_image is anchor.court_to_image):
+                    confirmed_anchors[j] = anchor
+            tracker = _GeometricTracker(seed)
+            for j in sweep(range(index - 1, first - 1, -1)):
+                fit, alignment = tracker.update(read_paint(j), motions[j + 1 - first], None, reverse=True)
+                record(j, fit, alignment)
+        else:
+            boundaries = [first, *((a + b) // 2 + 1 for a, b in pairwise(sites)), decoded_stop]
+            for offset, index in enumerate(sites):
+                seed = refine(index, anchors[index])
+                if index in keys:
+                    confirmed_anchors[index] = anchors[index]
+                fit = seed
+                for j in sweep(range(index + 1, boundaries[offset + 1])):
+                    fit = refine(j, _advance(fit, motions[j - first], reverse=False))
+                fit = seed
+                for j in sweep(range(index - 1, boundaries[offset] - 1, -1)):
+                    fit = refine(j, _advance(fit, motions[j + 1 - first], reverse=True))
+        # A baseline junction can be occluded temporarily. Bound the
+        # distance to a confirmed fit and check the paint on each frame.
+        for left, right in pairwise(sorted(keys)):
+            keys.update((index, provisional[index]) for index in range(left + 1, right)
+                        if min(index - left, right - index) <= 12 and index in provisional)
+        keys = _publishable_keys(keys, width, height)
+        result.extend(_group_frames(first, stop - 1, keys, confirmed_anchors, motions, read_paint, pool=pool))
