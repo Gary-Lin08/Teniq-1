@@ -1,6 +1,8 @@
 """Find a supported far-side player track within calibrated playing areas."""
 
-from collections.abc import Callable, Iterable, Sequence
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from math import dist, log, sqrt
 
@@ -293,6 +295,28 @@ def _track(
     return dict(sorted(track.items()))
 
 
+# Torch releases the GIL during CPU inference, and each frame's crops are
+# independent. PersonDetector gives every calling thread its own model.
+_CROP_WORKERS = 3
+
+
+def _crop_frames(
+    frames: Iterable[tuple[int, np.ndarray]], search: dict[int, Calibration], detect: DetectPeople,
+    *, overhead: bool,
+) -> Iterator[tuple[int, list[Detection]]]:
+    """Detect people in each frame's search region, yielding in frame order."""
+    pending: deque[tuple[int, Future]] = deque()
+    with ThreadPoolExecutor(max_workers=_CROP_WORKERS, thread_name_prefix="far-crops") as pool:
+        for index, image in frames:
+            pending.append((index, pool.submit(_crop_people, image, search[index], detect, overhead=overhead)))
+            if len(pending) > 2 * _CROP_WORKERS:
+                index, future = pending.popleft()
+                yield index, future.result()
+        while pending:
+            index, future = pending.popleft()
+            yield index, future.result()
+
+
 def recover_far_players(
     read: ReadFrames, detect: DetectPeople, court: CourtTrack, cameras: CourtCameras,
     count: int, scene_starts: Sequence[int], *, stride: int, fps: float,
@@ -324,7 +348,7 @@ def recover_far_players(
                     if track and _confirm_foreground(track, read, detect):
                         result.update(track)
                         continue
-            observed = {i: _crop_people(image, search[i], detect, overhead=overhead) for i, image in read(samples)}
+            observed = dict(_crop_frames(read(samples), search, detect, overhead=overhead))
             result.update(_track(observed, search, fps, overhead=overhead))
     return result
 

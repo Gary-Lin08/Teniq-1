@@ -357,3 +357,22 @@ def test_arc_consensus_uses_alternate_peaks_and_recovers_the_same_balls_bounce(s
     assert bounce.method == "trajectory_3d"
     assert bounce.trajectory.position_m == pytest.approx(landing, abs=.2)
     assert bounce.trajectory.time_s == pytest.approx(bounce_time, abs=.02)
+
+
+def test_single_state_integration_matches_the_array_path_bit_for_bit():
+    rng = np.random.default_rng(20261203)
+    for case in range(2000):
+        start = rng.normal(size=3) * 5
+        velocity = rng.normal(size=3) * rng.choice([.01, 1., 30., 1e3])
+        time = rng.uniform(-1., 3.)
+        steps = int(rng.integers(1, 15))
+        drag = DRAG_PER_M if case % 2 else float(rng.uniform(0., .02))
+        for position, speed, times in ((start[None], velocity[None], np.array([time])),
+                                       (start, velocity, np.asarray(time)),
+                                       (start[None], velocity, np.array([time]))):
+            single = integrate(position, speed, times, steps=steps, drag=drag)
+            # Two times take the array path. Each row depends only on its own time.
+            paired = integrate(position, speed, np.r_[np.atleast_1d(times), 0.], steps=steps, drag=drag)
+            for fast, array in zip(single, paired, strict=True):
+                assert fast.shape == (*np.broadcast_shapes(position.shape[:-1], speed.shape[:-1], times.shape), 3)
+                assert np.array_equal(fast.reshape(3), array.reshape(-1, 3)[0])
