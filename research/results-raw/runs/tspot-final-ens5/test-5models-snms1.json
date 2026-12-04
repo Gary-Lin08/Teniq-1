@@ -1,0 +1,20 @@
+{
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-800/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-400/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s1/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s2/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s3/eval-test"
+ ],
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "videos": 1622,
+ "units": "fraction",
+ "rules": {
+  "snms1": {
+   "mAP@0": 0.7065713103844118,
+   "mAP@1": 0.9720127610983279,
+   "mAP@2": 0.9787744619378037,
+   "mAP@4": 0.9803236971983211
+  }
+ }
+}

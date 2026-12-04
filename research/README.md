@@ -26,10 +26,10 @@ broadcast footage; neither licence is confirmed, so weights trained on them are 
 the ball tracker scores F1 96.2 % on the TrackNet test games against 95.6 % for the WASB authors'
 weights on the same clips, a paired difference of +0.64 whose 95 % interval [-0.09, +1.41]
 includes zero, so it is on par with, not ahead of, the strongest published model (a pre-registered three-seed ensemble did not change that: +0.34, [-0.54, +1.21]). The video spotter
-scores mAP@1 97.05 on the E2E-Spot tennis test split **on our own copies of the videos**: significantly
-above the re-run E2E-Spot checkpoint (96.02; +1.03, [+0.83, +1.24]) and tied with the re-run T-DEED
-checkpoint (96.87; +0.18, [-0.003, +0.368]) and the re-run AdaSpot checkpoint (97.05; -0.003,
-[-0.18, +0.20]); AdaSpot is higher at exact-frame tolerance. These numbers are not comparable with numbers printed
+(since 2026-12-03 a pre-registered five-model ensemble) scores mAP@1 97.20 on the E2E-Spot tennis test split **on our own copies of the videos**: significantly
+above the re-run E2E-Spot checkpoint (96.02; +1.18, [+0.99, +1.38]) and the re-run T-DEED
+checkpoint (96.87; +0.33, [+0.15, +0.52]), and on par with the re-run AdaSpot checkpoint (97.05; +0.15,
+[-0.01, +0.34]); AdaSpot is significantly higher at exact-frame tolerance, so no state-of-the-art claim is made. These numbers are not comparable with numbers printed
 in papers, because the same published model loses about a point on our copies. On amateur phone
 video both video spotters produce essentially no detections without fine-tuning. Some results are
 still pending and carry no numbers yet.

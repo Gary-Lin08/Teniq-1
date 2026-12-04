@@ -1,4 +1,4 @@
-# Claims register (2026-12-02)
+# Claims register (updated 2026-12-03)
 
 Before release, every README line and every public statement is checked against this table. Rules:
 
@@ -17,30 +17,34 @@ Otherwise write "on par with the strongest existing model", or state "could not 
 | Model | Paper (mAP@1 / @2) | Official code | Public tennis weights | Can it be re-run on our videos | Status |
 |---|---|---|---|---|---|
 | E2E-Spot 200MF (Hong et al., ECCV 2022) | 96.1 / 97.7 | BSD-3 | Yes | Yes | **Re-run**: 1-frame tolerance 96.02 (soft NMS) / 94.64 (hard NMS). The gap of about 1 point to the paper comes from our videos being a fresh copy fetched from YouTube (the 4 US Open matches differ most), not from frame alignment |
-| T-DEED Revisited 800MF (Xarles et al.) | **97.45** / 97.97 | `arturxe2/T-DEED`, GPL-3.0, commit `d953b4d` | Yes: `Tennis_big/checkpoint_best.pt`, sha256 `ad5cd815…6391` | Yes | **Re-run** (2026-12-03): on our test videos the authors' own scorer gives 96.87 / 97.89, −0.58 / −0.08 from the paper. The cause is the same video-copy difference as for E2E-Spot; the paper also averages two seeds and only one is released. The small model (200MF, sha256 `685b87c6…1b12`) was re-run too: 96.11 / 97.79 against the paper's 97.03 / 97.92, a gap of −0.92 / −0.13; our paired difference against it at @1 is +0.94, interval [+0.74, +1.19] |
+| T-DEED Revisited 800MF (Xarles et al.) | **97.45** / 97.97 | `arturxe2/T-DEED`, GPL-3.0, commit `d953b4d` | Yes: `Tennis_big/checkpoint_best.pt`, sha256 `ad5cd815…6391` | Yes | **Re-run** (2026-12-03): on our test videos the authors' own scorer gives 96.87 / 97.89, −0.58 / −0.08 from the paper. The cause is the same video-copy difference as for E2E-Spot; the paper also averages two seeds and only one is released. The small model (200MF, sha256 `685b87c6…1b12`) was re-run too: 96.11 / 97.79 against the paper's 97.03 / 97.92, a gap of −0.92 / −0.13; our (five-model) paired difference against it at @1 is +1.09, interval [+0.87, +1.32] |
 | AdaSpot (Xarles et al., CVPR 2026) | 97.36 / 97.79 (0-frame 74.02) | `arturxe2/AdaSpot`, MIT, commit `6a46bbc` | Yes: Hugging Face `arturxe/AdaSpot` (MIT) `Tennis_big-1/checkpoint_best.pt`, sha256 `8fc9958a…34d4` | Yes: the 9 test matches were fetched again as 796×448 clips (same video stream as the 224p clips, identical frame counts) | **Re-run** (2026-12-03, Mac Mini, 32-bit float, 660k frames in total): on our test videos 71.53 / 97.05 / 97.82 at 0 / 1 / 2 frames, −2.49 / −0.31 / +0.03 from the paper. Causes: a different video copy, the paper averages three seeds, and a different inference precision |
+
+**Since 2026-12-03 our system is a five-model ensemble** (800MF × 4 seeds + 400MF × 1, per-frame probability average, soft NMS window 1; adopted under the pre-registration of 2026-12-03 02:56, and the test set was scored once for it). The earlier two-model result (97.05) is superseded and kept in the result file under `superseded_two_model_system`.
 
 **Paired comparison with T-DEED (same test videos, 1622 clips, clip-level paired bootstrap, 10,000 replicates; T-DEED uses its own best rule on the test set)**:
 
-| Tolerance | Ours | T-DEED big | Paired difference | 95% interval | Conclusion |
+| Tolerance | Ours (five models) | T-DEED big | Paired difference | 95% interval | Conclusion |
 |---|---|---|---|---|---|
-| 1 frame | 97.05 | 96.87 | +0.18 | [−0.003, +0.368] | **On par** (lower bound not above 0) |
-| 2 frames | 97.80 | 97.89 | −0.09 | [−0.21, +0.05] | On par |
-| 4 frames | 98.00 | 98.16 | −0.16 | [−0.28, −0.03] | **T-DEED higher** |
-| 0 frames | 69.33 | 56.89 | +12.44 | [+11.56, +13.47] | No conclusion drawn: the opponent was trained on another copy of the videos, and exact-frame scores are affected by the residual frame misalignment between copies |
+| 1 frame | 97.20 | 96.87 | +0.33 | [+0.15, +0.52] | **Ours significantly higher** |
+| 2 frames | 97.88 | 97.89 | −0.01 | [−0.13, +0.13] | On par |
+| 4 frames | 98.03 | 98.16 | −0.12 | [−0.24, +0.02] | On par (the upper bound is just above 0) |
+| 0 frames | 70.66 | 56.89 | +13.77 | [+12.86, +14.77] | No conclusion drawn: the opponent was trained on another copy of the videos, and exact-frame scores are affected by the residual frame misalignment between copies |
 
-With the original papers' hard NMS (window 1) for both, the 1-frame score is 96.37 against 95.26, a difference of +1.11, interval [+0.85, +1.39]. The T-DEED paper itself uses soft NMS, so the table above is the one that counts.
+With the original papers' hard NMS (window 1) for both, the 1-frame score is 96.51 against 95.26, a difference of +1.25, interval [+0.99, +1.53]. The T-DEED paper itself uses soft NMS, so the table above is the one that counts.
 
 **Paired comparison with AdaSpot (same test matches; AdaSpot uses the 796×448 clips and its own best rule on the test set; 10,000 replicates)**:
 
-| Tolerance | Ours | AdaSpot big | Paired difference | 95% interval | Conclusion |
+| Tolerance | Ours (five models) | AdaSpot big | Paired difference | 95% interval | Conclusion |
 |---|---|---|---|---|---|
-| 1 frame | 97.05 | 97.05 | −0.003 | [−0.18, +0.20] | **On par** |
-| 2 frames | 97.80 | 97.82 | −0.02 | [−0.15, +0.12] | On par |
-| 4 frames | 98.00 | 97.99 | +0.01 | [−0.12, +0.13] | On par |
-| 0 frames | 69.33 | 71.53 | −2.20 | [−2.83, −1.45] | **AdaSpot higher** (it was trained on another copy and is still more precise, so this is a real advantage) |
+| 1 frame | 97.20 | 97.05 | +0.15 | [−0.01, +0.34] | **On par** (lower bound not above 0; ours is higher in 96.4% of replicates) |
+| 2 frames | 97.88 | 97.82 | +0.05 | [−0.07, +0.19] | On par |
+| 4 frames | 98.03 | 97.99 | +0.04 | [−0.07, +0.17] | On par |
+| 0 frames | 70.66 | 71.53 | −0.87 | [−1.49, −0.19] | **AdaSpot higher** (it was trained on another copy and is still more precise, so this is a real advantage) |
 
-**Conclusion: at 1-frame tolerance the video event model is on par with both of the strongest existing models (AdaSpot, T-DEED), and at exact-frame tolerance (0 frames) it is below AdaSpot. SOTA may not be claimed.** Allowed: "On the same videos, on par with AdaSpot and T-DEED, and significantly above the official E2E-Spot model."
+With hard NMS (window 1) for both: 1 frame 96.51 against 96.33, difference +0.18, interval [−0.05, +0.42], on par; at 0 frames AdaSpot is 2.44 higher (significant); at 4 frames ours is 0.13 higher, interval [+0.02, +0.26].
+
+**Conclusion: at 1-frame tolerance the five-model ensemble is significantly above T-DEED (big and small) and the official E2E-Spot model, and on par with AdaSpot (point estimate 0.15 higher, lower bound −0.01); at exact-frame tolerance (0 frames) it is significantly below AdaSpot. Under the rule of this section SOTA may not be claimed.** Allowed: "On the same videos, on par with AdaSpot at 1-frame tolerance, and significantly above T-DEED and the official E2E-Spot model." As registered, no further variant is tried on this test set.
 
 ### Ball tracking (WASB tennis test set)
 
@@ -84,15 +88,15 @@ Conclusion: WASB is the strongest public model that can be compared in a paired 
 | Item | Content |
 |---|---|
 | Intended claim | "Beats published models on the public hit / bounce leaderboard" |
-| Evidence | `release/benchmarks/tspot-e2espot-benchmark.json` (test set: 9 matches, 1622 clips, 660k frames; scored once on 2026-12-02 as pre-registered) |
-| Our result | Per-frame probability average of the 400MF and 800MF models, soft NMS window 1 (chosen on the validation set): mAP @0 / @1 / @2 / @4 = **69.33 / 97.05 / 97.80 / 98.00** |
+| Evidence | `release/benchmarks/tspot-e2espot-benchmark.json` (test set: 9 matches, 1622 clips, 660k frames; scored once for the five-model system on 2026-12-03 as pre-registered; raw results in `results-raw/runs/tspot-final-ens5/`; generated by `bench/handoff/export_tspot_five.py`) |
+| Our result | Per-frame probability average of five models (800MF × 4 seeds + 400MF), soft NMS window 1 (chosen on the validation set, where its mAP@1 of 99.03 exceeds the two-model system's 98.84): mAP @0 / @1 / @2 / @4 = **70.66 / 97.20 / 97.88 / 98.03**. The superseded two-model result was 69.33 / 97.05 / 97.80 / 98.00 |
 | Compared with | The official E2E-Spot 200MF model on **the same videos**, with its own best rule (soft NMS window 2): 63.41 / 96.02 / 97.51 / 97.81 |
-| Significant | **Yes** (clip-level paired bootstrap, 1,000 replicates): @1 difference +1.03, interval [+0.83, +1.24]; @0 +5.92, [+5.19, +6.70]; @2 +0.29, [+0.17, +0.42]. With the original paper's hard NMS for both: 96.37 against 94.64, difference +1.73, interval [+1.44, +2.01] |
-| Allowed wording | "On the same videos our model reaches mAP@1 97.05 and the official E2E-Spot model 96.02; paired difference +1.03 (95% interval [+0.83, +1.24])." |
-| Forbidden wording | "SOTA / top of the leaderboard" (the paired lower bounds against T-DEED and AdaSpot are not above 0, see section 0); direct comparison with paper numbers ("beats T-DEED's 97.45" is wrong: 97.05 < 97.45, and the video copies differ); omitting the difference in model size |
-| Must also state | (1) Our videos are a fresh copy fetched from YouTube; the same official model scores 96.0 on it and 97.0 on the authors' copy, so paper numbers are not directly comparable. (2) Our model was trained on our copy and the official model on the authors' copy, which gives us a home advantage. (3) The opponent is a single 200MF model; ours is an ensemble of a 400MF and an 800MF model. (4) Valid only on professional broadcast footage; zero-shot it is not usable on amateur video (5b) |
-| Against AdaSpot | Re-run (section 0): 1-frame tolerance 97.05 against 97.05, paired difference −0.003, interval [−0.18, +0.20], **on par**; at 0 frames AdaSpot is 2.2 higher (significant). Forbidden: "beats AdaSpot" or "most frame-accurate" |
-| Against T-DEED | Re-run (section 0): 1-frame tolerance 97.05 against 96.87, paired difference +0.18, interval [−0.003, +0.368], **on par**; at 4 frames T-DEED is 0.16 higher (significant). Allowed: "On the same videos, on par with T-DEED (mAP@1 97.05 against 96.87, difference not significant) and above the official E2E-Spot model." Forbidden: "beats T-DEED" |
+| Significant | Against the official E2E-Spot model: **Yes** (clip-level paired bootstrap, 10,000 replicates): @1 difference +1.18, interval [+0.99, +1.38]; @0 +7.25, [+6.53, +7.99]; @2 +0.37, [+0.25, +0.49]. With the original paper's hard NMS for both: 96.51 against 94.64, difference +1.86, interval [+1.60, +2.15] |
+| Allowed wording | "On the same videos our model reaches mAP@1 97.20 and the official E2E-Spot model 96.02; paired difference +1.18 (95% interval [+0.99, +1.38])." |
+| Forbidden wording | "SOTA / top of the leaderboard" (the paired lower bound against AdaSpot is not above 0, and at 0 frames we are below it, see section 0); direct comparison with paper numbers ("beats T-DEED's 97.45" is wrong: 97.20 < 97.45, and the video copies differ); omitting that ours is an ensemble of five models while each opponent is a single model |
+| Must also state | (1) Our videos are a fresh copy fetched from YouTube; the same official model scores 96.0 on it and 97.0 on the authors' copy, so paper numbers are not directly comparable. (2) Our models were trained on our copy and every opponent on the authors' copy, which gives us a home advantage. (3) Ours is an ensemble of five models (four 800MF, one 400MF); each opponent is a single model. (4) The test set has been scored for two pre-registered configurations, once each (two models, then five). (5) Valid only on professional broadcast footage; zero-shot it is not usable on amateur video (5b) |
+| Against AdaSpot | Re-run (section 0): 1-frame tolerance 97.20 against 97.05, paired difference +0.15, interval [−0.01, +0.34], **on par**; at 0 frames AdaSpot is 0.87 higher (significant). Forbidden: "beats AdaSpot" or "most frame-accurate" |
+| Against T-DEED | Re-run (section 0): 1-frame tolerance 97.20 against 96.87, paired difference +0.33, interval [+0.15, +0.52], **significantly higher**; on par at 2 and 4 frames. Allowed: "On the same videos, significantly above T-DEED at 1-frame tolerance (mAP@1 97.20 against 96.87, paired difference +0.33, interval [+0.15, +0.52]); on par at 2 and 4 frames." Forbidden: "beats T-DEED across the board" |
 
 ## 4. Ball tracking on amateur video (Pending)
 

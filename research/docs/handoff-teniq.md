@@ -32,8 +32,9 @@ this work does not modify the Teniq-1 engine. Scores are as in `release/benchmar
 
 ## 2. Video hit / bounce model (tspot, 800MF)
 
-Status (2026-12-02 23:58): both final models are trained. The configuration chosen on the validation set is **a per-frame probability average of the two models + soft NMS window 1**, and the test set was scored once:
-mAP @0 / @1 / @2 / @4 = 69.33 / 97.05 / 97.80 / 98.00 (the official 200MF model on the same videos: 63.41 / 96.02 / 97.51 / 97.81).
+Status (2026-12-03 20:15): all five final models are trained (800MF × 4 seeds: 2022, 1, 2, 3; 400MF × 1). As pre-registered, the per-frame probability average of the five models beat the earlier two-model system on the validation set (mAP@1 99.03 against 98.84), the rule chosen there is **soft NMS window 1**, and the test set was scored once for it:
+mAP @0 / @1 / @2 / @4 = 70.66 / 97.20 / 97.88 / 98.03 (the official 200MF model on the same videos: 63.41 / 96.02 / 97.51 / 97.81). The superseded two-model result was 69.33 / 97.05 / 97.80 / 98.00.
+The checkpoints and sha256 of the five members are listed under `system.members` in `release/benchmarks/tspot-e2espot-benchmark.json`. To integrate, run all five models and average their per-frame probabilities; the cost is about five times that of one model. The single 800MF model in the table below also works on its own, but its individual test score was never read and must not be quoted.
 Second member: `runs/tspot-final-400/best.pt`, sha256 `f811f9c17ebd4e484738ce8b60c469de52b0162f88ca1e1488b6daf3b5ae5c35`, RegNet-Y 400MF, otherwise as in the table below.
 The test scores of the individual models were not read or reported (the pre-registration scores only the chosen configuration).
 

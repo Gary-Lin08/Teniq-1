@@ -11,8 +11,8 @@ see `LICENSE.reference` and the notices in `metric.py` and the test oracle.
 
 Results of the trained models are in `release/benchmarks/tspot-e2espot-benchmark.json`, and the
 wording they support is fixed in `docs/claims.md` (sections 0 and 3): on our own copies of the test
-videos the two-model ensemble is tied with the re-run T-DEED checkpoint at one-frame tolerance and
-significantly above the re-run E2E-Spot checkpoint. Weights are not distributed here. RGB+flow
+videos the five-model ensemble is, at one-frame tolerance, on par with the re-run AdaSpot checkpoint and
+significantly above the re-run T-DEED and E2E-Spot checkpoints; AdaSpot is higher at exact-frame tolerance. Weights are not distributed here. RGB+flow
 ensembling is outside this scope.
 
 ## Layout and dependencies
