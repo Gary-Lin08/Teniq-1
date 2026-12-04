@@ -71,12 +71,20 @@ class StageTimings:
             if precision is not None:
                 self.precisions[stage] = precision
 
-    def record_inference(self, stage: str, frames: int) -> None:
+    def record_inference(self, stage: str, frames: int, *, processed: bool = False) -> None:
+        """Count model frames. With processed, also count them as stage frames.
+
+        Worker threads use processed=True inside a stage the caller already
+        times, so concurrent work is not added to its wall time.
+        """
         if self.enabled:
             with self._lock:
                 entry = self.stages[stage]
                 entry.inference_frames += frames
                 entry.inference_calls += 1
+                if processed:
+                    entry.frames += frames
+                    entry.calls += 1
 
     def video(self, reader: VideoReader, *args, **kwargs):
         return self._video(reader, *args, **kwargs) if self.enabled else reader(*args, **kwargs)

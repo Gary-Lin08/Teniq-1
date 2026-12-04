@@ -1075,9 +1075,9 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                         yield index, frame
 
             def detect_crop(image, minimum_score, *, scale):
-                with timings.measure("players_far", 1):
-                    timings.record_inference("players_far", 1)
-                    return detector.detect(image, minimum_score, scale=scale)
+                # Crops run on worker threads inside the stage timed below.
+                timings.record_inference("players_far", 1, processed=True)
+                return detector.detect(image, minimum_score, scale=scale)
 
             with timings.measure("players_far"):
                 far = recover_far_players(read, detect_crop, court_track, cameras, count, scene_starts,

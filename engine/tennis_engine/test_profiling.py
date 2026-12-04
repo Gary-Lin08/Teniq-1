@@ -357,3 +357,20 @@ def test_concurrent_stages_overlap_and_match_sequential_report(tmp_path, monkeyp
     assert parallel.model_dump() == serial.model_dump()
     assert timings.stages["ball_tracking"].inference_frames == 11
     assert all(timings.stages[name].seconds > 0 for name in ("court", "players", "ball_tracking"))
+
+
+def test_worker_frames_do_not_add_to_the_callers_wall_time():
+    from concurrent.futures import ThreadPoolExecutor
+    from time import sleep
+
+    timings = profiling.StageTimings()
+
+    def crop(_):
+        sleep(.05)
+        timings.record_inference("players_far", 1, processed=True)
+
+    with timings.measure("players_far"), ThreadPoolExecutor(4) as pool:
+        list(pool.map(crop, range(4)))
+    entry = timings.stages["players_far"]
+    assert entry.frames == entry.inference_frames == 4
+    assert entry.seconds < .15
