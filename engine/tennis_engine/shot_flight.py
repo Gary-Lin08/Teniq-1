@@ -2,11 +2,13 @@
 
 from bisect import bisect_right
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, fields, replace
+from itertools import pairwise
 from math import dist, hypot
 
 import numpy as np
 
+from . import process_pool
 from .arc_association import INLIER_SIGMAS, ArcObservations, associate_arc
 from .ball import BallPoint
 from .bounce import detect_bounces, localize_bounce
@@ -567,6 +569,183 @@ def _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibra
     )
 
 
+@dataclass(frozen=True)
+class _ShotContext:
+    """Inputs shared by every shot fit. A fit reads landings only after its own hit."""
+
+    points: Sequence[BallPoint | None]
+    shots: Sequence[Shot]
+    landings: dict[int, Bounce]
+    learned_frames: list[int]
+    cameras: CourtCameras
+    resting: list[bool]
+    rows: list[list[BallPoint]]
+    has_peaks: bool
+    peak_resting: list[bool]
+    players: dict[int, list[PlayerObservation]]
+    fps: float | None
+    image_size: tuple[int, int]
+    camera_cuts: Sequence[int]
+    gap_s: float
+    sigma_calibration: BallSigmaCalibration | None
+    estimate_spin: bool
+    kind: CourtKind
+
+
+@dataclass(frozen=True)
+class _ShotFit:
+    stop: int
+    adjacent: list[int]
+    bounce_frame: int | None
+    last_observed: int
+    speed_method: str
+    resting_detections: int
+    before: int
+    incoming_inliers: list
+    rebound_inliers: list
+    associated: bool
+    spin_fields: dict
+    speed: float | None
+    speed_range: tuple[float, float] | None
+    speed_model: str
+    fit: FlightFit
+
+
+def _fit_shot(job: tuple[_ShotContext, int]) -> _ShotFit:
+    """Fit one stroke's flight. Runs in a helper process when one is available."""
+    context, index = job
+    (points, shots, landings, learned_frames, cameras, resting, rows, has_peaks, peak_resting, players, fps,
+     image_size, camera_cuts, gap_s, sigma_calibration, estimate_spin, kind) = (
+        getattr(context, field.name) for field in fields(context))
+    shot = shots[index]
+    frame = shot.frame
+    cut_index = bisect_right(camera_cuts, frame)
+    stop = camera_cuts[cut_index] if cut_index < len(camera_cuts) else len(points)
+    if index + 1 < len(shots):
+        stop = min(stop, shots[index + 1].frame)
+    next_index = bisect_right(learned_frames, frame)
+    adjacent = [i for i in learned_frames[next_index:next_index + 2] if i < stop]
+    bounce_frame = adjacent[0] if adjacent else None
+    roster = players.get(frame, [])
+    player = next((p for p in roster if p.rally_player_id == shot.player_id and
+                   (shot.hitter_evidence is None or p.track_id == shot.hitter_evidence.original_track_id)), None)
+    contact_height = CONTACT_HEIGHT_M if player is not None else HEIGHT_BOUNDS
+    last_observed = frame
+    speed_method = METHOD
+    resting_detections = 0
+    before = 0
+    incoming_inliers, rebound_inliers = [], []
+    associated = False
+    spin_fields = withhold_spin("fps_unknown") if estimate_spin else {}
+    speed, speed_range, speed_model = None, None, MODEL
+    if fps is None:
+        fit = FlightFit("fps_unknown", 0, 0.)
+    else:
+        stop = min(stop, frame + int(MAX_FLIGHT_S * fps) + 1)
+        legacy_stop = min(stop, adjacent[1]) if len(adjacent) > 1 else stop
+        before = sum(len(row) for row in rows[frame:stop])
+        observations = []
+        previous = frame
+        for i in range(frame, legacy_stop):
+            point = points[i]
+            if i - previous > max(1, round(gap_s * fps)):
+                break
+            if resting[i]:
+                resting_detections += 1
+                continue
+            if point is not None and not point.interpolated:
+                observations.append((i, point))
+                previous = i
+        times = np.asarray([(i - frame) / fps for i, _ in observations])
+        pixels = np.asarray([point.xy for _, point in observations])
+        sigma = np.asarray([detection_sigma(point, image_size, sigma_calibration) for _, point in observations])
+        tracked = [cameras.at(i) for i, _ in observations]
+        if (bounce_frame is not None and not resting[bounce_frame]
+                and (not observations or bounce_frame > observations[-1][0] + 1)):
+            bounce_frame = None
+        if observations:
+            last_observed = observations[-1][0]
+        hint = (bounce_frame - frame) / fps if bounce_frame is not None and not resting[bounce_frame] else None
+        options = dict(image_size=image_size, hitter_m=player.foot_m if player else None,
+                       frame_period_s=1 / fps,
+                       contact_height_band_m=contact_height, reject_outliers=hint is not None)
+        fit = fit_flight(times, pixels, tracked, sigma, learned_bounce_s=hint, bound_rebound=True, **options)
+        if hint is not None and fit.reason is not None:
+            # An observed second leg can disambiguate launch, but noisy
+            # rebound footage must not disqualify the incoming flight.
+            anchor = any(i == bounce_frame and camera is not None
+                         for (i, _), camera in zip(observations, tracked, strict=True))
+            end = int(np.searchsorted(times, hint, side="right" if anchor else "left"))
+            incoming = fit_flight(times[:end], pixels[:end], tracked[:end], sigma[:end],
+                                  allow_rebound=False, anchor_ground=anchor, learned_bounce_s=hint, **options)
+            crossing = incoming.crossing
+            if (incoming.reason in (None, "ambiguous_depth") and
+                    (crossing is None or abs(crossing.time_s - hint) <= min(.10, max(.045, 2 / fps)))):
+                fit = incoming
+            elif (incoming.reason == "fit_residual" and fit.reason == "fit_residual"
+                  and incoming.rms_px is not None and (fit.rms_px is None or incoming.rms_px < fit.rms_px)):
+                fit = incoming
+            if (fit.reason == "fit_residual" and hint >= 1.2
+                    and (early := _fit_launch_window(times, pixels, tracked, sigma, **options)) is not None):
+                fit, speed_method = early, "trajectory_3d_launch_window"
+        # Keep an already supported single-track fit. An incoherent
+        # tracked shot or competing heatmap peaks requires association.
+        multi_peak = has_peaks and any(len(row) > 1 for row in rows[frame:stop])
+        retry = shot.hitter_side is not None and fit.reason in ("fit_residual", "too_few_detections")
+        if multi_peak or retry:
+            result = _associated_flight(
+                rows, peak_resting, frame, stop, shot, cameras, fps, image_size,
+                sigma_calibration, options,
+                learned=landings.get(bounce_frame) if hint is not None else None,
+            )
+            if result is not None:
+                consensus, selected = result
+                if consensus.reason == "ambiguous_association":
+                    fit, speed_method = consensus, "trajectory_3d_associated"
+                elif (fit.reason is not None or multi_peak) and (
+                        fit.speed_kmh is None
+                        or (consensus.speed_kmh is not None and consensus.detections >= fit.detections)):
+                    fit, observations = consensus, selected
+                    resting_detections = sum(len(row) for row in peak_resting[frame:stop])
+                    speed_method = "trajectory_3d_associated"
+                    last_observed = observations[-1][0]
+                    associated = True
+        if fit.reason == "ambiguous_depth" and shot.hitter_side is not None and fit.arc is not None:
+            # Run the depth profile only on final support, never on every
+            # RANSAC proposal or on the hit decoder's provisional fits.
+            if not fit.arc.bounced:
+                span_end = frame + round(fit.last_s * fps)
+                profile_rows = [(i, p) for i, p in observations if i <= span_end]
+                if profile_rows:
+                    profiled = _fit_observations(
+                        profile_rows, frame, fps, cameras, image_size, sigma_calibration, options,
+                        allow_rebound=False, posterior_side=shot.hitter_side, landing_x_bounds=sidelines(kind),
+                        learned_bounce_s=hint if not associated else None,
+                        crossing_slack_s=min(.17, 4 / fps) if associated else 0., measure_chord=associated,
+                        anchor_ground=not associated and hint is not None and profile_rows[-1][0] == bounce_frame,
+                    )
+                    if profiled.posterior and (not associated or len(_flight_inliers(
+                            profiled, profile_rows, frame, fps, cameras, image_size, sigma_calibration,
+                    )[0]) == profiled.detections):
+                        fit, observations = profiled, profile_rows
+                        speed_method = "trajectory_3d_depth_posterior"
+                        last_observed = observations[-1][0]
+        if fit.arc is not None:
+            incoming_inliers, rebound_inliers = _flight_inliers(
+                fit, observations, frame, fps, cameras, image_size, sigma_calibration,
+            )
+        if estimate_spin:
+            spin_fields = _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration,
+                                     options, landings.get(bounce_frame) if hint is not None else None)
+        if fit.speed_kmh is not None:
+            speed, speed_range, speed_model = _launch_speed(
+                fit, observations, frame, fps, cameras, image_size, sigma_calibration, options,
+                landings.get(bounce_frame) if hint is not None else None,
+            )
+    return _ShotFit(stop, adjacent, bounce_frame, last_observed, speed_method, resting_detections, before,
+                    incoming_inliers, rebound_inliers, associated, spin_fields, speed, speed_range, speed_model, fit)
+
+
 def fit_shots(
     points: Sequence[BallPoint | None], shots: Sequence[Shot], bounces: Sequence[Bounce],
     players: dict[int, list[PlayerObservation]], court: CourtTrack, *, fps: float | None,
@@ -589,132 +768,28 @@ def fit_shots(
     peak_resting = resting_candidates(
         rows, frame_width=image_size[0], calibration_at=court.calibration_at,
     ) if has_peaks else resting
-    for index, shot in enumerate(shots):
+    # The context holds the live landings, which the loop below updates.
+    context = _ShotContext(points, shots, landings, learned_frames, cameras, resting, rows, has_peaks,
+                           peak_resting, players, fps, image_size, camera_cuts, gap_s, sigma_calibration,
+                           estimate_spin, kind)
+    jobs = [(context, index) for index in range(len(shots))]
+    # A fit reads landings only after its own hit, and the loop changes them only
+    # before the next hit. With strictly ordered hits, fitting every shot before
+    # the loop reads the same landings, so the fits can run in parallel.
+    if all(a.frame < b.frame for a, b in pairwise(shots)):
+        fitted = iter(process_pool.map_ordered(_fit_shot, jobs))
+    else:
+        fitted = map(_fit_shot, jobs)
+    for shot, shot_fit in zip(shots, fitted, strict=True):
         frame = shot.frame
-        cut_index = bisect_right(camera_cuts, frame)
-        stop = camera_cuts[cut_index] if cut_index < len(camera_cuts) else len(points)
-        if index + 1 < len(shots):
-            stop = min(stop, shots[index + 1].frame)
-        next_index = bisect_right(learned_frames, frame)
-        adjacent = [i for i in learned_frames[next_index:next_index + 2] if i < stop]
-        bounce_frame = adjacent[0] if adjacent else None
+        (stop, adjacent, bounce_frame, last_observed, speed_method, resting_detections, before, incoming_inliers,
+         rebound_inliers, associated, spin_fields, speed, speed_range, speed_model, fit) = (
+            getattr(shot_fit, field.name) for field in fields(shot_fit))
         roster = players.get(frame, [])
         player = next((p for p in roster if p.rally_player_id == shot.player_id and
                        (shot.hitter_evidence is None or p.track_id == shot.hitter_evidence.original_track_id)), None)
         contact_height = CONTACT_HEIGHT_M if player is not None else HEIGHT_BOUNDS
-        last_observed = frame
-        speed_method = METHOD
-        resting_detections = 0
-        before = 0
-        incoming_inliers, rebound_inliers = [], []
         review = None
-        associated = False
-        spin_fields = withhold_spin("fps_unknown") if estimate_spin else {}
-        speed, speed_range, speed_model = None, None, MODEL
-        if fps is None:
-            fit = FlightFit("fps_unknown", 0, 0.)
-        else:
-            stop = min(stop, frame + int(MAX_FLIGHT_S * fps) + 1)
-            legacy_stop = min(stop, adjacent[1]) if len(adjacent) > 1 else stop
-            before = sum(len(row) for row in rows[frame:stop])
-            observations = []
-            previous = frame
-            for i in range(frame, legacy_stop):
-                point = points[i]
-                if i - previous > max(1, round(gap_s * fps)):
-                    break
-                if resting[i]:
-                    resting_detections += 1
-                    continue
-                if point is not None and not point.interpolated:
-                    observations.append((i, point))
-                    previous = i
-            times = np.asarray([(i - frame) / fps for i, _ in observations])
-            pixels = np.asarray([point.xy for _, point in observations])
-            sigma = np.asarray([detection_sigma(point, image_size, sigma_calibration) for _, point in observations])
-            tracked = [cameras.at(i) for i, _ in observations]
-            if (bounce_frame is not None and not resting[bounce_frame]
-                    and (not observations or bounce_frame > observations[-1][0] + 1)):
-                bounce_frame = None
-            if observations:
-                last_observed = observations[-1][0]
-            hint = (bounce_frame - frame) / fps if bounce_frame is not None and not resting[bounce_frame] else None
-            options = dict(image_size=image_size, hitter_m=player.foot_m if player else None,
-                           frame_period_s=1 / fps,
-                           contact_height_band_m=contact_height, reject_outliers=hint is not None)
-            fit = fit_flight(times, pixels, tracked, sigma, learned_bounce_s=hint, bound_rebound=True, **options)
-            if hint is not None and fit.reason is not None:
-                # An observed second leg can disambiguate launch, but noisy
-                # rebound footage must not disqualify the incoming flight.
-                anchor = any(i == bounce_frame and camera is not None
-                             for (i, _), camera in zip(observations, tracked, strict=True))
-                end = int(np.searchsorted(times, hint, side="right" if anchor else "left"))
-                incoming = fit_flight(times[:end], pixels[:end], tracked[:end], sigma[:end],
-                                      allow_rebound=False, anchor_ground=anchor, learned_bounce_s=hint, **options)
-                crossing = incoming.crossing
-                if (incoming.reason in (None, "ambiguous_depth") and
-                        (crossing is None or abs(crossing.time_s - hint) <= min(.10, max(.045, 2 / fps)))):
-                    fit = incoming
-                elif (incoming.reason == "fit_residual" and fit.reason == "fit_residual"
-                      and incoming.rms_px is not None and (fit.rms_px is None or incoming.rms_px < fit.rms_px)):
-                    fit = incoming
-                if (fit.reason == "fit_residual" and hint >= 1.2
-                        and (early := _fit_launch_window(times, pixels, tracked, sigma, **options)) is not None):
-                    fit, speed_method = early, "trajectory_3d_launch_window"
-            # Keep an already supported single-track fit. An incoherent
-            # tracked shot or competing heatmap peaks requires association.
-            multi_peak = has_peaks and any(len(row) > 1 for row in rows[frame:stop])
-            retry = shot.hitter_side is not None and fit.reason in ("fit_residual", "too_few_detections")
-            if multi_peak or retry:
-                result = _associated_flight(
-                    rows, peak_resting, frame, stop, shot, cameras, fps, image_size,
-                    sigma_calibration, options,
-                    learned=landings.get(bounce_frame) if hint is not None else None,
-                )
-                if result is not None:
-                    consensus, selected = result
-                    if consensus.reason == "ambiguous_association":
-                        fit, speed_method = consensus, "trajectory_3d_associated"
-                    elif (fit.reason is not None or multi_peak) and (
-                            fit.speed_kmh is None
-                            or (consensus.speed_kmh is not None and consensus.detections >= fit.detections)):
-                        fit, observations = consensus, selected
-                        resting_detections = sum(len(row) for row in peak_resting[frame:stop])
-                        speed_method = "trajectory_3d_associated"
-                        last_observed = observations[-1][0]
-                        associated = True
-            if fit.reason == "ambiguous_depth" and shot.hitter_side is not None and fit.arc is not None:
-                # Run the depth profile only on final support, never on every
-                # RANSAC proposal or on the hit decoder's provisional fits.
-                if not fit.arc.bounced:
-                    span_end = frame + round(fit.last_s * fps)
-                    profile_rows = [(i, p) for i, p in observations if i <= span_end]
-                    if profile_rows:
-                        profiled = _fit_observations(
-                            profile_rows, frame, fps, cameras, image_size, sigma_calibration, options,
-                            allow_rebound=False, posterior_side=shot.hitter_side, landing_x_bounds=sidelines(kind),
-                            learned_bounce_s=hint if not associated else None,
-                            crossing_slack_s=min(.17, 4 / fps) if associated else 0., measure_chord=associated,
-                            anchor_ground=not associated and hint is not None and profile_rows[-1][0] == bounce_frame,
-                        )
-                        if profiled.posterior and (not associated or len(_flight_inliers(
-                                profiled, profile_rows, frame, fps, cameras, image_size, sigma_calibration,
-                        )[0]) == profiled.detections):
-                            fit, observations = profiled, profile_rows
-                            speed_method = "trajectory_3d_depth_posterior"
-                            last_observed = observations[-1][0]
-            if fit.arc is not None:
-                incoming_inliers, rebound_inliers = _flight_inliers(
-                    fit, observations, frame, fps, cameras, image_size, sigma_calibration,
-                )
-            if estimate_spin:
-                spin_fields = _shot_spin(fit, observations, frame, fps, cameras, image_size, sigma_calibration,
-                                         options, landings.get(bounce_frame) if hint is not None else None)
-            if fit.speed_kmh is not None:
-                speed, speed_range, speed_model = _launch_speed(
-                    fit, observations, frame, fps, cameras, image_size, sigma_calibration, options,
-                    landings.get(bounce_frame) if hint is not None else None,
-                )
         shot = _fitted_hitter(shot, fit, roster)
         landing = None
         if fit.crossing is not None and fps is not None:

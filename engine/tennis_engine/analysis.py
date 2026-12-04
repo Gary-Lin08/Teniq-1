@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 import torch
 
+from . import process_pool
 from .ball import BallPoint, clean_trajectory, decode_candidates, decode_heatmap, interpolate_gaps
 from .bounce import detect_bounces
 from .camera import CourtCameras
@@ -62,6 +63,9 @@ from .trajectory import CANDIDATE_COUNT, clean_candidates, resting_candidates
 from .uncertainty import BallSigmaCalibration
 from .video import open_video
 from .weights_download import ensure_weights
+
+# Flight fitting is pure Python and NumPy, so threads cannot share it.
+SHOT_FIT_PROCESSES = 3
 
 
 @dataclass(frozen=True)
@@ -719,6 +723,10 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         with timings.measure("court"):
             finish_scene(count - 1)
 
+    if has_ball and fps is not None:
+        # Shot flight fits run in helper processes. Start them now so their
+        # imports overlap court tracking and player recovery.
+        process_pool.start(SHOT_FIT_PROCESSES, ("tennis_engine.shot_flight",))
     stride = 1 if reference else config.player_stride
     player_anchors = player_keyframes(0, count, stride)
     cached_players = cached.players if cached is not None and config.track_players else None
