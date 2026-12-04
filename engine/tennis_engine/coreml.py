@@ -1,8 +1,9 @@
 """Offline export and fixed-shape Core ML inference for the learned heatmaps."""
 
 import json
+import threading
 import warnings
-from collections import Counter
+from collections import Counter, OrderedDict
 from collections.abc import Mapping
 from hashlib import file_digest
 from pathlib import Path
@@ -123,10 +124,10 @@ def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision
         raise ValueError(f"Unknown Core ML compute precision: {precision}")
     if precision == "mixed" and kind != "tracknet":
         raise ValueError("Mixed precision is available for TrackNet")
-    if kind == "players":
+    if kind in BACKBONE_FEATURES:
         if precision != "float32":
-            raise ValueError("The player detector backbone keeps its detections only at float32")
-        _export_player_backbone(ct, weights, out)
+            raise ValueError(f"The {kind} backbone keeps its detections only at float32")
+        _export_backbone(ct, kind, weights, out)
         return
     input_size = INPUT_SIZE
     io_dtype = np.float32
@@ -176,20 +177,31 @@ def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision
     converted.save(str(out))
 
 
-PLAYER_FEATURES = ("0", "1", "pool")
-PLAYER_INPUT_RANGE = (32, 4096)
-PLAYER_BATCH_RANGE = (1, 256)
+# Feature maps of the TorchVision detection backbones that run through Core ML.
+BACKBONE_FEATURES = {
+    "players": ("0", "1", "pool"),  # Faster R-CNN MobileNetV3-Large FPN person detector
+    "pose": ("0", "1", "2", "3", "pool"),  # Keypoint R-CNN ResNet-50 FPN
+}
+BACKBONE_INPUT_RANGE = (32, 4096)
+BACKBONE_BATCH_RANGE = (1, 256)
 
 
-def _export_player_backbone(ct, weights: Path, out: Path) -> None:
-    """Export the COCO person detector's MobileNetV3-FPN backbone with flexible input shapes."""
-    import torch.nn.functional as F
+def _detection_model(kind: str) -> torch.nn.Module:
+    from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_fpn, keypointrcnn_resnet50_fpn
+
+    if kind == "players":
+        return fasterrcnn_mobilenet_v3_large_fpn(weights=None, weights_backbone=None)
+    return keypointrcnn_resnet50_fpn(weights=None, weights_backbone=None)
+
+
+def _export_backbone(ct, kind: str, weights: Path, out: Path) -> None:
+    """Export a TorchVision detection backbone with its FPN and flexible input shapes."""
     import torchvision.ops.feature_pyramid_network as fpn
-    from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_fpn
 
+    names = BACKBONE_FEATURES[kind]
     with weights.open("rb") as source:
         checksum = file_digest(source, "sha256").hexdigest()
-    model = fasterrcnn_mobilenet_v3_large_fpn(weights=None, weights_backbone=None)
+    model = _detection_model(kind)
     model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
     backbone = model.backbone.eval()
 
@@ -200,42 +212,89 @@ def _export_player_backbone(ct, weights: Path, out: Path) -> None:
 
         def forward(self, images: torch.Tensor) -> tuple[torch.Tensor, ...]:
             features = self.backbone(images)
-            if tuple(features) != PLAYER_FEATURES:
-                raise RuntimeError(f"Unexpected detector features: {tuple(features)}")
+            if tuple(features) != names:
+                raise RuntimeError(f"Unexpected {kind} backbone features: {tuple(features)}")
             return tuple(features.values())
 
-    def same_size(tensor: torch.Tensor, size=None, **_) -> torch.Tensor:
-        # Both FPN inputs of this backbone come from the last stage, so the
-        # top-down resize is an identity. Core ML cannot map a resize to a
-        # size read from another tensor when the input shape is flexible.
-        if tuple(tensor.shape[-2:]) != tuple(size):
-            raise RuntimeError("The detector FPN resizes between levels")
-        return tensor
-
     original = fpn.F.interpolate
-    fpn.F.interpolate = same_size
+
+    def fixed_ratio(tensor: torch.Tensor, size=None, **_) -> torch.Tensor:
+        # Core ML cannot map a resize to a size read from another tensor when
+        # the input shape is flexible. Detection inputs are padded to a
+        # multiple of 32, so each FPN level is the same size as, or exactly
+        # twice, the level above it. Trace those as fixed ratios.
+        height, width = tensor.shape[-2:]
+        if tuple(size) == (height, width):
+            return tensor
+        if tuple(size) == (2 * height, 2 * width):
+            return original(tensor, scale_factor=2., mode="nearest")
+        raise RuntimeError(f"Unexpected FPN resize from {(height, width)} to {tuple(size)}")
+
+    fpn.F.interpolate = fixed_ratio
     try:
         with warnings.catch_warnings():
-            # The shape check above is meant to run only while tracing.
+            # The shape checks above are meant to run only while tracing.
             warnings.simplefilter("ignore", torch.jit.TracerWarning)
             traced = torch.jit.trace(Features().eval(), torch.zeros(1, 3, 480, 864), check_trace=False)
     finally:
         fpn.F.interpolate = original
-    low, high = PLAYER_INPUT_RANGE
-    shape = ct.Shape(shape=(ct.RangeDim(*PLAYER_BATCH_RANGE, default=1), 3,
+    low, high = BACKBONE_INPUT_RANGE
+    shape = ct.Shape(shape=(ct.RangeDim(*BACKBONE_BATCH_RANGE, default=1), 3,
                             ct.RangeDim(low, high, default=480), ct.RangeDim(low, high, default=864)))
     converted = ct.convert(
         traced, convert_to="mlprogram", minimum_deployment_target=ct.target.macOS13,
         inputs=[ct.TensorType(name="images", shape=shape)],
-        outputs=[ct.TensorType(name=f"features_{name}") for name in PLAYER_FEATURES],
+        outputs=[ct.TensorType(name=f"features_{name}") for name in names],
         compute_precision=ct.precision.FLOAT32, skip_model_load=True,
     )
     converted.user_defined_metadata["checkpoint_sha256"] = checksum
-    converted.user_defined_metadata["tennis_engine_model"] = "players"
+    converted.user_defined_metadata["tennis_engine_model"] = kind
     converted.user_defined_metadata["compute_precision"] = "float32"
-    converted.user_defined_metadata["features"] = json.dumps(PLAYER_FEATURES)
+    converted.user_defined_metadata["features"] = json.dumps(names)
     out.parent.mkdir(parents=True, exist_ok=True)
     converted.save(str(out))
+
+
+class CoreMLBackbone(torch.nn.Module):
+    """Run a detection backbone's feature maps through Core ML in float32.
+
+    Inputs outside the exported shape range use the original Torch backbone.
+    """
+
+    def __init__(self, kind: str, package: Path, weights_path: Path, fallback: torch.nn.Module) -> None:
+        super().__init__()
+        ct = _coremltools()
+        model = ct.models.MLModel(str(package), compute_units=ct.ComputeUnit.CPU_AND_GPU)
+        metadata = model.user_defined_metadata
+        if (metadata.get("tennis_engine_model") != kind or metadata.get("compute_precision") != "float32"
+                or json.loads(metadata.get("features", "[]")) != list(BACKBONE_FEATURES[kind])):
+            raise ValueError(f"Expected a tennis-engine {kind} backbone Core ML export")
+        with weights_path.open("rb") as checkpoint:
+            if file_digest(checkpoint, "sha256").hexdigest() != metadata.get("checkpoint_sha256"):
+                raise ValueError(f"Core ML package was exported from different {kind} weights")
+        self.coreml = model
+        self.fallback = fallback
+        self.out_channels = fallback.out_channels
+        self._features = BACKBONE_FEATURES[kind]
+        # Calls arrive from several detector threads. One at a time keeps
+        # the Core ML proxy single-threaded; the GPU serializes them anyway.
+        self._lock = threading.Lock()
+
+    def forward(self, images: torch.Tensor) -> OrderedDict[str, torch.Tensor]:
+        batch, _, height, width = images.shape
+        low, high = BACKBONE_INPUT_RANGE
+        if not (BACKBONE_BATCH_RANGE[0] <= batch <= BACKBONE_BATCH_RANGE[1]
+                and low <= height <= high and low <= width <= high):
+            return self.fallback(images)
+        inputs = {"images": np.ascontiguousarray(images.numpy(), dtype=np.float32)}
+        with self._lock:
+            outputs = self.coreml.predict(inputs)
+        return OrderedDict((name, torch.from_numpy(np.asarray(outputs[f"features_{name}"], dtype=np.float32)))
+                           for name in self._features)
+
+    def __deepcopy__(self, memo: dict) -> "CoreMLBackbone":
+        # Thread copies of a detector share one Core ML model.
+        return self
 
 
 def write_compute_plan(package: Path, out: Path, *, compute_units: str = "ALL") -> dict:

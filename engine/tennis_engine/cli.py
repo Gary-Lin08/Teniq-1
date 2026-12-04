@@ -94,11 +94,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     export = subcommands.add_parser("export-coreml", help="Convert a native checkpoint to Core ML offline")
     export.add_argument("--weights", type=Path, required=True,
-                        help="Checkpoint; for --model players, the TorchVision COCO_V1 detector state dict")
+                        help="Checkpoint; for --model players or pose, the TorchVision COCO_V1 state dict")
     export.add_argument("--out", type=Path, required=True)
-    export.add_argument("--model", choices=("tracknet", "court", "players"), default="tracknet")
+    export.add_argument("--model", choices=("tracknet", "court", "players", "pose"), default="tracknet")
     export.add_argument("--precision", choices=("float16", "float32", "mixed"),
-                        help="Core ML compute precision (default: float32 for players, float16 otherwise)")
+                        help="Core ML compute precision (default: float32 for players and pose, float16 otherwise)")
     export.add_argument("--compute-plan-out", type=Path, help="Write per-operation Core ML compute devices to JSON")
     export.add_argument("--coreml-compute-units", choices=COREML_COMPUTE_UNITS, default="ALL")
     plan = subcommands.add_parser("coreml-compute-plan", help="Inspect an existing Core ML package or compiled model")
@@ -414,7 +414,7 @@ def _export_coreml(args: argparse.Namespace) -> None:
     from .coreml import export_coreml
 
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    precision = args.precision or ("float32" if args.model == "players" else "float16")
+    precision = args.precision or ("float32" if args.model in ("players", "pose") else "float16")
     export_coreml(args.weights, args.out, kind=args.model, precision=precision)
     print(json.dumps({"mlpackage": str(args.out), "model": args.model, "precision": precision}))
     if args.compute_plan_out is not None:

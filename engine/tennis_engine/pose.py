@@ -1,5 +1,6 @@
 """Offline pose inference on candidate hit frames and shot classification rules."""
 
+import logging
 from collections import deque
 from collections.abc import Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -25,6 +26,7 @@ POSE_MODEL = "torchvision.keypointrcnn_resnet50_fpn.COCO_V1"
 POSE_WEIGHTS_UNAVAILABLE = "pose weights unavailable"
 # Torch releases the GIL during CPU inference, and crops are independent.
 _POSE_WORKERS = 3
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,16 @@ class PoseDetector:
         model = keypointrcnn_resnet50_fpn(weights=None, weights_backbone=None, min_size=384, max_size=640)
         model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
         self.model = model.to(self.device).eval()
+        self.backend = "torchvision"
+
+    def use_coreml_backbone(self, package: Path) -> None:
+        """Replace the CPU ResNet-50 FPN backbone with a float32 Core ML export."""
+        from .coreml import CoreMLBackbone
+
+        if self.device.type != "cpu":
+            raise ValueError("The Core ML pose backbone replaces the CPU model")
+        self.model.backbone = CoreMLBackbone("pose", package, self.weights_path(), self.model.backbone)
+        self.backend = "coreml"
 
     @torch.inference_mode()
     def detect(self, bgr: np.ndarray, player_box: Box) -> Pose | None:
@@ -118,6 +130,15 @@ def poses_at_shots(
         return {}, POSE_WEIGHTS_UNAVAILABLE
     except (ImportError, RuntimeError):
         return {}, "pose_inference_unavailable"
+    package = PoseDetector.weights_path().with_suffix(".mlpackage")
+    if not reference and package.is_dir():
+        # A float32 Core ML backbone exported next to the weights runs on the
+        # GPU. Poses agree with the CPU backbone to float rounding.
+        try:
+            detector.use_coreml_backbone(package)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            _log.warning("Could not load Core ML pose package %s. Using Torch. %s", package, exc)
+    timings.set_backend("pose", detector.backend)
     result: dict[int, dict[int, Pose]] = {}
     by_frame: dict[int, list[tuple[int, Box]]] = {}
     for contact, samples in requests.items():

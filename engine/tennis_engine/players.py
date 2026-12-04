@@ -1,12 +1,9 @@
 """Court-relative singles player selection and short-term IoU tracking."""
 
-import json
 import threading
-from collections import OrderedDict
 from collections.abc import Callable, Iterable, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
-from hashlib import file_digest
 from itertools import islice
 from math import dist
 from pathlib import Path
@@ -90,52 +87,6 @@ def detector_weights_cache() -> Path:
     return Path(torch.hub.get_dir()) / "checkpoints" / name
 
 
-class _CoreMLBackbone(torch.nn.Module):
-    """Run the detector's MobileNetV3-FPN features through Core ML in float32.
-
-    Inputs outside the exported shape range use the original Torch backbone.
-    """
-
-    def __init__(self, package: Path, weights_path: Path, fallback: torch.nn.Module) -> None:
-        super().__init__()
-        import coremltools as ct
-
-        from .coreml import PLAYER_BATCH_RANGE, PLAYER_FEATURES, PLAYER_INPUT_RANGE
-
-        model = ct.models.MLModel(str(package), compute_units=ct.ComputeUnit.CPU_AND_GPU)
-        metadata = model.user_defined_metadata
-        if (metadata.get("tennis_engine_model") != "players" or metadata.get("compute_precision") != "float32"
-                or json.loads(metadata.get("features", "[]")) != list(PLAYER_FEATURES)):
-            raise ValueError("Expected a tennis-engine player detector Core ML export")
-        with weights_path.open("rb") as checkpoint:
-            if file_digest(checkpoint, "sha256").hexdigest() != metadata.get("checkpoint_sha256"):
-                raise ValueError("Core ML package was exported from different detector weights")
-        self.coreml = model
-        self.fallback = fallback
-        self.out_channels = fallback.out_channels
-        self._features = PLAYER_FEATURES
-        self._batch = PLAYER_BATCH_RANGE
-        self._size = PLAYER_INPUT_RANGE
-        # Calls arrive from several detector threads. One at a time keeps
-        # the Core ML proxy single-threaded; the GPU serializes them anyway.
-        self._lock = threading.Lock()
-
-    def forward(self, images: torch.Tensor) -> OrderedDict[str, torch.Tensor]:
-        batch, _, height, width = images.shape
-        low, high = self._size
-        if not (self._batch[0] <= batch <= self._batch[1] and low <= height <= high and low <= width <= high):
-            return self.fallback(images)
-        inputs = {"images": np.ascontiguousarray(images.numpy(), dtype=np.float32)}
-        with self._lock:
-            outputs = self.coreml.predict(inputs)
-        return OrderedDict((name, torch.from_numpy(np.asarray(outputs[f"features_{name}"], dtype=np.float32)))
-                           for name in self._features)
-
-    def __deepcopy__(self, memo: dict) -> "_CoreMLBackbone":
-        # Thread copies of the detector share one Core ML model.
-        return self
-
-
 class PersonDetector:
     """Load official COCO weights from the Torch cache or an explicit local path."""
 
@@ -179,7 +130,9 @@ class PersonDetector:
         """Replace the CPU backbone before any detection runs."""
         if self.device.type != "cpu" or self._owner is not None:
             raise ValueError("The Core ML player backbone replaces an unused CPU detector")
-        self.model.backbone = _CoreMLBackbone(package, self.weights_path, self.model.backbone)
+        from .coreml import CoreMLBackbone
+
+        self.model.backbone = CoreMLBackbone("players", package, self.weights_path, self.model.backbone)
         self.backend = "coreml"
 
     def _thread_model(self) -> torch.nn.Module:

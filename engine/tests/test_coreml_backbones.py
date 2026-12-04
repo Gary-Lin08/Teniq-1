@@ -97,3 +97,32 @@ def test_coreml_backbone_matches_the_torch_backbone(tmp_path):
     assert deepcopy(detector.model).backbone is backbone
     image = (np.random.default_rng(0).random((540, 960, 3)) * 255).astype(np.uint8)
     assert isinstance(detector.detect(image), list)
+
+
+def test_coreml_pose_backbone_matches_the_torch_backbone(tmp_path):
+    from tennis_engine.coreml import export_coreml
+    from tennis_engine.pose import PoseDetector
+
+    _coco_weights()
+    weights = PoseDetector.weights_path()
+    if not weights.is_file():
+        pytest.skip("COCO keypoint weights absent from the Torch cache")
+    package = tmp_path / "pose.mlpackage"
+    export_coreml(weights, package, kind="pose", precision="float32")
+    detector = PoseDetector(torch.device("cpu"))
+    reference = detector.model.backbone
+    detector.use_coreml_backbone(package)
+    backbone = detector.model.backbone
+    generator = torch.Generator().manual_seed(1)
+    with torch.inference_mode():
+        # Player crops resize to a 384 px short side and pad to a multiple of 32.
+        for shape in ((1, 3, 640, 384), (1, 3, 384, 640)):
+            images = torch.rand(shape, generator=generator)
+            expected, actual = reference(images), backbone(images)
+            assert list(actual) == list(expected)
+            for name in expected:
+                assert actual[name].shape == expected[name].shape
+                assert torch.allclose(actual[name], expected[name], atol=1e-3, rtol=1e-3)
+    assert detector.backend == "coreml"
+    image = (np.random.default_rng(1).random((360, 200, 3)) * 255).astype(np.uint8)
+    detector.detect(image, (40., 60., 160., 300.))
