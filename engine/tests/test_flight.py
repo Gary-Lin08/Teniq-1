@@ -376,3 +376,28 @@ def test_single_state_integration_matches_the_array_path_bit_for_bit():
             for fast, array in zip(single, paired, strict=True):
                 assert fast.shape == (*np.broadcast_shapes(position.shape[:-1], speed.shape[:-1], times.shape), 3)
                 assert np.array_equal(fast.reshape(3), array.reshape(-1, 3)[0])
+
+
+def test_helper_processes_fit_the_same_shots(scene):
+    from tennis_engine import process_pool
+
+    matrix, court = scene
+    _, pixels, _, _ = simulate(matrix)
+    rng = np.random.default_rng(11)
+    points = [BallPoint(tuple(pixel + rng.normal(0, .45, 2)), .98) for pixel in pixels]
+    hits = [Shot(frame=frame, time_s=frame / FPS, player_id=None, position_px=points[frame].xy, reversal_deg=None)
+            for frame in (0, len(points) - 4)]
+    player = PlayerObservation(track_id=10, player_id=1, box_px=(10, 10, 20, 30), foot_m=(6, 20), confidence=.9)
+    args = points, hits, [], {0: [player]}, court
+    options = dict(fps=FPS, image_size=SIZE, camera_cuts=[], kind="singles", gap_s=.4)
+    process_pool.shutdown()
+    local = fit_shots(*args, **options)
+    process_pool.start(2)
+    try:
+        helped = fit_shots(*args, **options)
+        # A helper that could not take a job is retired, so both must remain.
+        assert len(process_pool._helpers) == 2
+    finally:
+        process_pool.shutdown()
+    assert [shot.model_dump_json() for shot in helped[0]] == [shot.model_dump_json() for shot in local[0]]
+    assert [bounce.model_dump_json() for bounce in helped[1]] == [bounce.model_dump_json() for bounce in local[1]]
