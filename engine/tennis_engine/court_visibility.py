@@ -1,5 +1,6 @@
 """Validate automatic court fits against camera geometry and visible painted lines."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -7,7 +8,7 @@ import cv2
 import numpy as np
 
 from .court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, Calibration, court_lines, project_points, white_line_mask
-from .court_alignment import measure_alignment
+from .court_alignment import PaintDistance, paint_mask
 
 MIN_CALIBRATED_FRACTION = .65
 CourtVerdict = Literal["visible", "not_visible", "fit_rejected"]
@@ -53,23 +54,42 @@ def valid_geometry(fit: Calibration, size: tuple[int, int]) -> bool:
     return bool(np.all(np.diff(centerline[:, 1]) > .027))
 
 
-def validate_court(fit: Calibration, frame: np.ndarray) -> CourtValidation:
+@dataclass(frozen=True)
+class FrameMaps:
+    """Frame-only inputs of validation, which callers may compute ahead of the fit."""
+    line_distance: Callable[[], np.ndarray]
+    paint: Callable[[], PaintDistance]
+
+
+def validate_court(fit: Calibration, frame: np.ndarray, maps: FrameMaps | None = None) -> CourtValidation:
     height, width = frame.shape[:2]
     if not valid_geometry(fit, (width, height)):
         return CourtValidation(False, "geometry")
-    validation = line_agreement(fit, frame)
+    validation = line_agreement(fit, frame, maps.line_distance() if maps is not None else None)
     if validation.accepted and fit.source in ("learned", "hough", "geometric"):
-        if not measure_alignment(frame, fit.court_to_image).automatic:
+        paint = maps.paint() if maps is not None else frame_paint(frame)
+        if not paint.measure(fit.court_to_image).automatic:
             return CourtValidation(False, "line_support", validation.line_support)
     return validation
 
 
-def line_agreement(fit: Calibration, frame: np.ndarray) -> CourtValidation:
-    """Compare projected lines to visible paint, including on a cropped court."""
-    height, width = frame.shape[:2]
+def line_distance(frame: np.ndarray) -> np.ndarray:
+    """Distance to white-line ridges at the fixed 960x540 validation scale."""
     # Fixed mask resolution keeps the ridge detector and tolerance scale consistent.
     resized = cv2.resize(frame, (960, 540), interpolation=cv2.INTER_AREA)
-    distance = cv2.distanceTransform(255 - white_line_mask(resized), cv2.DIST_L2, cv2.DIST_MASK_3)
+    return cv2.distanceTransform(255 - white_line_mask(resized), cv2.DIST_L2, cv2.DIST_MASK_3)
+
+
+def frame_paint(frame: np.ndarray) -> PaintDistance:
+    """The unmasked paint distance that ``measure_alignment`` scores against."""
+    return PaintDistance.from_mask(paint_mask(frame), ())
+
+
+def line_agreement(fit: Calibration, frame: np.ndarray, distance: np.ndarray | None = None) -> CourtValidation:
+    """Compare projected lines to visible paint, including on a cropped court."""
+    height, width = frame.shape[:2]
+    if distance is None:
+        distance = line_distance(frame)
     samples = project_points(_LINE_SAMPLES, fit.court_to_image) * [960 / width, 540 / height]
     finite = np.isfinite(samples).all(axis=1)
     pixels = np.rint(np.where(finite[:, None], samples, -1)).astype(int)

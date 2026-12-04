@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 from tennis_engine.court import calibrate, court_lines, project_points
-from tennis_engine.court_visibility import validate_court
+from tennis_engine.court_visibility import FrameMaps, frame_paint, line_distance, validate_court
 from tennis_engine.plausibility import plausible_bounce, plausible_hits
 from tennis_engine.ball import BallPoint
 from tennis_engine.court_track import CourtKeyframe, CourtSegment, CourtTrack
@@ -24,6 +24,21 @@ def test_plausible_homography_needs_visible_court_lines():
     assert plausible_bounce(BallPoint((630, 370), .95), fit)
     assert not plausible_bounce(BallPoint((630, 30), .95), fit)
 
+
+
+def test_precomputed_frame_maps_give_the_same_validation():
+    fit = calibrate([(400, 230), (850, 230), (1070, 640), (210, 640)])
+    shifted = calibrate([(408, 238), (858, 238), (1078, 648), (218, 648)])
+    misplaced = calibrate([(414, 244), (864, 244), (1084, 654), (224, 654)])
+    image = np.full((720, 1280, 3), (80, 135, 75), dtype=np.uint8)
+    for segment in court_lines():
+        start, end = np.rint(project_points(segment, fit.court_to_image)).astype(int)
+        cv2.line(image, start, end, (245, 245, 245), 3)
+    maps = FrameMaps(lambda: line_distance(image), lambda: frame_paint(image))
+    for candidate in (fit, shifted, misplaced):
+        assert validate_court(candidate, image, maps) == validate_court(candidate, image)
+    assert validate_court(shifted, image, maps).accepted
+    assert not validate_court(misplaced, image, maps).accepted
 
 def test_hit_gate_checks_reach_and_suppresses_peaks_by_time():
     points = [None] * 25
