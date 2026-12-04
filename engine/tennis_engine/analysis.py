@@ -34,7 +34,7 @@ from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
 from .players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, Detection, PersonDetector, Player,
-    detector_url,
+    detector_url, detector_weights_cache,
     court_foot, far_player_keyframes, hit_keyframes, interpolate_far_players, interpolate_players,
     player_keyframes, reusable_far_detections, sample_rally_far_players, select_singles_players,
 )
@@ -97,6 +97,7 @@ class AnalysisConfig:
     ball_sigma: Path | None = None
     ball_backend: str | None = None
     ball_package: Path | None = None
+    player_package: Path | None = None
     coreml_compute_units: str = "ALL"
     ball_batch_size: int = 2
     player_stride: int = PLAYER_STRIDE
@@ -205,14 +206,29 @@ def _detector(config: AnalysisConfig, warnings: list[str], reference: bool) -> P
     if not config.track_players:
         warnings.append("Player detection disabled.")
         return None
+    package = None if reference else config.player_package
+    if package is None and not reference:
+        # A float32 Core ML backbone exported next to the weights replaces
+        # the CPU backbone. Detections agree with it to float rounding.
+        weights = config.player_weights if config.player_weights is not None else detector_weights_cache()
+        package = weights.with_suffix(".mlpackage")
+        package = package if package.is_dir() else None
     try:
-        return PersonDetector(torch.device("cpu"), config.player_weights, download=config.download_detector,
-                              short_side=0 if reference else config.player_short_side)
+        detector = PersonDetector(torch.device("cpu"), config.player_weights, download=config.download_detector,
+                                  short_side=0 if reference else config.player_short_side)
     except (FileNotFoundError, ImportError, RuntimeError) as exc:
         if config.player_weights is not None or config.download_detector:
             raise
         warnings.append(f"Player detector unavailable: {exc}.")
         return None
+    if package is not None:
+        try:
+            detector.use_coreml_backbone(package)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            if config.player_package is not None:
+                raise ValueError(f"Could not load Core ML player package {package}. {exc}") from exc
+            warnings.append(f"Could not load Core ML player package {package}. Using Torch. {exc}")
+    return detector
 
 
 def _ball_coreml(config: AnalysisConfig, warnings: list[str]) -> CoreMLHeatmaps | None:
@@ -1052,7 +1068,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                         player.track_id, detection, foot, far_side=calibration is None and player.player_id == 2,
                     ))
     elif detector is not None:
-        timings.set_backend("players", "torchvision")
+        timings.set_backend("players", detector.backend)
         if not reference:
             observe(player_anchors)
         player_tracks = build_player_tracks()
@@ -1092,7 +1108,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                                           stride=stride, fps=fps or 30.)
                 selected = select_singles_players(player_tracks, clean, scene_starts, max_gap=max_gap, far_crop=True)
                 player_tracks = merge_far_players(selected, far, court_track, scene_starts)
-            timings.set_backend("players_far", "torchvision")
+            timings.set_backend("players_far", detector.backend)
         else:
             samples = sorted(i for i in far_player_keyframes(clean, count, scene_starts, stride=stride,
                                                             max_gap=max_gap, rally_only=True)
@@ -1123,7 +1139,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                         [a + b for a, b in zip(player_tracks, far_tracks, strict=True)], clean,
                         scene_starts, max_gap=max_gap, far_crop=True,
                     )
-                timings.set_backend("players_far", "torchvision")
+                timings.set_backend("players_far", detector.backend)
 
     with timings.measure("events"):
         can_measure = has_ball and reference_court is not None

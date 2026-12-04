@@ -166,6 +166,7 @@ def test_uncalibrated_video_reports_image_observations_only(tmp_path, monkeypatc
     peaks = iter([BallPoint((50 + 2 * i, 55), .95) for i in range(6)])
     monkeypatch.setattr(analysis, "decode_candidates", lambda *_, **__: [next(peaks)])
     monkeypatch.setattr(analysis, "_detector", lambda *_: SimpleNamespace(
+        backend="torchvision",
         detect=lambda _: [Detection((50, 30, 80, 70), .90)],
     ))
     weights = tmp_path / "weights.pt"

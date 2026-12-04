@@ -16,6 +16,8 @@ def _add_inference_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--coreml-compute-units", choices=COREML_COMPUTE_UNITS, default="ALL")
     parser.add_argument("--ball-batch-size", type=int, help="Torch sliding-window batch size (default: 2)")
     parser.add_argument("--player-stride", type=int, help="Player detector stride (default: 15)")
+    parser.add_argument("--player-package", type=Path,
+                        help="Core ML player detector backbone (default: next to the detector weights, if exported)")
     parser.add_argument("--player-short-side", type=int, help="CPU detector short side (default: 480, 0 for original)")
     parser.add_argument("--court-stride", type=int, help="Learned court stride when stable (default: 6)")
     parser.add_argument("--no-trajectory-cleaning", dest="trajectory_cleaning", action="store_false",
@@ -25,7 +27,7 @@ def _add_inference_options(parser: argparse.ArgumentParser) -> None:
 
 def _inference_options(args: argparse.Namespace) -> dict:
     return {key: getattr(args, key) for key in
-            ("ball_backend", "ball_package", "coreml_compute_units", "ball_batch_size",
+            ("ball_backend", "ball_package", "coreml_compute_units", "ball_batch_size", "player_package",
              "player_stride", "player_short_side", "court_stride", "sequential", "trajectory_cleaning")
             if getattr(args, key) is not None}
 
@@ -90,12 +92,13 @@ def build_parser() -> argparse.ArgumentParser:
     profile.add_argument("--reference", action="store_true", help="Measure the original inference paths")
     _add_inference_options(profile)
 
-    export = subcommands.add_parser("export-coreml", help="Convert a native heatmap checkpoint to Core ML offline")
-    export.add_argument("--weights", type=Path, required=True)
+    export = subcommands.add_parser("export-coreml", help="Convert a native checkpoint to Core ML offline")
+    export.add_argument("--weights", type=Path, required=True,
+                        help="Checkpoint; for --model players, the TorchVision COCO_V1 detector state dict")
     export.add_argument("--out", type=Path, required=True)
-    export.add_argument("--model", choices=("tracknet", "court"), default="tracknet")
-    export.add_argument("--precision", choices=("float16", "float32", "mixed"), default="float16",
-                        help="Core ML compute precision (default: float16)")
+    export.add_argument("--model", choices=("tracknet", "court", "players"), default="tracknet")
+    export.add_argument("--precision", choices=("float16", "float32", "mixed"),
+                        help="Core ML compute precision (default: float32 for players, float16 otherwise)")
     export.add_argument("--compute-plan-out", type=Path, help="Write per-operation Core ML compute devices to JSON")
     export.add_argument("--coreml-compute-units", choices=COREML_COMPUTE_UNITS, default="ALL")
     plan = subcommands.add_parser("coreml-compute-plan", help="Inspect an existing Core ML package or compiled model")
@@ -411,8 +414,9 @@ def _export_coreml(args: argparse.Namespace) -> None:
     from .coreml import export_coreml
 
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    export_coreml(args.weights, args.out, kind=args.model, precision=args.precision)
-    print(json.dumps({"mlpackage": str(args.out), "model": args.model, "precision": args.precision}))
+    precision = args.precision or ("float32" if args.model == "players" else "float16")
+    export_coreml(args.weights, args.out, kind=args.model, precision=precision)
+    print(json.dumps({"mlpackage": str(args.out), "model": args.model, "precision": precision}))
     if args.compute_plan_out is not None:
         _report_compute_plan(args.out, args.compute_plan_out, args.coreml_compute_units)
 

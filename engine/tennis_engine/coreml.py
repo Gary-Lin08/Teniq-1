@@ -1,6 +1,7 @@
 """Offline export and fixed-shape Core ML inference for the learned heatmaps."""
 
 import json
+import warnings
 from collections import Counter
 from collections.abc import Mapping
 from hashlib import file_digest
@@ -122,6 +123,11 @@ def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision
         raise ValueError(f"Unknown Core ML compute precision: {precision}")
     if precision == "mixed" and kind != "tracknet":
         raise ValueError("Mixed precision is available for TrackNet")
+    if kind == "players":
+        if precision != "float32":
+            raise ValueError("The player detector backbone keeps its detections only at float32")
+        _export_player_backbone(ct, weights, out)
+        return
     input_size = INPUT_SIZE
     io_dtype = np.float32
     with weights.open("rb") as source:
@@ -166,6 +172,68 @@ def export_coreml(weights: Path, out: Path, *, kind: str = "tracknet", precision
     for key in ("format", "base_channels", "steps", "run_kind", "arch", "input_size", "outputs_per_window"):
         if key in metadata:
             converted.user_defined_metadata[key] = str(metadata[key])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    converted.save(str(out))
+
+
+PLAYER_FEATURES = ("0", "1", "pool")
+PLAYER_INPUT_RANGE = (32, 4096)
+PLAYER_BATCH_RANGE = (1, 256)
+
+
+def _export_player_backbone(ct, weights: Path, out: Path) -> None:
+    """Export the COCO person detector's MobileNetV3-FPN backbone with flexible input shapes."""
+    import torch.nn.functional as F
+    import torchvision.ops.feature_pyramid_network as fpn
+    from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_fpn
+
+    with weights.open("rb") as source:
+        checksum = file_digest(source, "sha256").hexdigest()
+    model = fasterrcnn_mobilenet_v3_large_fpn(weights=None, weights_backbone=None)
+    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+    backbone = model.backbone.eval()
+
+    class Features(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.backbone = backbone
+
+        def forward(self, images: torch.Tensor) -> tuple[torch.Tensor, ...]:
+            features = self.backbone(images)
+            if tuple(features) != PLAYER_FEATURES:
+                raise RuntimeError(f"Unexpected detector features: {tuple(features)}")
+            return tuple(features.values())
+
+    def same_size(tensor: torch.Tensor, size=None, **_) -> torch.Tensor:
+        # Both FPN inputs of this backbone come from the last stage, so the
+        # top-down resize is an identity. Core ML cannot map a resize to a
+        # size read from another tensor when the input shape is flexible.
+        if tuple(tensor.shape[-2:]) != tuple(size):
+            raise RuntimeError("The detector FPN resizes between levels")
+        return tensor
+
+    original = fpn.F.interpolate
+    fpn.F.interpolate = same_size
+    try:
+        with warnings.catch_warnings():
+            # The shape check above is meant to run only while tracing.
+            warnings.simplefilter("ignore", torch.jit.TracerWarning)
+            traced = torch.jit.trace(Features().eval(), torch.zeros(1, 3, 480, 864), check_trace=False)
+    finally:
+        fpn.F.interpolate = original
+    low, high = PLAYER_INPUT_RANGE
+    shape = ct.Shape(shape=(ct.RangeDim(*PLAYER_BATCH_RANGE, default=1), 3,
+                            ct.RangeDim(low, high, default=480), ct.RangeDim(low, high, default=864)))
+    converted = ct.convert(
+        traced, convert_to="mlprogram", minimum_deployment_target=ct.target.macOS13,
+        inputs=[ct.TensorType(name="images", shape=shape)],
+        outputs=[ct.TensorType(name=f"features_{name}") for name in PLAYER_FEATURES],
+        compute_precision=ct.precision.FLOAT32, skip_model_load=True,
+    )
+    converted.user_defined_metadata["checkpoint_sha256"] = checksum
+    converted.user_defined_metadata["tennis_engine_model"] = "players"
+    converted.user_defined_metadata["compute_precision"] = "float32"
+    converted.user_defined_metadata["features"] = json.dumps(PLAYER_FEATURES)
     out.parent.mkdir(parents=True, exist_ok=True)
     converted.save(str(out))
 
