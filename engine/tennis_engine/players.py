@@ -1,6 +1,8 @@
 """Court-relative singles player selection and short-term IoU tracking."""
 
+import threading
 from collections.abc import Callable, Iterable, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
 from itertools import islice
 from math import dist
@@ -103,37 +105,54 @@ class PersonDetector:
         else:
             model = fasterrcnn_mobilenet_v3_large_fpn(weights=weights, weights_backbone=None)
         self.model = model.to(self.device).eval()
+        # Each call sets the input size on the model. Threads other than the
+        # first caller run their own copy so concurrent calls cannot interfere.
+        self._owner: int | None = None
+        self._copies = threading.local()
+        self._copy_lock = threading.Lock()
         self.min_size = model.transform.min_size
         self.max_size = model.transform.max_size
         self.rpn_proposals = model.rpn._post_nms_top_n["testing"]
         self.short_side = short_side
         self.person_class = weights.meta["categories"].index("person")
 
+    def _thread_model(self) -> torch.nn.Module:
+        model = getattr(self._copies, "model", None)
+        if model is None:
+            with self._copy_lock:
+                if self._owner is None:
+                    self._owner = threading.get_ident()
+                model = self.model if self._owner == threading.get_ident() else deepcopy(self.model)
+            self._copies.model = model
+        return model
+
     @torch.inference_mode()
     def detect(self, bgr: np.ndarray, minimum_score: float | None = None, *, scale: float = 1.) -> list[Detection]:
+        model = self._thread_model()
         if minimum_score is None:
             minimum_score = PLAYER_SCORE if self.short_side else .65
         # TorchVision maps output boxes back to crop coordinates.
         height, width = bgr.shape[:2]
         if scale != 1.:
-            self.model.transform.min_size = (round(scale * min(height, width)),)
-            self.model.transform.max_size = round(scale * max(height, width))
-            self.model.rpn._post_nms_top_n["testing"] = 160
+            model.transform.min_size = (round(scale * min(height, width)),)
+            model.transform.max_size = round(scale * max(height, width))
+            model.rpn._post_nms_top_n["testing"] = 160
         else:
-            self.model.transform.min_size = ((min(self.short_side, height, width),)
+            model.transform.min_size = ((min(self.short_side, height, width),)
                                              if self.short_side else self.min_size)
-            self.model.transform.max_size = self.max_size
-            self.model.rpn._post_nms_top_n["testing"] = self.rpn_proposals
-        return self._detect_images([bgr], minimum_score)[0]
+            model.transform.max_size = self.max_size
+            model.rpn._post_nms_top_n["testing"] = self.rpn_proposals
+        return self._detect_images(model, [bgr], minimum_score)[0]
 
-    def _detect_images(self, frames: Sequence[np.ndarray], minimum_score: float) -> list[list[Detection]]:
+    def _detect_images(self, model: torch.nn.Module, frames: Sequence[np.ndarray],
+                       minimum_score: float) -> list[list[Detection]]:
         images = []
         for frame in frames:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             image = torch.from_numpy(rgb).permute(2, 0, 1).to(self.device, dtype=torch.float32) / 255
             images.append(image)
         results = []
-        for output in self.model(images):
+        for output in model(images):
             people = (output["labels"] == self.person_class) & (output["scores"] >= minimum_score)
             boxes = output["boxes"][people].cpu().tolist()
             scores = output["scores"][people].cpu().tolist()
@@ -143,11 +162,12 @@ class PersonDetector:
     @torch.inference_mode()
     def detect_far_batch(self, crops: Sequence[np.ndarray]) -> list[list[Detection]]:
         width, height = FAR_CROP_SIZE
-        self.model.transform.min_size = (height,)
-        self.model.transform.max_size = width
-        self.model.rpn._post_nms_top_n["testing"] = 120
+        model = self._thread_model()
+        model.transform.min_size = (height,)
+        model.transform.max_size = width
+        model.rpn._post_nms_top_n["testing"] = 120
         images = [cv2.resize(image, FAR_CROP_SIZE, interpolation=cv2.INTER_LINEAR) for image in crops]
-        return self._detect_images(images, PLAYER_SCORE)
+        return self._detect_images(model, images, PLAYER_SCORE)
 
     def detect_far(self, image: np.ndarray, court: Calibration, focus: Player | None = None) -> list[Detection]:
         """Search the far-court run-off and a band beyond the net in source pixels."""
