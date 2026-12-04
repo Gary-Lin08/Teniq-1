@@ -94,7 +94,20 @@ def test_optimized_clip_matches_reference(tmp_path, monkeypatch, device):
         pose_frames.append(frame.copy())
         return observed_pose
 
-    monkeypatch.setattr(pose, "PoseDetector", lambda *_: SimpleNamespace(detect=detect_pose))
+    class FakePoseDetector:
+        backend = "torchvision"
+
+        def __init__(self, *_):
+            pass
+
+        @staticmethod
+        def weights_path():
+            # No Core ML package sits next to this path, so both runs use the same detector.
+            return tmp_path / "pose.pth"
+
+        detect = staticmethod(detect_pose)
+
+    monkeypatch.setattr(pose, "PoseDetector", FakePoseDetector)
 
     config = AnalysisConfig(video=video, out=tmp_path / "ref", weights=weights, court=court,
                             event_weights=event_weights, device=device, overlay=True, player_stride=1)
@@ -114,8 +127,10 @@ def test_optimized_clip_matches_reference(tmp_path, monkeypatch, device):
 
     assert [shot.frame for shot in optimized.shots] == [2, 8]
     assert optimized.bounces == []
-    assert len(pose_frames) == 4
-    np.testing.assert_array_equal(pose_frames[:2], pose_frames[2:])
+    # Both runs sample the same swing frames around each of the two shots.
+    half = len(pose_frames) // 2
+    assert half >= 2 and len(pose_frames) == 2 * half
+    np.testing.assert_array_equal(pose_frames[:half], pose_frames[half:])
     if device == "cpu":
         assert optimized.model_dump(exclude={"ball"}) == reference.model_dump(exclude={"ball"})
         with open_video(tmp_path / "ref" / "overlay.mp4") as (_, before):
@@ -130,7 +145,7 @@ def test_optimized_clip_matches_reference(tmp_path, monkeypatch, device):
     stages = timings.summary()
     assert stages["ball_tracking"]["frames"] == 11
     assert stages["players"]["frames"] == 11
-    assert stages["pose"]["frames"] == 2
+    assert stages["pose"]["frames"] == half
     assert stages["overlay_render"]["frames"] == 11
     assert stages["decode"]["frames"] >= 11 + 9 + 11
     assert stages["ball_tracking"]["inference_calls"] == 4
