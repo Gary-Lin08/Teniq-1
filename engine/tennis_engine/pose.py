@@ -1,6 +1,8 @@
 """Offline pose inference on candidate hit frames and shot classification rules."""
 
+from collections import deque
 from collections.abc import Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from math import ceil, dist, floor, hypot
 from pathlib import Path
@@ -21,6 +23,8 @@ from .weights_download import cache_path, ensure_weights
 
 POSE_MODEL = "torchvision.keypointrcnn_resnet50_fpn.COCO_V1"
 POSE_WEIGHTS_UNAVAILABLE = "pose weights unavailable"
+# Torch releases the GIL during CPU inference, and crops are independent.
+_POSE_WORKERS = 3
 
 
 @dataclass(frozen=True)
@@ -123,19 +127,28 @@ def poses_at_shots(
         return {}, None
     indices = sorted(by_frame)
     options = {} if reference else {"frame_indices": indices}
-    with timings.video(open_video, video, **options) as (_, frames):
-        pairs = enumerate(frames) if reference else zip(indices, frames)
-        for index, image in pairs:
-            inferred: dict[Box, Pose | None] = {}
-            for contact, box in by_frame.get(index, ()):
-                with timings.measure("pose", 1):
-                    if box not in inferred:
-                        inferred[box] = detector.detect(image, box)
-                    pose = inferred[box]
-                    if pose is not None:
-                        result.setdefault(contact, {})[index - contact] = pose
-            if index == indices[-1]:
-                break
+    inferred: dict[tuple[int, Box], Future] = {}
+    order: list[tuple[int, int, Box]] = []
+    with ThreadPoolExecutor(max_workers=_POSE_WORKERS, thread_name_prefix="pose") as pool:
+        with timings.video(open_video, video, **options) as (_, frames):
+            pairs = enumerate(frames) if reference else zip(indices, frames)
+            # Bound the decoded frames held by queued crops.
+            in_flight: deque[Future] = deque()
+            for index, image in pairs:
+                for contact, box in by_frame.get(index, ()):
+                    if (index, box) not in inferred:
+                        inferred[index, box] = future = pool.submit(detector.detect, image, box)
+                        in_flight.append(future)
+                    order.append((contact, index, box))
+                while len(in_flight) > 2 * _POSE_WORKERS:
+                    in_flight.popleft().result()
+                if index == indices[-1]:
+                    break
+        for contact, index, box in order:
+            with timings.measure("pose", 1):
+                pose = inferred[index, box].result()
+                if pose is not None:
+                    result.setdefault(contact, {})[index - contact] = pose
     return result, None
 
 
