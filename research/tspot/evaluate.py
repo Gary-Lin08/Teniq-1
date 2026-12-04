@@ -17,8 +17,12 @@ from .model import Spotter, autocast_context
 @torch.inference_mode()
 def evaluate(model: Spotter, dataset: TennisDataset, device: torch.device,
              dtype: str = 'bf16', batch_size: int = 1, workers: int = 0,
-             output: str | Path | None = None, nms_window: int = 1) -> dict:
+             output: str | Path | None = None, nms_window: int = 1,
+             flip_average: bool = False) -> dict:
     """Average overlapping softmax scores; padded frames never get support.
+
+    With `flip_average`, each window is also run mirrored left-right and the two probability
+    maps are averaged (the six classes are near/far court events, unchanged by a mirror).
 
     Output scores are probabilities. Selection metric follows reference training:
     mean raw (pre-NMS) mAP at tolerances 1,2,4, with no test-set selection.
@@ -37,7 +41,12 @@ def evaluate(model: Spotter, dataset: TennisDataset, device: torch.device,
             frames = prepare_batch(batch, device)
             with autocast_context(device, dtype):
                 logits = model(frames)['logits']
-            probabilities = logits.float().softmax(-1).cpu().numpy()
+            probabilities = logits.float().softmax(-1)
+            if flip_average:
+                with autocast_context(device, dtype):
+                    mirrored = model(frames.flip(-1))['logits']
+                probabilities = (probabilities + mirrored.float().softmax(-1)) / 2
+            probabilities = probabilities.cpu().numpy()
             for i, video in enumerate(batch['video']):
                 start = int(batch['start'][i])
                 lo, hi = max(0, start), min(len(sums[video]), start + dataset.length)
@@ -93,6 +102,8 @@ def main():
     parser.add_argument('--batch-size', type=int, default=1)
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--nms-window', type=int, default=1)
+    parser.add_argument('--flip-average', action='store_true',
+                        help='average each window with its left-right mirror')
     args = parser.parse_args()
     torch.set_num_threads(2)
     checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=False)
@@ -108,7 +119,7 @@ def main():
                             count_cache=Path(args.output) / 'frame-counts',
                             done_records=args.done_records, offsets=args.offsets, raw=True)
     result = evaluate(model, dataset, torch.device(args.device), args.dtype,
-                      args.batch_size, args.workers, args.output, args.nms_window)
+                      args.batch_size, args.workers, args.output, args.nms_window, args.flip_average)
     print(json.dumps(result, indent=2))
 
 

@@ -45,6 +45,7 @@ def main():
     parser.add_argument("--replicates", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=20261202)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--extra-level", type=float, help="also report the interval at this confidence level, e.g. 0.9833")
     parser.add_argument("--out")
     args = parser.parse_args()
     labels = json.loads(Path(args.labels).read_text())
@@ -72,9 +73,10 @@ def main():
               "rule": args.rule, "reference_rule": args.reference_rule, "units": "fraction",
               "bootstrap": {"unit": "clip", "paired": True, "replicates": args.replicates, "seed": args.seed}, "tolerances": {}}
 
-    def interval(values):
+    def interval(values, level=.95):
         values = sorted(values)
-        return [values[int(.025 * len(values))], values[int(.975 * len(values)) - 1]]
+        low, high = (1 - level) / 2, (1 + level) / 2
+        return [values[int(low * len(values))], values[max(0, int(round(high * len(values))) - 1)]]
 
     for j, t in enumerate(tolerances):
         a, b = [d[0][j] for d in draws], [d[1][j] for d in draws]
@@ -84,6 +86,8 @@ def main():
             "difference": float(pa[j] - pb[j]), "difference_ci95": interval(diff),
             "share_of_replicates_above_zero": sum(v > 0 for v in diff) / len(diff)}
         row = report["tolerances"][f"mAP@{t}"]
+        if args.extra_level:
+            row["difference_ci_extra"] = {"level": args.extra_level, "interval": interval(diff, args.extra_level)}
         print(f"@{t}  ours {row['ours'] * 100:6.2f}  ref {row['reference'] * 100:6.2f}  d {row['difference'] * 100:+.2f} "
               f"[{row['difference_ci95'][0] * 100:+.2f}, {row['difference_ci95'][1] * 100:+.2f}]  P(d>0) {row['share_of_replicates_above_zero']:.3f}")
     if args.out:

@@ -163,6 +163,35 @@ class DataTests(unittest.TestCase):
         self.assertEqual(result['tolerances'], [0, 1, 2, 4])
         self.assertTrue((output / 'events.nms.json.gz').is_file())
 
+    def test_flip_average_is_the_mean_of_both_views(self):
+        class LeftBright(nn.Module):
+            # Depends on which half of the picture is brighter, so a mirror changes the output.
+            def forward(self, x):
+                logits = x.new_zeros(x.shape[0], x.shape[1], 7)
+                width = x.shape[-1]
+                logits[..., 1] = 3 * (x[..., :width // 2].mean((-3, -2, -1)) - x[..., width // 2:].mean((-3, -2, -1)))
+                return {'logits': logits}
+        class Mirrored(LeftBright):
+            def forward(self, x):
+                return super().forward(x.flip(-1))
+        dataset = TennisDataset(self.labels, self.root, CLASSES, length=8, stride=4)
+        def run(model, name, flip):
+            evaluate(model, dataset, torch.device('cpu'), dtype='fp32', batch_size=2, output=self.root / name, flip_average=flip)
+            return np.load(self.root / name / 'scores' / f'{self.video}.npz')['scores']
+        import tspot.evaluate as module
+        prepare = module.prepare_batch
+        def lopsided(batch, device):
+            frames = prepare(batch, device).clone()
+            frames[..., :frames.shape[-1] // 2] += 1
+            return frames
+        module.prepare_batch = lopsided
+        try:
+            plain, mirror, both = run(LeftBright(), 'plain', False), run(Mirrored(), 'mirror', False), run(LeftBright(), 'both', True)
+        finally:
+            module.prepare_batch = prepare
+        self.assertGreater(np.abs(plain - mirror).max(), .1)
+        np.testing.assert_allclose(both, (plain + mirror) / 2, atol=1e-6)
+
 
 class ModelTests(unittest.TestCase):
     def test_forward_backward_regnet400_both_temporal_modes(self):

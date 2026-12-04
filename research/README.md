@@ -22,14 +22,20 @@ broadcast footage; neither licence is confirmed, so weights trained on them are 
 
 ## Results in one paragraph
 
-`docs/claims.md` is the authority; every statement elsewhere has to match it. As of 2026-12-03:
+`docs/claims.md` is the authority; every statement elsewhere has to match it. As of 2026-12-04:
 the ball tracker scores F1 96.2 % on the TrackNet test games against 95.6 % for the WASB authors'
 weights on the same clips, a paired difference of +0.64 whose 95 % interval [-0.09, +1.41]
-includes zero, so it is on par with, not ahead of, the strongest published model (a pre-registered three-seed ensemble did not change that: +0.34, [-0.54, +1.21]). The video spotter
-(since 2026-12-03 a pre-registered five-model ensemble) scores mAP@1 97.20 on the E2E-Spot tennis test split **on our own copies of the videos**: significantly
-above the re-run E2E-Spot checkpoint (96.02; +1.18, [+0.99, +1.38]) and the re-run T-DEED
-checkpoint (96.87; +0.33, [+0.15, +0.52]), and on par with the re-run AdaSpot checkpoint (97.05; +0.15,
-[-0.01, +0.34]); AdaSpot is significantly higher at exact-frame tolerance, so no state-of-the-art claim is made. These numbers are not comparable with numbers printed
+includes zero, so it is on par with, not ahead of, the strongest published model (a pre-registered
+three-seed ensemble did not change that: +0.34, [-0.54, +1.21]). The video spotter (a five-model
+ensemble run at window stride 25, adopted under a pre-registration) scores mAP 97.30 at one-frame
+tolerance on the E2E-Spot tennis test split **on our own copies of the videos**. That is
+significantly above the re-runs of every compared model: AdaSpot (97.05; paired difference +0.25,
+95 % interval [+0.09, +0.44], and [+0.05, +0.48] after correcting for the three times the test
+split was scored), T-DEED (96.87; +0.43, [+0.26, +0.61]) and E2E-Spot (96.02; +1.29,
+[+1.09, +1.48]). The lead holds at one-frame tolerance only: at exact-frame tolerance AdaSpot is
+significantly higher (71.53 against 68.87), with hard NMS on both sides the corrected interval
+against AdaSpot includes zero, and ours is five models at about ten times the computation of a
+single model, each opponent being one model. These numbers are not comparable with numbers printed
 in papers, because the same published model loses about a point on our copies. On amateur phone
 video both video spotters produce essentially no detections without fine-tuning. Some results are
 still pending and carry no numbers yet.

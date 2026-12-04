@@ -1,0 +1,123 @@
+{
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-800/eval-test-s25",
+  "/root/autodl-tmp/runs/tspot-final-400/eval-test-s25",
+  "/root/autodl-tmp/runs/tspot-final-800-s1/eval-test-s25",
+  "/root/autodl-tmp/runs/tspot-final-800-s2/eval-test-s25",
+  "/root/autodl-tmp/runs/tspot-final-800-s3/eval-test-s25"
+ ],
+ "reference": "/root/autodl-tmp/align/aligned-test.recall.json.gz",
+ "rule": "snms2",
+ "reference_rule": "snms2",
+ "units": "fraction",
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 10000,
+  "seed": 20261203
+ },
+ "tolerances": {
+  "mAP@0": {
+   "ours": 0.6887306763422959,
+   "ours_ci95": [
+    0.678721197578251,
+    0.7016542977215056
+   ],
+   "reference": 0.6340828971955216,
+   "reference_ci95": [
+    0.6237017985593323,
+    0.6471523670288
+   ],
+   "difference": 0.05464777914677432,
+   "difference_ci95": [
+    0.04735813460095761,
+    0.06219265038048194
+   ],
+   "share_of_replicates_above_zero": 1.0,
+   "difference_ci_extra": {
+    "level": 0.9833,
+    "interval": [
+     0.045752791658771885,
+     0.06396259264180981
+    ]
+   }
+  },
+  "mAP@1": {
+   "ours": 0.9730367552196654,
+   "ours_ci95": [
+    0.969851814963187,
+    0.9763842208025907
+   ],
+   "reference": 0.9601851391655719,
+   "reference_ci95": [
+    0.9563671177486094,
+    0.9642597336661333
+   ],
+   "difference": 0.012851616054093462,
+   "difference_ci95": [
+    0.010909734567557727,
+    0.014828883242608448
+   ],
+   "share_of_replicates_above_zero": 1.0,
+   "difference_ci_extra": {
+    "level": 0.9833,
+    "interval": [
+     0.010490436302187378,
+     0.01526136490958463
+    ]
+   }
+  },
+  "mAP@2": {
+   "ours": 0.9803472564776815,
+   "ours_ci95": [
+    0.9775755086918454,
+    0.9832124035447305
+   ],
+   "reference": 0.9750972497744855,
+   "reference_ci95": [
+    0.9720296015903962,
+    0.9783740619016753
+   ],
+   "difference": 0.005250006703195975,
+   "difference_ci95": [
+    0.004010889174860921,
+    0.006451034359617358
+   ],
+   "share_of_replicates_above_zero": 1.0,
+   "difference_ci_extra": {
+    "level": 0.9833,
+    "interval": [
+     0.0037464814796597246,
+     0.006726455548319077
+    ]
+   }
+  },
+  "mAP@4": {
+   "ours": 0.9816334983888608,
+   "ours_ci95": [
+    0.978918810926887,
+    0.9844179257581188
+   ],
+   "reference": 0.9780933382331112,
+   "reference_ci95": [
+    0.9751258115480574,
+    0.9812568151854789
+   ],
+   "difference": 0.00354016015574965,
+   "difference_ci95": [
+    0.002337286713528286,
+    0.004699420987255065
+   ],
+   "share_of_replicates_above_zero": 1.0,
+   "difference_ci_extra": {
+    "level": 0.9833,
+    "interval": [
+     0.00209810767360874,
+     0.004986808631413209
+    ]
+   }
+  }
+ }
+}

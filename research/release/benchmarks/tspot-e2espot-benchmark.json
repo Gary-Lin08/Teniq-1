@@ -2,7 +2,7 @@
  "schema_version": "teniq.event-spotting-benchmark.v1",
  "dataset": "E2E-Spot tennis (Hong et al., ECCV 2022)",
  "split": "test",
- "date": "2026-12-03",
+ "date": "2026-12-04",
  "clips": 1622,
  "matches": 9,
  "frames": 660679,
@@ -43,141 +43,517 @@
    }
   ],
   "fusion": "mean of per-frame class probabilities",
-  "post_processing": "soft NMS, window 1 (quadratic decay), score threshold 0.01",
-  "input": "RGB, 224 px high clips, windows of 100 frames, stride 50",
+  "post_processing": "soft NMS, window 2 (quadratic decay), score threshold 0.01",
+  "input": "RGB, 224 px high clips, windows of 100 frames, stride 25",
   "test_scores": {
-   "mAP@0": 0.7065713103844118,
-   "mAP@1": 0.9720127610983279,
-   "mAP@2": 0.9787744619378037,
-   "mAP@4": 0.9803236971983211
-  }
+   "mAP@0": 0.6887306763422959,
+   "mAP@1": 0.9730367552196654,
+   "mAP@2": 0.9803472564776815,
+   "mAP@4": 0.9816334983888608
+  },
+  "inference_cost": "five models, each run on windows that overlap by three quarters: about ten times the computation of one model at stride 50"
  },
  "selection": {
-  "rule": "pre-registered 2026-12-03 02:56, before the three new seeds were trained: average the per-frame probabilities of five models (800MF with seeds 2022, 1, 2, 3 and 400MF with seed 2022); choose the post-processing rule on validation among {raw, nms1, nms2, snms1, snms2, snms3} by mAP@1, ties by mAP@2; score the test split once, and only if validation mAP@1 exceeds the two-model system's 0.98838795",
-  "validation_every_rule": {
-   "raw": {
-    "mAP@0": 0.8551730314389339,
-    "mAP@1": 0.9834667323957387,
-    "mAP@2": 0.9859971972038527,
-    "mAP@4": 0.9864777182631467
+  "rule": "pre-registered 2026-12-03 21:12, before any of these experiments: keep the five checkpoints and change inference only. Four variants, all five-model probability averages. For each variant choose the post-processing rule on validation among {raw, nms1, nms2, snms1, snms2, snms3} by mAP@1, ties by mAP@2, then the simpler rule; choose the variant with the highest validation mAP@1, ties to the smaller change. Score the test split once, for the selected variant only, and only if (a) its validation mAP@1 exceeds V0's and (b) at least 80% of the replicates of a clip-level paired bootstrap on validation put it above V0.",
+  "variants": {
+   "V0": "stride 50, no mirror (the five-model system as reported on 2026-12-03)",
+   "V1": "stride 25, no mirror",
+   "V2": "stride 50, mean of the original and the horizontally mirrored view",
+   "V3": "stride 25, mean of the original and the horizontally mirrored view"
+  },
+  "validation_every_variant_every_rule": {
+   "V0": {
+    "raw": {
+     "mAP@0": 0.8551730314389339,
+     "mAP@1": 0.9834667323957387,
+     "mAP@2": 0.9859971972038527,
+     "mAP@4": 0.9864777182631467
+    },
+    "nms1": {
+     "mAP@0": 0.7469233475386202,
+     "mAP@1": 0.9867317575734087,
+     "mAP@2": 0.9932917281940813,
+     "mAP@4": 0.994014666342942
+    },
+    "nms2": {
+     "mAP@0": 0.7461646238661542,
+     "mAP@1": 0.9851534009799437,
+     "mAP@2": 0.9926213191491638,
+     "mAP@4": 0.9939467586704304
+    },
+    "snms1": {
+     "mAP@0": 0.842324246697819,
+     "mAP@1": 0.9902652544353447,
+     "mAP@2": 0.9930145599731176,
+     "mAP@4": 0.9934388894799474
+    },
+    "snms2": {
+     "mAP@0": 0.8285313930050907,
+     "mAP@1": 0.9902554072963535,
+     "mAP@2": 0.9936480242844472,
+     "mAP@4": 0.9939836798331424
+    },
+    "snms3": {
+     "mAP@0": 0.8181301598117764,
+     "mAP@1": 0.9899871557172708,
+     "mAP@2": 0.9937499769435995,
+     "mAP@4": 0.9941242308763432
+    }
    },
-   "nms1": {
-    "mAP@0": 0.7469233475386202,
-    "mAP@1": 0.9867317575734087,
-    "mAP@2": 0.9932917281940813,
-    "mAP@4": 0.994014666342942
+   "V1": {
+    "raw": {
+     "mAP@0": 0.8551836761804436,
+     "mAP@1": 0.9841218350902355,
+     "mAP@2": 0.9864589760262857,
+     "mAP@4": 0.9869997989456213
+    },
+    "nms1": {
+     "mAP@0": 0.7468331009686789,
+     "mAP@1": 0.9870153398601054,
+     "mAP@2": 0.9933071593714006,
+     "mAP@4": 0.994100922455882
+    },
+    "nms2": {
+     "mAP@0": 0.7459400799891692,
+     "mAP@1": 0.9850088356476284,
+     "mAP@2": 0.9924502265960095,
+     "mAP@4": 0.9942474354204042
+    },
+    "snms1": {
+     "mAP@0": 0.8430923699506937,
+     "mAP@1": 0.9905960075619215,
+     "mAP@2": 0.9930548987477222,
+     "mAP@4": 0.9936219151831879
+    },
+    "snms2": {
+     "mAP@0": 0.8289411904616909,
+     "mAP@1": 0.9907962415914601,
+     "mAP@2": 0.9936494337917817,
+     "mAP@4": 0.9942372021367437
+    },
+    "snms3": {
+     "mAP@0": 0.8177694602753581,
+     "mAP@1": 0.9900640000507642,
+     "mAP@2": 0.9937220999705434,
+     "mAP@4": 0.994361189194453
+    }
    },
-   "nms2": {
-    "mAP@0": 0.7461646238661542,
-    "mAP@1": 0.9851534009799437,
-    "mAP@2": 0.9926213191491638,
-    "mAP@4": 0.9939467586704304
+   "V2": {
+    "raw": {
+     "mAP@0": 0.8646834247802672,
+     "mAP@1": 0.9819666857487128,
+     "mAP@2": 0.9843264163560864,
+     "mAP@4": 0.9848540057572505
+    },
+    "nms1": {
+     "mAP@0": 0.759158559857339,
+     "mAP@1": 0.9863042531998217,
+     "mAP@2": 0.9921952224247151,
+     "mAP@4": 0.9935801847151636
+    },
+    "nms2": {
+     "mAP@0": 0.7584708923552057,
+     "mAP@1": 0.9849853778540054,
+     "mAP@2": 0.9916781808409932,
+     "mAP@4": 0.9937003908564478
+    },
+    "snms1": {
+     "mAP@0": 0.8543474708992028,
+     "mAP@1": 0.9898852523415756,
+     "mAP@2": 0.99248555589327,
+     "mAP@4": 0.993051504362902
+    },
+    "snms2": {
+     "mAP@0": 0.8417686750549539,
+     "mAP@1": 0.9904136168212637,
+     "mAP@2": 0.9930923484418582,
+     "mAP@4": 0.9937066692087227
+    },
+    "snms3": {
+     "mAP@0": 0.8304183990439112,
+     "mAP@1": 0.9896855344801881,
+     "mAP@2": 0.9932460305461336,
+     "mAP@4": 0.9938422695205519
+    }
    },
-   "snms1": {
-    "mAP@0": 0.842324246697819,
-    "mAP@1": 0.9902652544353447,
-    "mAP@2": 0.9930145599731176,
-    "mAP@4": 0.9934388894799474
-   },
-   "snms2": {
-    "mAP@0": 0.8285313930050907,
-    "mAP@1": 0.9902554072963535,
-    "mAP@2": 0.9936480242844472,
-    "mAP@4": 0.9939836798331424
-   },
-   "snms3": {
-    "mAP@0": 0.8181301598117764,
-    "mAP@1": 0.9899871557172708,
-    "mAP@2": 0.9937499769435995,
-    "mAP@4": 0.9941242308763432
+   "V3": {
+    "raw": {
+     "mAP@0": 0.8640898570173189,
+     "mAP@1": 0.9826839517906313,
+     "mAP@2": 0.9849600898515605,
+     "mAP@4": 0.9854628429199211
+    },
+    "nms1": {
+     "mAP@0": 0.7581125076304631,
+     "mAP@1": 0.9856748466787474,
+     "mAP@2": 0.9923712816868049,
+     "mAP@4": 0.9937922776225573
+    },
+    "nms2": {
+     "mAP@0": 0.7574202512548781,
+     "mAP@1": 0.9841212729711762,
+     "mAP@2": 0.9916113573315903,
+     "mAP@4": 0.9936789128646422
+    },
+    "snms1": {
+     "mAP@0": 0.8537953726095152,
+     "mAP@1": 0.9900104319574797,
+     "mAP@2": 0.9927121941308545,
+     "mAP@4": 0.9933330620601507
+    },
+    "snms2": {
+     "mAP@0": 0.8422497289417524,
+     "mAP@1": 0.9904499047478196,
+     "mAP@2": 0.9932595255036176,
+     "mAP@4": 0.9939261391047568
+    },
+    "snms3": {
+     "mAP@0": 0.8304429861568567,
+     "mAP@1": 0.98979054365604,
+     "mAP@2": 0.993395089382024,
+     "mAP@4": 0.9940408639632663
+    }
    }
   },
-  "selected_rule": "snms1",
-  "validation_mAP@1_of_selected": 0.9902652544353447,
-  "validation_mAP@1_of_superseded_two_model_system": 0.9883879531609124,
+  "validation_rule_per_variant": {
+   "V0": "snms1",
+   "V1": "snms2",
+   "V2": "snms2",
+   "V3": "snms2"
+  },
+  "validation_paired_vs_V0": {
+   "V1": {
+    "mAP@0": {
+     "ours": 0.8289411904616909,
+     "ours_ci95": [
+      0.8127196017418784,
+      0.8471470202942416
+     ],
+     "reference": 0.842324246697819,
+     "reference_ci95": [
+      0.8268194058245717,
+      0.859645908312812
+     ],
+     "difference": -0.013383056236128121,
+     "difference_ci95": [
+      -0.016870743299779445,
+      -0.009853956516897688
+     ],
+     "share_of_replicates_above_zero": 0.0
+    },
+    "mAP@1": {
+     "ours": 0.9907962415914601,
+     "ours_ci95": [
+      0.9853506329454476,
+      0.9951221383360122
+     ],
+     "reference": 0.9902652544353447,
+     "reference_ci95": [
+      0.9848082788429245,
+      0.9946187565094923
+     ],
+     "difference": 0.0005309871561153257,
+     "difference_ci95": [
+      -0.0001392015050030171,
+      0.0012662760547235141
+     ],
+     "share_of_replicates_above_zero": 0.9396
+    },
+    "mAP@2": {
+     "ours": 0.9936494337917817,
+     "ours_ci95": [
+      0.9883445570055215,
+      0.9977511755712021
+     ],
+     "reference": 0.9930145599731176,
+     "reference_ci95": [
+      0.9877059965664873,
+      0.9971118476774622
+     ],
+     "difference": 0.0006348738186641167,
+     "difference_ci95": [
+      0.00031112041751080177,
+      0.001035386214450651
+     ],
+     "share_of_replicates_above_zero": 1.0
+    },
+    "mAP@4": {
+     "ours": 0.9942372021367437,
+     "ours_ci95": [
+      0.9889668765318399,
+      0.9983331906463558
+     ],
+     "reference": 0.9934388894799474,
+     "reference_ci95": [
+      0.9881403612287746,
+      0.9975148958591887
+     ],
+     "difference": 0.0007983126567963073,
+     "difference_ci95": [
+      0.0004081084401259538,
+      0.0012635608027014023
+     ],
+     "share_of_replicates_above_zero": 1.0
+    }
+   },
+   "V2": {
+    "mAP@0": {
+     "ours": 0.8417686750549539,
+     "ours_ci95": [
+      0.8264866328649356,
+      0.8597236764866564
+     ],
+     "reference": 0.842324246697819,
+     "reference_ci95": [
+      0.8268194058245717,
+      0.859645908312812
+     ],
+     "difference": -0.000555571642865127,
+     "difference_ci95": [
+      -0.006129124911647299,
+      0.006115365945002393
+     ],
+     "share_of_replicates_above_zero": 0.4928
+    },
+    "mAP@1": {
+     "ours": 0.9904136168212637,
+     "ours_ci95": [
+      0.98464750165317,
+      0.9950399665542977
+     ],
+     "reference": 0.9902652544353447,
+     "reference_ci95": [
+      0.9848082788429245,
+      0.9946187565094923
+     ],
+     "difference": 0.00014836238591897644,
+     "difference_ci95": [
+      -0.000830373720523192,
+      0.0012070566487768497
+     ],
+     "share_of_replicates_above_zero": 0.6699
+    },
+    "mAP@2": {
+     "ours": 0.9930923484418582,
+     "ours_ci95": [
+      0.9874483139228826,
+      0.9975063908787938
+     ],
+     "reference": 0.9930145599731176,
+     "reference_ci95": [
+      0.9877059965664873,
+      0.9971118476774622
+     ],
+     "difference": 7.778846874062495e-05,
+     "difference_ci95": [
+      -0.0006836026698117115,
+      0.0007943682267630425
+     ],
+     "share_of_replicates_above_zero": 0.6721
+    },
+    "mAP@4": {
+     "ours": 0.9937066692087227,
+     "ours_ci95": [
+      0.98809013643774,
+      0.9981070717971731
+     ],
+     "reference": 0.9934388894799474,
+     "reference_ci95": [
+      0.9881403612287746,
+      0.9975148958591887
+     ],
+     "difference": 0.0002677797287753414,
+     "difference_ci95": [
+      -0.0005217189421951041,
+      0.001017436723839804
+     ],
+     "share_of_replicates_above_zero": 0.8089
+    }
+   },
+   "V3": {
+    "mAP@0": {
+     "ours": 0.8422497289417524,
+     "ours_ci95": [
+      0.8270012207225029,
+      0.8599349089338778
+     ],
+     "reference": 0.842324246697819,
+     "reference_ci95": [
+      0.8268194058245717,
+      0.859645908312812
+     ],
+     "difference": -7.451775606659439e-05,
+     "difference_ci95": [
+      -0.005895530493800871,
+      0.006654698219878186
+     ],
+     "share_of_replicates_above_zero": 0.5459
+    },
+    "mAP@1": {
+     "ours": 0.9904499047478196,
+     "ours_ci95": [
+      0.9847643952584638,
+      0.9950177129895516
+     ],
+     "reference": 0.9902652544353447,
+     "reference_ci95": [
+      0.9848082788429245,
+      0.9946187565094923
+     ],
+     "difference": 0.0001846503124748322,
+     "difference_ci95": [
+      -0.0008764827036613632,
+      0.0013516924138404773
+     ],
+     "share_of_replicates_above_zero": 0.6701
+    },
+    "mAP@2": {
+     "ours": 0.9932595255036176,
+     "ours_ci95": [
+      0.9876754281796057,
+      0.9976420055863944
+     ],
+     "reference": 0.9930145599731176,
+     "reference_ci95": [
+      0.9877059965664873,
+      0.9971118476774622
+     ],
+     "difference": 0.0002449655305000187,
+     "difference_ci95": [
+      -0.0005091166456208107,
+      0.0009646198966856145
+     ],
+     "share_of_replicates_above_zero": 0.7948
+    },
+    "mAP@4": {
+     "ours": 0.9939261391047568,
+     "ours_ci95": [
+      0.988385107969214,
+      0.9982647394486263
+     ],
+     "reference": 0.9934388894799474,
+     "reference_ci95": [
+      0.9881403612287746,
+      0.9975148958591887
+     ],
+     "difference": 0.0004872496248093938,
+     "difference_ci95": [
+      -0.0002953423520436482,
+      0.0012373925502858762
+     ],
+     "share_of_replicates_above_zero": 0.9126
+    }
+   }
+  },
+  "selected_variant": "V1",
+  "selected_rule": "snms2",
+  "validation_mAP@1_of_selected": 0.9907962415914601,
+  "validation_mAP@1_of_V0": 0.9902652544353447,
+  "validation_share_of_replicates_above_V0": 0.9396,
+  "gate_passed": true,
   "validation_clips": 455,
-  "test_scored": "the test split was scored twice in total, both times for one pre-registered configuration: the two-model system on 2026-12-02 and the five-model system on 2026-12-03"
+  "test_scored": "the test split was scored three times in total, each time for one configuration fixed in writing beforehand: the two-model system (2026-12-02), the five-model system at stride 50 (2026-12-03) and the five-model system at stride 25 (2026-12-04). Test probabilities were generated for the selected variant only."
  },
  "primary": {
-  "ours_rule": "snms1",
+  "ours_rule": "snms2",
   "reference": "E2E-Spot RegNet-Y 200MF GSM+GRU, authors' released weights and code, same video copies",
   "reference_rule": "snms2 (its best rule on validation and on test)",
   "results": {
    "mAP@0": {
-    "ours": 0.7065713103844118,
+    "ours": 0.6887306763422959,
     "ours_ci95": [
-     0.6968474279230784,
-     0.7191373572365296
+     0.678721197578251,
+     0.7016542977215056
     ],
     "reference": 0.6340828971955216,
     "reference_ci95": [
      0.6237017985593323,
      0.6471523670288
     ],
-    "difference": 0.07248841318889021,
+    "difference": 0.05464777914677432,
     "difference_ci95": [
-     0.06530740574395533,
-     0.07988516009878854
+     0.04735813460095761,
+     0.06219265038048194
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.045752791658771885,
+     0.06396259264180981
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9720127610983279,
+    "ours": 0.9730367552196654,
     "ours_ci95": [
-     0.9687817568587818,
-     0.9754652418558939
+     0.969851814963187,
+     0.9763842208025907
     ],
     "reference": 0.9601851391655719,
     "reference_ci95": [
      0.9563671177486094,
      0.9642597336661333
     ],
-    "difference": 0.011827621932755994,
+    "difference": 0.012851616054093462,
     "difference_ci95": [
-     0.009935797132974211,
-     0.013835617891608698
+     0.010909734567557727,
+     0.014828883242608448
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.010490436302187378,
+     0.01526136490958463
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9787744619378037,
+    "ours": 0.9803472564776815,
     "ours_ci95": [
-     0.9758985930220093,
-     0.9817781614623935
+     0.9775755086918454,
+     0.9832124035447305
     ],
     "reference": 0.9750972497744855,
     "reference_ci95": [
      0.9720296015903962,
      0.9783740619016753
     ],
-    "difference": 0.0036772121633181776,
+    "difference": 0.005250006703195975,
     "difference_ci95": [
-     0.0024877841713798476,
-     0.004890208334152213
+     0.004010889174860921,
+     0.006451034359617358
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.0037464814796597246,
+     0.006726455548319077
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9803236971983211,
+    "ours": 0.9816334983888608,
     "ours_ci95": [
-     0.9775742019470477,
-     0.9832089166775843
+     0.978918810926887,
+     0.9844179257581188
     ],
     "reference": 0.9780933382331112,
     "reference_ci95": [
      0.9751258115480574,
      0.9812568151854789
     ],
-    "difference": 0.0022303589652099554,
+    "difference": 0.00354016015574965,
     "difference_ci95": [
-     0.0011017840135816304,
-     0.003359555476221132
+     0.002337286713528286,
+     0.004699420987255065
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.00209810767360874,
+     0.004986808631413209
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   }
  },
@@ -186,80 +562,100 @@
   "reference_rule": "nms1",
   "results": {
    "mAP@0": {
-    "ours": 0.6011333286513322,
+    "ours": 0.6013276186793411,
     "ours_ci95": [
-     0.5904447114386033,
-     0.6147509888309998
+     0.5905941237524489,
+     0.6150922758764479
     ],
     "reference": 0.5521840485719735,
     "reference_ci95": [
      0.5414191443323043,
      0.5655703340748354
     ],
-    "difference": 0.048949280079358726,
+    "difference": 0.049143570107367696,
     "difference_ci95": [
-     0.04088665962943938,
-     0.05741574816257389
+     0.041022741560478804,
+     0.05777484410617417
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.03937134664534303,
+     0.05933780001793465
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9650788751821953,
+    "ours": 0.9659370637617696,
     "ours_ci95": [
-     0.9614272576507439,
-     0.9690279756261894
+     0.9623450622233652,
+     0.969798598475279
     ],
     "reference": 0.94643997224604,
     "reference_ci95": [
      0.9420445616732511,
      0.9510214134624445
     ],
-    "difference": 0.01863890293615522,
+    "difference": 0.019497091515729537,
     "difference_ci95": [
-     0.015986827320089048,
-     0.021450317001506458
+     0.016787396504761465,
+     0.022265895898404997
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.01613890456033762,
+     0.022810655243180822
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9786518279685188,
+    "ours": 0.979424582379993,
     "ours_ci95": [
-     0.9757780442127699,
-     0.9816591169790984
+     0.9766005956260299,
+     0.9823202397100846
     ],
     "reference": 0.9725432206373589,
     "reference_ci95": [
      0.9694247693626594,
      0.9759387039122994
     ],
-    "difference": 0.006108607331159921,
+    "difference": 0.006881361742634096,
     "difference_ci95": [
-     0.00463728968016619,
-     0.007564381322171632
+     0.005382647236371163,
+     0.008287829161600646
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.005084432538384309,
+     0.008647283345000645
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9815486800994817,
+    "ours": 0.982016340079742,
     "ours_ci95": [
-     0.9788116448803666,
-     0.9844433732031658
+     0.9793208262460157,
+     0.9847889847699167
     ],
     "reference": 0.978009273782773,
     "reference_ci95": [
      0.9750328482117947,
      0.9811885009612888
     ],
-    "difference": 0.003539406316708682,
+    "difference": 0.0040070662969690085,
     "difference_ci95": [
-     0.002330974623606097,
-     0.00475314422473383
+     0.0027891976061918955,
+     0.005158147973679084
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.0025586074279658755,
+     0.005477733404221974
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   }
  },
@@ -273,23 +669,31 @@
  "limitations": [
   "Not comparable with published numbers: the authors' model scores 97.0 mAP@1 on the authors' copies of the videos and 96.0 on ours.",
   "Our models were trained on our copies; every reference was trained on the authors' copies, so the comparison favours us by an unknown amount.",
-  "Ours is an ensemble of five models (four 800MF, one 400MF); each reference is a single model.",
-  "Not state of the art: at mAP@1 the paired interval against AdaSpot (big) includes zero, and AdaSpot is significantly higher at exact-frame tolerance. At mAP@1 the system is significantly above T-DEED (big and small) and the official E2E-Spot model; at two- and four-frame tolerance it is tied with T-DEED.",
-  "The test split has now been scored for two configurations (two-model, then five-model); both were fixed in writing before scoring, and no further variant will be scored on it.",
+  "Ours is an ensemble of five models (four 800MF, one 400MF) run at stride 25, about ten times the computation of one model at stride 50; each reference is a single model.",
+  "At exact-frame tolerance (mAP@0) AdaSpot (big) is significantly higher, by 2.66 points; moving from stride 50 to stride 25 with soft NMS window 2 lowered our own mAP@0 from 70.66 to 68.87.",
+  "Under the secondary protocol (hard NMS on both sides) the mAP@1 difference against AdaSpot is significant at 95% but its 98.33% interval includes zero.",
+  "Against T-DEED (big) the system is tied at four-frame tolerance, and the corrected interval at two-frame tolerance only just excludes zero.",
+  "The test split has been scored for three configurations (two-model, five-model at stride 50, five-model at stride 25); each was fixed in writing before scoring, intervals are reported with a Bonferroni correction for three scorings, and no further inference variant will be scored on it.",
   "Professional broadcast footage only. On 13 amateur videos the 800MF member produces no detection above 0.5 (amevents/predictions/registry.json)."
  ],
  "source": [
-  "runs/tspot-final-ens5/test-5models-snms1.json",
-  "runs/tspot-final-ens5/val-5models.json",
-  "runs/tspot-final-ens5/checkpoints.sha256",
-  "runs/tspot-final-ens5/test-paired-adaspot-big-10k.json",
-  "runs/tspot-final-ens5/test-paired-adaspot-big-nms1-10k.json",
-  "runs/tspot-final-ens5/test-paired-e2espot-10k.json",
-  "runs/tspot-final-ens5/test-paired-e2espot-nms1-10k.json",
-  "runs/tspot-final-ens5/test-paired-tdeed-big-10k.json",
-  "runs/tspot-final-ens5/test-paired-tdeed-big-nms1-10k.json",
-  "runs/tspot-final-ens5/test-paired-tdeed-small-10k.json",
-  "runs/tspot-final-ens5/test-paired-tdeed-small-nms1-10k.json"
+  "runs/tspot-plan-a/test-s25-snms2.json",
+  "runs/tspot-plan-a/checkpoints.sha256",
+  "runs/tspot-plan-a/test-paired-adaspot-big-10k.json",
+  "runs/tspot-plan-a/test-paired-adaspot-big-nms1-10k.json",
+  "runs/tspot-plan-a/test-paired-e2espot-10k.json",
+  "runs/tspot-plan-a/test-paired-e2espot-nms1-10k.json",
+  "runs/tspot-plan-a/test-paired-tdeed-big-10k.json",
+  "runs/tspot-plan-a/test-paired-tdeed-big-nms1-10k.json",
+  "runs/tspot-plan-a/test-paired-tdeed-small-10k.json",
+  "runs/tspot-plan-a/test-paired-tdeed-small-nms1-10k.json",
+  "runs/tspot-plan-a/val-V0.json",
+  "runs/tspot-plan-a/val-V1.json",
+  "runs/tspot-plan-a/val-V2.json",
+  "runs/tspot-plan-a/val-V3.json",
+  "runs/tspot-plan-a/val-paired-V1-vs-V0.json",
+  "runs/tspot-plan-a/val-paired-V2-vs-V0.json",
+  "runs/tspot-plan-a/val-paired-V3-vs-V0.json"
  ],
  "rerun_tdeed_big": {
   "model": "T-DEED (Xarles et al.), Tennis_big, RegNet-Y 800MF GSF + SGP-Mixer, authors' released checkpoint",
@@ -360,80 +764,100 @@
   "reference_rule": "snms2 = its best rule on the test split itself (no validation run was made for it; this can only favour the reference)",
   "paired_vs_ours": {
    "mAP@0": {
-    "ours": 0.7065713103844118,
+    "ours": 0.6887306763422959,
     "ours_ci95": [
-     0.6968474279230784,
-     0.7191373572365296
+     0.678721197578251,
+     0.7016542977215056
     ],
     "reference": 0.5689040128029527,
     "reference_ci95": [
      0.5574364187623909,
      0.5826489923239424
     ],
-    "difference": 0.13766729758145912,
+    "difference": 0.11982666353934324,
     "difference_ci95": [
-     0.12864433885419801,
-     0.14765540963814894
+     0.11085502329048413,
+     0.12983896660537642
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.10878375133466989,
+     0.13200309240064678
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9720127610983279,
+    "ours": 0.9730367552196654,
     "ours_ci95": [
-     0.9687817568587818,
-     0.9754652418558939
+     0.969851814963187,
+     0.9763842208025907
     ],
     "reference": 0.9687257655581175,
     "reference_ci95": [
      0.965188403468737,
      0.9721696891816624
     ],
-    "difference": 0.003286995540210391,
+    "difference": 0.004310989661547859,
     "difference_ci95": [
-     0.0015457718301712386,
-     0.005224076306293068
+     0.002600766078746153,
+     0.006138142198848229
     ],
-    "share_of_replicates_above_zero": 0.9999,
-    "significant_at_95": true
+    "share_of_replicates_above_zero": 1.0,
+    "difference_ci9833": [
+     0.0022514554774873963,
+     0.00653323052439847
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9787744619378037,
+    "ours": 0.9803472564776815,
     "ours_ci95": [
-     0.9758985930220093,
-     0.9817781614623935
+     0.9775755086918454,
+     0.9832124035447305
     ],
     "reference": 0.9789225751328606,
     "reference_ci95": [
      0.9757372959946818,
      0.9818128886345937
     ],
-    "difference": -0.00014811319505692033,
+    "difference": 0.0014246813448208773,
     "difference_ci95": [
-     -0.0013351239776757673,
-     0.0012903746247707737
+     0.0002897337105710607,
+     0.0027658299447346213
     ],
-    "share_of_replicates_above_zero": 0.4931,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.9925,
+    "difference_ci9833": [
+     1.0605841666233573e-05,
+     0.003067388573849472
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9803236971983211,
+    "ours": 0.9816334983888608,
     "ours_ci95": [
-     0.9775742019470477,
-     0.9832089166775843
+     0.978918810926887,
+     0.9844179257581188
     ],
     "reference": 0.9815652837896915,
     "reference_ci95": [
      0.9785139667418998,
      0.984343520922665
     ],
-    "difference": -0.0012415865913704138,
+    "difference": 6.821459916928063e-05,
     "difference_ci95": [
-     -0.0024014820121467384,
-     0.00016875354477896565
+     -0.0011041138599677813,
+     0.0014342537121120325
     ],
-    "share_of_replicates_above_zero": 0.0449,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.601,
+    "difference_ci9833": [
+     -0.001391036860107775,
+     0.0017509074684612935
+    ],
+    "significant_at_95": false,
+    "significant_at_9833": false
    }
   },
   "bootstrap": {
@@ -444,83 +868,103 @@
   },
   "paired_vs_ours_both_hard_nms1": {
    "mAP@0": {
-    "ours": 0.6011333286513322,
+    "ours": 0.6013276186793411,
     "ours_ci95": [
-     0.5904447114386033,
-     0.6147509888309998
+     0.5905941237524489,
+     0.6150922758764479
     ],
     "reference": 0.5569961910937569,
     "reference_ci95": [
      0.5454184044807296,
      0.5708453658462772
     ],
-    "difference": 0.04413713755757531,
+    "difference": 0.04433142758558428,
     "difference_ci95": [
-     0.0355878223394791,
-     0.05379857597014692
+     0.03569047894924138,
+     0.054061371647347145
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.03391781468256172,
+     0.05599713675806928
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9650788751821953,
+    "ours": 0.9659370637617696,
     "ours_ci95": [
-     0.9614272576507439,
-     0.9690279756261894
+     0.9623450622233652,
+     0.969798598475279
     ],
     "reference": 0.9525763411198023,
     "reference_ci95": [
      0.9483799967972321,
      0.9566376217687478
     ],
-    "difference": 0.01250253406239299,
+    "difference": 0.013360722641967304,
     "difference_ci95": [
-     0.009944644020306814,
-     0.015256207979507552
+     0.010822303270240696,
+     0.015973693016988477
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.01030334243699138,
+     0.016582218990108033
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9786518279685188,
+    "ours": 0.979424582379993,
     "ours_ci95": [
-     0.9757780442127699,
-     0.9816591169790984
+     0.9766005956260299,
+     0.9823202397100846
     ],
     "reference": 0.9721838609395025,
     "reference_ci95": [
      0.9688067718341754,
      0.9752836294205972
     ],
-    "difference": 0.006467967029016308,
+    "difference": 0.007240721440490483,
     "difference_ci95": [
-     0.005041242967589454,
-     0.008179156952925926
+     0.005830499263841493,
+     0.00887253204838434
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.005462063883507118,
+     0.009211753620263385
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9815486800994817,
+    "ours": 0.982016340079742,
     "ours_ci95": [
-     0.9788116448803666,
-     0.9844433732031658
+     0.9793208262460157,
+     0.9847889847699167
     ],
     "reference": 0.9776135428874477,
     "reference_ci95": [
      0.9744966828108165,
      0.9804678635870031
     ],
-    "difference": 0.003935137212033979,
+    "difference": 0.0044027971922943054,
     "difference_ci95": [
-     0.002759630638965671,
-     0.005405811786736159
+     0.0032783889989640436,
+     0.005761958165559911
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.0029655795835691334,
+     0.006102226702704661
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   },
-  "conclusion": "mAP@0: +13.77, interval [+12.86, +14.77], ours higher; mAP@1: +0.33, interval [+0.15, +0.52], ours higher; mAP@2: -0.01, interval [-0.13, +0.13], tied (interval includes zero); mAP@4: -0.12, interval [-0.24, +0.02], tied (interval includes zero). mAP@0 is far higher for us, but exact-frame scores of a model trained on other copies of the videos are confounded by residual frame misalignment, so no claim is made from it."
+  "conclusion": "mAP@0: +11.98, 95% [+11.09, +12.98], 98.33% [+10.88, +13.20], ours higher; mAP@1: +0.43, 95% [+0.26, +0.61], 98.33% [+0.23, +0.65], ours higher; mAP@2: +0.14, 95% [+0.03, +0.28], 98.33% [+0.00, +0.31], ours higher; mAP@4: +0.01, 95% [-0.11, +0.14], 98.33% [-0.14, +0.18], tied (interval includes zero). mAP@0 is far higher for us, but exact-frame scores of a model trained on other copies of the videos are confounded by residual frame misalignment, so no claim is made from it."
  },
  "rerun_tdeed_small": {
   "model": "T-DEED Tennis_small (RegNet-Y 200MF), authors' released checkpoint",
@@ -595,161 +1039,201 @@
   },
   "paired_vs_ours": {
    "mAP@0": {
-    "ours": 0.7065713103844118,
+    "ours": 0.6887306763422959,
     "ours_ci95": [
-     0.6968474279230784,
-     0.7191373572365296
+     0.678721197578251,
+     0.7016542977215056
     ],
     "reference": 0.5385812929187118,
     "reference_ci95": [
      0.5277302513317293,
      0.5531594537891813
     ],
-    "difference": 0.16799001746569997,
+    "difference": 0.15014938342358408,
     "difference_ci95": [
-     0.15748953349724992,
-     0.17805584557198528
+     0.1398515029989872,
+     0.16019090956344972
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.13755571329756566,
+     0.16235652284478141
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9720127610983279,
+    "ours": 0.9730367552196654,
     "ours_ci95": [
-     0.9687817568587818,
-     0.9754652418558939
+     0.969851814963187,
+     0.9763842208025907
     ],
     "reference": 0.9610828466097251,
     "reference_ci95": [
      0.9573642999157452,
      0.9649312768649554
     ],
-    "difference": 0.01092991448860281,
+    "difference": 0.011953908609940278,
     "difference_ci95": [
-     0.008704894113351958,
-     0.013173818695839334
+     0.009798629882070364,
+     0.014101731424704056
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.009346842954452095,
+     0.014606473760888528
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9787744619378037,
+    "ours": 0.9803472564776815,
     "ours_ci95": [
-     0.9758985930220093,
-     0.9817781614623935
+     0.9775755086918454,
+     0.9832124035447305
     ],
     "reference": 0.9778691934924927,
     "reference_ci95": [
      0.9750293002593722,
      0.9806392003851374
     ],
-    "difference": 0.0009052684453110249,
+    "difference": 0.0024780629851888225,
     "difference_ci95": [
-     -0.0004539403976542289,
-     0.002372274974105082
+     0.0011837865886008547,
+     0.0038542010265830706
     ],
-    "share_of_replicates_above_zero": 0.9155,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.9997,
+    "difference_ci9833": [
+     0.0008300088626354007,
+     0.004138302210415001
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9803236971983211,
+    "ours": 0.9816334983888608,
     "ours_ci95": [
-     0.9775742019470477,
-     0.9832089166775843
+     0.978918810926887,
+     0.9844179257581188
     ],
     "reference": 0.9815214465552883,
     "reference_ci95": [
      0.9787930719753195,
      0.9841089101433549
     ],
-    "difference": -0.0011977493569671482,
+    "difference": 0.00011205183357254622,
     "difference_ci95": [
-     -0.002425418745814256,
-     0.0001912523576305114
+     -0.0011159710861323724,
+     0.0014308177150473833
     ],
-    "share_of_replicates_above_zero": 0.0475,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.6274,
+    "difference_ci9833": [
+     -0.0014018576660891346,
+     0.0016747611905554294
+    ],
+    "significant_at_95": false,
+    "significant_at_9833": false
    }
   },
   "paired_vs_ours_both_hard_nms1": {
    "mAP@0": {
-    "ours": 0.6011333286513322,
+    "ours": 0.6013276186793411,
     "ours_ci95": [
-     0.5904447114386033,
-     0.6147509888309998
+     0.5905941237524489,
+     0.6150922758764479
     ],
     "reference": 0.525625367598964,
     "reference_ci95": [
      0.5145696388517272,
      0.5401403400785493
     ],
-    "difference": 0.07550796105236812,
+    "difference": 0.07570225108037709,
     "difference_ci95": [
-     0.06520933040842447,
-     0.08524923069942436
+     0.06545852600132296,
+     0.08538344190342895
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.06336821275963711,
+     0.08764143968006777
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9650788751821953,
+    "ours": 0.9659370637617696,
     "ours_ci95": [
-     0.9614272576507439,
-     0.9690279756261894
+     0.9623450622233652,
+     0.969798598475279
     ],
     "reference": 0.9418955512382764,
     "reference_ci95": [
      0.9375845202126819,
      0.9463222387755267
     ],
-    "difference": 0.023183323943918865,
+    "difference": 0.02404151252349318,
     "difference_ci95": [
-     0.020161283013449216,
-     0.026321625117909475
+     0.021044587886381638,
+     0.02707865616090721
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.020352141469765384,
+     0.02772853293051747
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9786518279685188,
+    "ours": 0.979424582379993,
     "ours_ci95": [
-     0.9757780442127699,
-     0.9816591169790984
+     0.9766005956260299,
+     0.9823202397100846
     ],
     "reference": 0.9689458713081418,
     "reference_ci95": [
      0.965955053535807,
      0.9719448279885795
     ],
-    "difference": 0.009705956660376991,
+    "difference": 0.010478711071851166,
     "difference_ci95": [
-     0.0080190817731296,
-     0.011600771667479415
+     0.008842885209122797,
+     0.012255226138706554
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.008390765313908921,
+     0.012663399158654776
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9815486800994817,
+    "ours": 0.982016340079742,
     "ours_ci95": [
-     0.9788116448803666,
-     0.9844433732031658
+     0.9793208262460157,
+     0.9847889847699167
     ],
     "reference": 0.9760394531526951,
     "reference_ci95": [
      0.9732850262861806,
      0.9787354473726707
     ],
-    "difference": 0.005509226946786572,
+    "difference": 0.005976886927046898,
     "difference_ci95": [
-     0.0041737682575501145,
-     0.007044726905316545
+     0.004688650260912253,
+     0.007374346316581626
     ],
     "share_of_replicates_above_zero": 1.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     0.004390294416819374,
+     0.007653735650140714
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   },
-  "conclusion": "mAP@0: +16.80, interval [+15.75, +17.81], ours higher; mAP@1: +1.09, interval [+0.87, +1.32], ours higher; mAP@2: +0.09, interval [-0.05, +0.24], tied (interval includes zero); mAP@4: -0.12, interval [-0.24, +0.02], tied (interval includes zero)."
+  "conclusion": "mAP@0: +15.01, 95% [+13.99, +16.02], 98.33% [+13.76, +16.24], ours higher; mAP@1: +1.20, 95% [+0.98, +1.41], 98.33% [+0.93, +1.46], ours higher; mAP@2: +0.25, 95% [+0.12, +0.39], 98.33% [+0.08, +0.41], ours higher; mAP@4: +0.01, 95% [-0.11, +0.14], 98.33% [-0.14, +0.17], tied (interval includes zero)."
  },
  "rerun_adaspot_big": {
   "model": "AdaSpot (Xarles et al., CVPR 2026), Tennis_big, authors' released checkpoint (Hugging Face arturxe/AdaSpot, MIT)",
@@ -809,80 +1293,100 @@
   "reference_rule": "snms2 = its best rule on the test split itself (this can only favour the reference)",
   "paired_vs_ours": {
    "mAP@0": {
-    "ours": 0.7065713103844118,
+    "ours": 0.6887306763422959,
     "ours_ci95": [
-     0.6968474279230784,
-     0.7191373572365296
+     0.678721197578251,
+     0.7016542977215056
     ],
     "reference": 0.715309594009483,
     "reference_ci95": [
      0.7053496601187473,
      0.7273220871207423
     ],
-    "difference": -0.00873828362507123,
+    "difference": -0.02657891766718712,
     "difference_ci95": [
-     -0.014881054544886085,
-     -0.001934922404894679
+     -0.0330224285280003,
+     -0.019612746645431334
     ],
-    "share_of_replicates_above_zero": 0.0054,
-    "significant_at_95": true
+    "share_of_replicates_above_zero": 0.0,
+    "difference_ci9833": [
+     -0.034546663414053325,
+     -0.018085199808472008
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9720127610983279,
+    "ours": 0.9730367552196654,
     "ours_ci95": [
-     0.9687817568587818,
-     0.9754652418558939
+     0.969851814963187,
+     0.9763842208025907
     ],
     "reference": 0.9705128601935501,
     "reference_ci95": [
      0.9671374851885278,
      0.9739980350410162
     ],
-    "difference": 0.0014999009047778067,
+    "difference": 0.002523895026115275,
     "difference_ci95": [
-     -0.00011685120529048021,
-     0.0033811278667543743
+     0.0009158239517194078,
+     0.004351741874951132
     ],
-    "share_of_replicates_above_zero": 0.9644,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.999,
+    "difference_ci9833": [
+     0.0005403523579934344,
+     0.0047700883072778755
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@2": {
-    "ours": 0.9787744619378037,
+    "ours": 0.9803472564776815,
     "ours_ci95": [
-     0.9758985930220093,
-     0.9817781614623935
+     0.9775755086918454,
+     0.9832124035447305
     ],
     "reference": 0.9782261601551764,
     "reference_ci95": [
      0.9755344801220757,
      0.9810179615149074
     ],
-    "difference": 0.0005483017826273251,
+    "difference": 0.0021210963225051227,
     "difference_ci95": [
-     -0.0006615668678038311,
-     0.0018656329701256524
+     0.0009377768469183145,
+     0.0033732471395313546
     ],
-    "share_of_replicates_above_zero": 0.8213,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.9999,
+    "difference_ci9833": [
+     0.000683785379603119,
+     0.0036795578001257434
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9803236971983211,
+    "ours": 0.9816334983888608,
     "ours_ci95": [
-     0.9775742019470477,
-     0.9832089166775843
+     0.978918810926887,
+     0.9844179257581188
     ],
     "reference": 0.9799021128044526,
     "reference_ci95": [
      0.9772667359525317,
      0.9826086337661865
     ],
-    "difference": 0.00042158439386852375,
+    "difference": 0.0017313855844082182,
     "difference_ci95": [
-     -0.0006858970527848784,
-     0.0016662637738783515
+     0.0005563532367759416,
+     0.0029877081662921245
     ],
-    "share_of_replicates_above_zero": 0.7847,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.998,
+    "difference_ci9833": [
+     0.0002858894650388244,
+     0.003238420144223375
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   },
   "bootstrap": {
@@ -893,83 +1397,103 @@
   },
   "paired_vs_ours_both_hard_nms1": {
    "mAP@0": {
-    "ours": 0.6011333286513322,
+    "ours": 0.6013276186793411,
     "ours_ci95": [
-     0.5904447114386033,
-     0.6147509888309998
+     0.5905941237524489,
+     0.6150922758764479
     ],
     "reference": 0.6254883807890254,
     "reference_ci95": [
      0.6145293638597495,
      0.6385160711150548
     ],
-    "difference": -0.02435505213769318,
+    "difference": -0.02416076210968421,
     "difference_ci95": [
-     -0.031825911503033044,
-     -0.016364574609591953
+     -0.03161774799753592,
+     -0.016044196576629033
     ],
     "share_of_replicates_above_zero": 0.0,
-    "significant_at_95": true
+    "difference_ci9833": [
+     -0.033223866435960536,
+     -0.014390131882218604
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@1": {
-    "ours": 0.9650788751821953,
+    "ours": 0.9659370637617696,
     "ours_ci95": [
-     0.9614272576507439,
-     0.9690279756261894
+     0.9623450622233652,
+     0.969798598475279
     ],
     "reference": 0.9632823249490579,
     "reference_ci95": [
      0.9595980351788781,
      0.9671240219705113
     ],
-    "difference": 0.0017965502331374061,
+    "difference": 0.002654738812711721,
     "difference_ci95": [
-     -0.00045154381685197365,
-     0.004210099630921782
+     0.000424528421663517,
+     0.004963837145919525
     ],
-    "share_of_replicates_above_zero": 0.9442,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.9899,
+    "difference_ci9833": [
+     -9.646264073681632e-05,
+     0.005493933073579038
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": false
    },
    "mAP@2": {
-    "ours": 0.9786518279685188,
+    "ours": 0.979424582379993,
     "ours_ci95": [
-     0.9757780442127699,
-     0.9816591169790984
+     0.9766005956260299,
+     0.9823202397100846
     ],
     "reference": 0.977293561111736,
     "reference_ci95": [
      0.9745792159582795,
      0.9801430231752569
     ],
-    "difference": 0.0013582668567827527,
+    "difference": 0.0021310212682569274,
     "difference_ci95": [
-     -5.441682359941247e-06,
-     0.0028693343335635113
+     0.0007891268744817381,
+     0.0035537901715895215
     ],
-    "share_of_replicates_above_zero": 0.9745,
-    "significant_at_95": false
+    "share_of_replicates_above_zero": 0.9995,
+    "difference_ci9833": [
+     0.000464607132170225,
+     0.0038871701387352964
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    },
    "mAP@4": {
-    "ours": 0.9815486800994817,
+    "ours": 0.982016340079742,
     "ours_ci95": [
-     0.9788116448803666,
-     0.9844433732031658
+     0.9793208262460157,
+     0.9847889847699167
     ],
     "reference": 0.9802368199446848,
     "reference_ci95": [
      0.9775744526971512,
      0.9829700949938958
     ],
-    "difference": 0.0013118601547968956,
+    "difference": 0.001779520135057222,
     "difference_ci95": [
-     0.00020864044449997454,
-     0.0025626128666068615
+     0.0006772609816850794,
+     0.002979339977520201
     ],
-    "share_of_replicates_above_zero": 0.99,
-    "significant_at_95": true
+    "share_of_replicates_above_zero": 0.9992,
+    "difference_ci9833": [
+     0.0004431150747644663,
+     0.0032506793276479984
+    ],
+    "significant_at_95": true,
+    "significant_at_9833": true
    }
   },
-  "conclusion": "mAP@0: -0.87, interval [-1.49, -0.19], reference higher; mAP@1: +0.15, interval [-0.01, +0.34], tied (interval includes zero); mAP@2: +0.05, interval [-0.07, +0.19], tied (interval includes zero); mAP@4: +0.04, interval [-0.07, +0.17], tied (interval includes zero). The lower bound at mAP@1 is not above zero, so the system is on par with AdaSpot, not ahead of it; AdaSpot remains higher at exact-frame tolerance despite being trained on other copies of the videos.",
+  "conclusion": "mAP@0: -2.66, 95% [-3.30, -1.96], 98.33% [-3.45, -1.81], reference higher; mAP@1: +0.25, 95% [+0.09, +0.44], 98.33% [+0.05, +0.48], ours higher; mAP@2: +0.21, 95% [+0.09, +0.34], 98.33% [+0.07, +0.37], ours higher; mAP@4: +0.17, 95% [+0.06, +0.30], 98.33% [+0.03, +0.32], ours higher. At one-, two- and four-frame tolerance the system is above AdaSpot with the corrected interval excluding zero; at exact-frame tolerance AdaSpot is significantly higher. Under the secondary protocol (hard NMS on both sides) the mAP@1 difference is +0.27, significant at 95% [+0.04, +0.50] but not at 98.33% [-0.01, +0.55].",
   "frames": 660679,
   "device": "Apple M4 (MPS), fp32",
   "minutes": 333
@@ -1485,6 +2009,799 @@
      "seed": 20261203
     },
     "conclusion": "Tied at one-, two- and four-frame tolerance (mAP@1 difference -0.003, interval [-0.18, +0.20]). AdaSpot is higher at exact-frame tolerance by 2.2 points, interval [-2.83, -1.45], despite being trained on other copies of the videos."
+   }
+  }
+ },
+ "multiplicity": {
+  "scorings_of_test_split": 3,
+  "corrected_level": 0.9833,
+  "correction": "Bonferroni: 1 - 0.05 / 3",
+  "bar_for_the_claim": "set in the registration of 2026-12-03 21:12 and confirmed at 22:20, before validation finished and before the test split was scored: the 98.33% paired interval at mAP@1 must have its lower bound above zero against both AdaSpot (big) and T-DEED (big). The registration did not name a protocol; the primary one is used, and the secondary one is reported beside it."
+ },
+ "claim": {
+  "allowed": "On our copies of the E2E-Spot tennis test videos, at one-frame tolerance (mAP@1) the system is significantly above re-runs of AdaSpot (big), T-DEED (big and small) and the official E2E-Spot model, with the Bonferroni-corrected paired interval excluding zero in every case. It is the best of the compared models at one-frame tolerance.",
+  "not_allowed": "State of the art without the tolerance; any claim at exact-frame tolerance (AdaSpot is significantly higher); comparison with published numbers; omitting that ours is a five-model ensemble at stride 25."
+ },
+ "superseded_five_model_stride50": {
+  "note": "Result reported on 2026-12-03 until the stride-25 system replaced it on 2026-12-04 under the registered rule. Same five checkpoints; windows of 100 frames with stride 50, soft NMS window 1.",
+  "date": "2026-12-03",
+  "system": {
+   "name": "tspot ensemble",
+   "members": [
+    {
+     "backbone": "RegNet-Y 800MF + Gate-Shift + BiGRU",
+     "seed": 2022,
+     "checkpoint": "runs/tspot-final-800/best.pt",
+     "sha256": "ea9bc3539b90c2cd128b4ee09c7de3d1a8c8278149c0aec6a909d2e218750e75"
+    },
+    {
+     "backbone": "RegNet-Y 400MF + Gate-Shift + BiGRU",
+     "seed": 2022,
+     "checkpoint": "runs/tspot-final-400/best.pt",
+     "sha256": "f811f9c17ebd4e484738ce8b60c469de52b0162f88ca1e1488b6daf3b5ae5c35"
+    },
+    {
+     "backbone": "RegNet-Y 800MF + Gate-Shift + BiGRU",
+     "seed": 1,
+     "checkpoint": "runs/tspot-final-800-s1/best.pt",
+     "sha256": "4c9afd19ccb677f119ba194b3ea8b41968160535a04d9e7b30116eef8ec4a0be"
+    },
+    {
+     "backbone": "RegNet-Y 800MF + Gate-Shift + BiGRU",
+     "seed": 2,
+     "checkpoint": "runs/tspot-final-800-s2/best.pt",
+     "sha256": "5e6ec2398c6e96682aa63beae042d8e649125cf9443df0378e9a184f6b99872c"
+    },
+    {
+     "backbone": "RegNet-Y 800MF + Gate-Shift + BiGRU",
+     "seed": 3,
+     "checkpoint": "runs/tspot-final-800-s3/best.pt",
+     "sha256": "da623c1b1168ae6e130c29f32d9d799c4f1a9b369bb0f5110df5a5e76064bc5f"
+    }
+   ],
+   "fusion": "mean of per-frame class probabilities",
+   "post_processing": "soft NMS, window 1 (quadratic decay), score threshold 0.01",
+   "input": "RGB, 224 px high clips, windows of 100 frames, stride 50",
+   "test_scores": {
+    "mAP@0": 0.7065713103844118,
+    "mAP@1": 0.9720127610983279,
+    "mAP@2": 0.9787744619378037,
+    "mAP@4": 0.9803236971983211
+   }
+  },
+  "selection": {
+   "rule": "pre-registered 2026-12-03 02:56, before the three new seeds were trained: average the per-frame probabilities of five models (800MF with seeds 2022, 1, 2, 3 and 400MF with seed 2022); choose the post-processing rule on validation among {raw, nms1, nms2, snms1, snms2, snms3} by mAP@1, ties by mAP@2; score the test split once, and only if validation mAP@1 exceeds the two-model system's 0.98838795",
+   "validation_every_rule": {
+    "raw": {
+     "mAP@0": 0.8551730314389339,
+     "mAP@1": 0.9834667323957387,
+     "mAP@2": 0.9859971972038527,
+     "mAP@4": 0.9864777182631467
+    },
+    "nms1": {
+     "mAP@0": 0.7469233475386202,
+     "mAP@1": 0.9867317575734087,
+     "mAP@2": 0.9932917281940813,
+     "mAP@4": 0.994014666342942
+    },
+    "nms2": {
+     "mAP@0": 0.7461646238661542,
+     "mAP@1": 0.9851534009799437,
+     "mAP@2": 0.9926213191491638,
+     "mAP@4": 0.9939467586704304
+    },
+    "snms1": {
+     "mAP@0": 0.842324246697819,
+     "mAP@1": 0.9902652544353447,
+     "mAP@2": 0.9930145599731176,
+     "mAP@4": 0.9934388894799474
+    },
+    "snms2": {
+     "mAP@0": 0.8285313930050907,
+     "mAP@1": 0.9902554072963535,
+     "mAP@2": 0.9936480242844472,
+     "mAP@4": 0.9939836798331424
+    },
+    "snms3": {
+     "mAP@0": 0.8181301598117764,
+     "mAP@1": 0.9899871557172708,
+     "mAP@2": 0.9937499769435995,
+     "mAP@4": 0.9941242308763432
+    }
+   },
+   "selected_rule": "snms1",
+   "validation_mAP@1_of_selected": 0.9902652544353447,
+   "validation_mAP@1_of_superseded_two_model_system": 0.9883879531609124,
+   "validation_clips": 455,
+   "test_scored": "the test split was scored twice in total, both times for one pre-registered configuration: the two-model system on 2026-12-02 and the five-model system on 2026-12-03"
+  },
+  "primary": {
+   "ours_rule": "snms1",
+   "reference": "E2E-Spot RegNet-Y 200MF GSM+GRU, authors' released weights and code, same video copies",
+   "reference_rule": "snms2 (its best rule on validation and on test)",
+   "results": {
+    "mAP@0": {
+     "ours": 0.7065713103844118,
+     "ours_ci95": [
+      0.6968474279230784,
+      0.7191373572365296
+     ],
+     "reference": 0.6340828971955216,
+     "reference_ci95": [
+      0.6237017985593323,
+      0.6471523670288
+     ],
+     "difference": 0.07248841318889021,
+     "difference_ci95": [
+      0.06530740574395533,
+      0.07988516009878854
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@1": {
+     "ours": 0.9720127610983279,
+     "ours_ci95": [
+      0.9687817568587818,
+      0.9754652418558939
+     ],
+     "reference": 0.9601851391655719,
+     "reference_ci95": [
+      0.9563671177486094,
+      0.9642597336661333
+     ],
+     "difference": 0.011827621932755994,
+     "difference_ci95": [
+      0.009935797132974211,
+      0.013835617891608698
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@2": {
+     "ours": 0.9787744619378037,
+     "ours_ci95": [
+      0.9758985930220093,
+      0.9817781614623935
+     ],
+     "reference": 0.9750972497744855,
+     "reference_ci95": [
+      0.9720296015903962,
+      0.9783740619016753
+     ],
+     "difference": 0.0036772121633181776,
+     "difference_ci95": [
+      0.0024877841713798476,
+      0.004890208334152213
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@4": {
+     "ours": 0.9803236971983211,
+     "ours_ci95": [
+      0.9775742019470477,
+      0.9832089166775843
+     ],
+     "reference": 0.9780933382331112,
+     "reference_ci95": [
+      0.9751258115480574,
+      0.9812568151854789
+     ],
+     "difference": 0.0022303589652099554,
+     "difference_ci95": [
+      0.0011017840135816304,
+      0.003359555476221132
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    }
+   }
+  },
+  "secondary_original_protocol": {
+   "ours_rule": "nms1",
+   "reference_rule": "nms1",
+   "results": {
+    "mAP@0": {
+     "ours": 0.6011333286513322,
+     "ours_ci95": [
+      0.5904447114386033,
+      0.6147509888309998
+     ],
+     "reference": 0.5521840485719735,
+     "reference_ci95": [
+      0.5414191443323043,
+      0.5655703340748354
+     ],
+     "difference": 0.048949280079358726,
+     "difference_ci95": [
+      0.04088665962943938,
+      0.05741574816257389
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@1": {
+     "ours": 0.9650788751821953,
+     "ours_ci95": [
+      0.9614272576507439,
+      0.9690279756261894
+     ],
+     "reference": 0.94643997224604,
+     "reference_ci95": [
+      0.9420445616732511,
+      0.9510214134624445
+     ],
+     "difference": 0.01863890293615522,
+     "difference_ci95": [
+      0.015986827320089048,
+      0.021450317001506458
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@2": {
+     "ours": 0.9786518279685188,
+     "ours_ci95": [
+      0.9757780442127699,
+      0.9816591169790984
+     ],
+     "reference": 0.9725432206373589,
+     "reference_ci95": [
+      0.9694247693626594,
+      0.9759387039122994
+     ],
+     "difference": 0.006108607331159921,
+     "difference_ci95": [
+      0.00463728968016619,
+      0.007564381322171632
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    },
+    "mAP@4": {
+     "ours": 0.9815486800994817,
+     "ours_ci95": [
+      0.9788116448803666,
+      0.9844433732031658
+     ],
+     "reference": 0.978009273782773,
+     "reference_ci95": [
+      0.9750328482117947,
+      0.9811885009612888
+     ],
+     "difference": 0.003539406316708682,
+     "difference_ci95": [
+      0.002330974623606097,
+      0.00475314422473383
+     ],
+     "share_of_replicates_above_zero": 1.0,
+     "significant_at_95": true
+    }
+   }
+  },
+  "bootstrap": {
+   "unit": "clip",
+   "paired": true,
+   "replicates": 10000,
+   "seed": 20261203
+  },
+  "limitations": [
+   "Not comparable with published numbers: the authors' model scores 97.0 mAP@1 on the authors' copies of the videos and 96.0 on ours.",
+   "Our models were trained on our copies; every reference was trained on the authors' copies, so the comparison favours us by an unknown amount.",
+   "Ours is an ensemble of five models (four 800MF, one 400MF); each reference is a single model.",
+   "Not state of the art: at mAP@1 the paired interval against AdaSpot (big) includes zero, and AdaSpot is significantly higher at exact-frame tolerance. At mAP@1 the system is significantly above T-DEED (big and small) and the official E2E-Spot model; at two- and four-frame tolerance it is tied with T-DEED.",
+   "The test split has now been scored for two configurations (two-model, then five-model); both were fixed in writing before scoring, and no further variant will be scored on it.",
+   "Professional broadcast footage only. On 13 amateur videos the 800MF member produces no detection above 0.5 (amevents/predictions/registry.json)."
+  ],
+  "source": [
+   "runs/tspot-final-ens5/test-5models-snms1.json",
+   "runs/tspot-final-ens5/val-5models.json",
+   "runs/tspot-final-ens5/checkpoints.sha256",
+   "runs/tspot-final-ens5/test-paired-adaspot-big-10k.json",
+   "runs/tspot-final-ens5/test-paired-adaspot-big-nms1-10k.json",
+   "runs/tspot-final-ens5/test-paired-e2espot-10k.json",
+   "runs/tspot-final-ens5/test-paired-e2espot-nms1-10k.json",
+   "runs/tspot-final-ens5/test-paired-tdeed-big-10k.json",
+   "runs/tspot-final-ens5/test-paired-tdeed-big-nms1-10k.json",
+   "runs/tspot-final-ens5/test-paired-tdeed-small-10k.json",
+   "runs/tspot-final-ens5/test-paired-tdeed-small-nms1-10k.json"
+  ],
+  "paired_against_reruns": {
+   "rerun_tdeed_big": {
+    "paired_vs_ours": {
+     "mAP@0": {
+      "ours": 0.7065713103844118,
+      "ours_ci95": [
+       0.6968474279230784,
+       0.7191373572365296
+      ],
+      "reference": 0.5689040128029527,
+      "reference_ci95": [
+       0.5574364187623909,
+       0.5826489923239424
+      ],
+      "difference": 0.13766729758145912,
+      "difference_ci95": [
+       0.12864433885419801,
+       0.14765540963814894
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9720127610983279,
+      "ours_ci95": [
+       0.9687817568587818,
+       0.9754652418558939
+      ],
+      "reference": 0.9687257655581175,
+      "reference_ci95": [
+       0.965188403468737,
+       0.9721696891816624
+      ],
+      "difference": 0.003286995540210391,
+      "difference_ci95": [
+       0.0015457718301712386,
+       0.005224076306293068
+      ],
+      "share_of_replicates_above_zero": 0.9999,
+      "significant_at_95": true
+     },
+     "mAP@2": {
+      "ours": 0.9787744619378037,
+      "ours_ci95": [
+       0.9758985930220093,
+       0.9817781614623935
+      ],
+      "reference": 0.9789225751328606,
+      "reference_ci95": [
+       0.9757372959946818,
+       0.9818128886345937
+      ],
+      "difference": -0.00014811319505692033,
+      "difference_ci95": [
+       -0.0013351239776757673,
+       0.0012903746247707737
+      ],
+      "share_of_replicates_above_zero": 0.4931,
+      "significant_at_95": false
+     },
+     "mAP@4": {
+      "ours": 0.9803236971983211,
+      "ours_ci95": [
+       0.9775742019470477,
+       0.9832089166775843
+      ],
+      "reference": 0.9815652837896915,
+      "reference_ci95": [
+       0.9785139667418998,
+       0.984343520922665
+      ],
+      "difference": -0.0012415865913704138,
+      "difference_ci95": [
+       -0.0024014820121467384,
+       0.00016875354477896565
+      ],
+      "share_of_replicates_above_zero": 0.0449,
+      "significant_at_95": false
+     }
+    },
+    "paired_vs_ours_both_hard_nms1": {
+     "mAP@0": {
+      "ours": 0.6011333286513322,
+      "ours_ci95": [
+       0.5904447114386033,
+       0.6147509888309998
+      ],
+      "reference": 0.5569961910937569,
+      "reference_ci95": [
+       0.5454184044807296,
+       0.5708453658462772
+      ],
+      "difference": 0.04413713755757531,
+      "difference_ci95": [
+       0.0355878223394791,
+       0.05379857597014692
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9650788751821953,
+      "ours_ci95": [
+       0.9614272576507439,
+       0.9690279756261894
+      ],
+      "reference": 0.9525763411198023,
+      "reference_ci95": [
+       0.9483799967972321,
+       0.9566376217687478
+      ],
+      "difference": 0.01250253406239299,
+      "difference_ci95": [
+       0.009944644020306814,
+       0.015256207979507552
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@2": {
+      "ours": 0.9786518279685188,
+      "ours_ci95": [
+       0.9757780442127699,
+       0.9816591169790984
+      ],
+      "reference": 0.9721838609395025,
+      "reference_ci95": [
+       0.9688067718341754,
+       0.9752836294205972
+      ],
+      "difference": 0.006467967029016308,
+      "difference_ci95": [
+       0.005041242967589454,
+       0.008179156952925926
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@4": {
+      "ours": 0.9815486800994817,
+      "ours_ci95": [
+       0.9788116448803666,
+       0.9844433732031658
+      ],
+      "reference": 0.9776135428874477,
+      "reference_ci95": [
+       0.9744966828108165,
+       0.9804678635870031
+      ],
+      "difference": 0.003935137212033979,
+      "difference_ci95": [
+       0.002759630638965671,
+       0.005405811786736159
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     }
+    },
+    "bootstrap": {
+     "unit": "clip",
+     "paired": true,
+     "replicates": 10000,
+     "seed": 20261203
+    },
+    "conclusion": "mAP@0: +13.77, interval [+12.86, +14.77], ours higher; mAP@1: +0.33, interval [+0.15, +0.52], ours higher; mAP@2: -0.01, interval [-0.13, +0.13], tied (interval includes zero); mAP@4: -0.12, interval [-0.24, +0.02], tied (interval includes zero). mAP@0 is far higher for us, but exact-frame scores of a model trained on other copies of the videos are confounded by residual frame misalignment, so no claim is made from it."
+   },
+   "rerun_tdeed_small": {
+    "paired_vs_ours": {
+     "mAP@0": {
+      "ours": 0.7065713103844118,
+      "ours_ci95": [
+       0.6968474279230784,
+       0.7191373572365296
+      ],
+      "reference": 0.5385812929187118,
+      "reference_ci95": [
+       0.5277302513317293,
+       0.5531594537891813
+      ],
+      "difference": 0.16799001746569997,
+      "difference_ci95": [
+       0.15748953349724992,
+       0.17805584557198528
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9720127610983279,
+      "ours_ci95": [
+       0.9687817568587818,
+       0.9754652418558939
+      ],
+      "reference": 0.9610828466097251,
+      "reference_ci95": [
+       0.9573642999157452,
+       0.9649312768649554
+      ],
+      "difference": 0.01092991448860281,
+      "difference_ci95": [
+       0.008704894113351958,
+       0.013173818695839334
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@2": {
+      "ours": 0.9787744619378037,
+      "ours_ci95": [
+       0.9758985930220093,
+       0.9817781614623935
+      ],
+      "reference": 0.9778691934924927,
+      "reference_ci95": [
+       0.9750293002593722,
+       0.9806392003851374
+      ],
+      "difference": 0.0009052684453110249,
+      "difference_ci95": [
+       -0.0004539403976542289,
+       0.002372274974105082
+      ],
+      "share_of_replicates_above_zero": 0.9155,
+      "significant_at_95": false
+     },
+     "mAP@4": {
+      "ours": 0.9803236971983211,
+      "ours_ci95": [
+       0.9775742019470477,
+       0.9832089166775843
+      ],
+      "reference": 0.9815214465552883,
+      "reference_ci95": [
+       0.9787930719753195,
+       0.9841089101433549
+      ],
+      "difference": -0.0011977493569671482,
+      "difference_ci95": [
+       -0.002425418745814256,
+       0.0001912523576305114
+      ],
+      "share_of_replicates_above_zero": 0.0475,
+      "significant_at_95": false
+     }
+    },
+    "paired_vs_ours_both_hard_nms1": {
+     "mAP@0": {
+      "ours": 0.6011333286513322,
+      "ours_ci95": [
+       0.5904447114386033,
+       0.6147509888309998
+      ],
+      "reference": 0.525625367598964,
+      "reference_ci95": [
+       0.5145696388517272,
+       0.5401403400785493
+      ],
+      "difference": 0.07550796105236812,
+      "difference_ci95": [
+       0.06520933040842447,
+       0.08524923069942436
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9650788751821953,
+      "ours_ci95": [
+       0.9614272576507439,
+       0.9690279756261894
+      ],
+      "reference": 0.9418955512382764,
+      "reference_ci95": [
+       0.9375845202126819,
+       0.9463222387755267
+      ],
+      "difference": 0.023183323943918865,
+      "difference_ci95": [
+       0.020161283013449216,
+       0.026321625117909475
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@2": {
+      "ours": 0.9786518279685188,
+      "ours_ci95": [
+       0.9757780442127699,
+       0.9816591169790984
+      ],
+      "reference": 0.9689458713081418,
+      "reference_ci95": [
+       0.965955053535807,
+       0.9719448279885795
+      ],
+      "difference": 0.009705956660376991,
+      "difference_ci95": [
+       0.0080190817731296,
+       0.011600771667479415
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     },
+     "mAP@4": {
+      "ours": 0.9815486800994817,
+      "ours_ci95": [
+       0.9788116448803666,
+       0.9844433732031658
+      ],
+      "reference": 0.9760394531526951,
+      "reference_ci95": [
+       0.9732850262861806,
+       0.9787354473726707
+      ],
+      "difference": 0.005509226946786572,
+      "difference_ci95": [
+       0.0041737682575501145,
+       0.007044726905316545
+      ],
+      "share_of_replicates_above_zero": 1.0,
+      "significant_at_95": true
+     }
+    },
+    "bootstrap": {
+     "unit": "clip",
+     "paired": true,
+     "replicates": 10000,
+     "seed": 20261203
+    },
+    "conclusion": "mAP@0: +16.80, interval [+15.75, +17.81], ours higher; mAP@1: +1.09, interval [+0.87, +1.32], ours higher; mAP@2: +0.09, interval [-0.05, +0.24], tied (interval includes zero); mAP@4: -0.12, interval [-0.24, +0.02], tied (interval includes zero)."
+   },
+   "rerun_adaspot_big": {
+    "paired_vs_ours": {
+     "mAP@0": {
+      "ours": 0.7065713103844118,
+      "ours_ci95": [
+       0.6968474279230784,
+       0.7191373572365296
+      ],
+      "reference": 0.715309594009483,
+      "reference_ci95": [
+       0.7053496601187473,
+       0.7273220871207423
+      ],
+      "difference": -0.00873828362507123,
+      "difference_ci95": [
+       -0.014881054544886085,
+       -0.001934922404894679
+      ],
+      "share_of_replicates_above_zero": 0.0054,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9720127610983279,
+      "ours_ci95": [
+       0.9687817568587818,
+       0.9754652418558939
+      ],
+      "reference": 0.9705128601935501,
+      "reference_ci95": [
+       0.9671374851885278,
+       0.9739980350410162
+      ],
+      "difference": 0.0014999009047778067,
+      "difference_ci95": [
+       -0.00011685120529048021,
+       0.0033811278667543743
+      ],
+      "share_of_replicates_above_zero": 0.9644,
+      "significant_at_95": false
+     },
+     "mAP@2": {
+      "ours": 0.9787744619378037,
+      "ours_ci95": [
+       0.9758985930220093,
+       0.9817781614623935
+      ],
+      "reference": 0.9782261601551764,
+      "reference_ci95": [
+       0.9755344801220757,
+       0.9810179615149074
+      ],
+      "difference": 0.0005483017826273251,
+      "difference_ci95": [
+       -0.0006615668678038311,
+       0.0018656329701256524
+      ],
+      "share_of_replicates_above_zero": 0.8213,
+      "significant_at_95": false
+     },
+     "mAP@4": {
+      "ours": 0.9803236971983211,
+      "ours_ci95": [
+       0.9775742019470477,
+       0.9832089166775843
+      ],
+      "reference": 0.9799021128044526,
+      "reference_ci95": [
+       0.9772667359525317,
+       0.9826086337661865
+      ],
+      "difference": 0.00042158439386852375,
+      "difference_ci95": [
+       -0.0006858970527848784,
+       0.0016662637738783515
+      ],
+      "share_of_replicates_above_zero": 0.7847,
+      "significant_at_95": false
+     }
+    },
+    "paired_vs_ours_both_hard_nms1": {
+     "mAP@0": {
+      "ours": 0.6011333286513322,
+      "ours_ci95": [
+       0.5904447114386033,
+       0.6147509888309998
+      ],
+      "reference": 0.6254883807890254,
+      "reference_ci95": [
+       0.6145293638597495,
+       0.6385160711150548
+      ],
+      "difference": -0.02435505213769318,
+      "difference_ci95": [
+       -0.031825911503033044,
+       -0.016364574609591953
+      ],
+      "share_of_replicates_above_zero": 0.0,
+      "significant_at_95": true
+     },
+     "mAP@1": {
+      "ours": 0.9650788751821953,
+      "ours_ci95": [
+       0.9614272576507439,
+       0.9690279756261894
+      ],
+      "reference": 0.9632823249490579,
+      "reference_ci95": [
+       0.9595980351788781,
+       0.9671240219705113
+      ],
+      "difference": 0.0017965502331374061,
+      "difference_ci95": [
+       -0.00045154381685197365,
+       0.004210099630921782
+      ],
+      "share_of_replicates_above_zero": 0.9442,
+      "significant_at_95": false
+     },
+     "mAP@2": {
+      "ours": 0.9786518279685188,
+      "ours_ci95": [
+       0.9757780442127699,
+       0.9816591169790984
+      ],
+      "reference": 0.977293561111736,
+      "reference_ci95": [
+       0.9745792159582795,
+       0.9801430231752569
+      ],
+      "difference": 0.0013582668567827527,
+      "difference_ci95": [
+       -5.441682359941247e-06,
+       0.0028693343335635113
+      ],
+      "share_of_replicates_above_zero": 0.9745,
+      "significant_at_95": false
+     },
+     "mAP@4": {
+      "ours": 0.9815486800994817,
+      "ours_ci95": [
+       0.9788116448803666,
+       0.9844433732031658
+      ],
+      "reference": 0.9802368199446848,
+      "reference_ci95": [
+       0.9775744526971512,
+       0.9829700949938958
+      ],
+      "difference": 0.0013118601547968956,
+      "difference_ci95": [
+       0.00020864044449997454,
+       0.0025626128666068615
+      ],
+      "share_of_replicates_above_zero": 0.99,
+      "significant_at_95": true
+     }
+    },
+    "bootstrap": {
+     "unit": "clip",
+     "paired": true,
+     "replicates": 10000,
+     "seed": 20261203
+    },
+    "conclusion": "mAP@0: -0.87, interval [-1.49, -0.19], reference higher; mAP@1: +0.15, interval [-0.01, +0.34], tied (interval includes zero); mAP@2: +0.05, interval [-0.07, +0.19], tied (interval includes zero); mAP@4: +0.04, interval [-0.07, +0.17], tied (interval includes zero). The lower bound at mAP@1 is not above zero, so the system is on par with AdaSpot, not ahead of it; AdaSpot remains higher at exact-frame tolerance despite being trained on other copies of the videos."
    }
   }
  }

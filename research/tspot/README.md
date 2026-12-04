@@ -11,8 +11,8 @@ see `LICENSE.reference` and the notices in `metric.py` and the test oracle.
 
 Results of the trained models are in `release/benchmarks/tspot-e2espot-benchmark.json`, and the
 wording they support is fixed in `docs/claims.md` (sections 0 and 3): on our own copies of the test
-videos the five-model ensemble is, at one-frame tolerance, on par with the re-run AdaSpot checkpoint and
-significantly above the re-run T-DEED and E2E-Spot checkpoints; AdaSpot is higher at exact-frame tolerance. Weights are not distributed here. RGB+flow
+videos the five-model ensemble run at stride 25 is, at one-frame tolerance, significantly above the re-run
+AdaSpot, T-DEED and E2E-Spot checkpoints; AdaSpot is significantly higher at exact-frame tolerance. Weights are not distributed here. RGB+flow
 ensembling is outside this scope.
 
 ## Layout and dependencies
@@ -144,7 +144,9 @@ python -m tspot.evaluate \
 ```
 
 Evaluation retains the full decoded 398x224 image. The default window stride is
-half the window length. Starts follow reference five-frame boundary padding;
+half the window length; the reported five-model result uses `--stride 25`.
+`--flip-average` averages the probabilities of the original and the horizontally
+mirrored view (it did not help on validation and is not used). Starts follow reference five-frame boundary padding;
 extra final windows ensure coverage for arbitrary valid strides and short clips.
 Overlapping **probabilities** are averaged per real frame. Outputs:
 

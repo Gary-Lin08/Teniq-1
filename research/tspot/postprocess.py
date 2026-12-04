@@ -15,6 +15,7 @@ another paper's implementation cannot leak test information.)
 
 import argparse
 import copy
+import gzip
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -84,11 +85,15 @@ def main():
     parser.add_argument('--classes', required=True, help='class.txt')
     parser.add_argument('--rules', nargs='+', default=list(RULES), choices=list(RULES))
     parser.add_argument('--out')
+    parser.add_argument('--dump-events', help='write the averaged, unsuppressed events (json.gz), usable as --reference of tspot.paired')
     args = parser.parse_args()
     labels = json.loads(Path(args.labels).read_text())
     classes = [line.strip() for line in Path(args.classes).read_text().splitlines() if line.strip()]
     scored, _ = load_scores(args.runs, labels)
     predictions = [score_events(item['video'], scores, classes, item['fps']) for item, scores in scored]
+    if args.dump_events:
+        with gzip.open(args.dump_events, 'wt') as stream:
+            json.dump(predictions, stream)
     report = {'runs': args.runs, 'labels': args.labels, 'videos': len(labels), 'units': 'fraction', 'rules': {}}
     for rule in args.rules:
         maps, tolerances = compute_mAPs(labels, RULES[rule](predictions))
