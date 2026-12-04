@@ -546,8 +546,6 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
         elif progress is not None and not finished:
             progress("analyzing_frames", fraction)
 
-    if progress is not None:
-        progress("calibrating_court", 0.0)
     segments: list[CourtSegment] = []
     automatic_anchors: dict[int, Calibration] = {}
     cuts = CameraCuts()
