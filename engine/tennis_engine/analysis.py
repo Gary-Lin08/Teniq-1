@@ -28,7 +28,7 @@ from .coreml import CoreMLHeatmaps, CoreMLWindow, ball_geometry
 from .court_keypoints import CourtFit, fit_keypoints, load_court_model, predict_keypoints
 from .court_propagation import CourtObstacles, propagate_court
 from .court_track import COURT_STRIDE, BackgroundMotion, CameraCuts, CourtKeyframe, CourtSampler, CourtSegment, CourtTrack
-from .court_visibility import MIN_CALIBRATED_FRACTION, court_verdict, validate_court
+from .court_visibility import MIN_CALIBRATED_FRACTION, FrameMaps, court_verdict, frame_paint, line_distance, validate_court
 from .events import EVENT_FORMAT, load_event_model, predict_events
 from .far_players import merge_far_players, recover_far_players
 from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
@@ -564,7 +564,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
     detector: PersonDetector | None = None
     detector_checked = False
     player_prefetch = None
-    court_pool = ball_pool = None
+    court_pool = ball_pool = court_maps = None
     if not (config.sequential or reference):
         if cached is None and config.track_players and not detector_pending_download:
             pool = workers.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="players"))
@@ -573,11 +573,21 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
             ball_pool = workers.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="ball"))
         if cached is None:
             court_pool = workers.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="court"))
+            court_maps = workers.enter_context(ThreadPoolExecutor(max_workers=2, thread_name_prefix="court_maps"))
     def infer_court(frame: np.ndarray) -> CourtFit | None:
         timings.record_inference("court", 1)
+        jobs, maps = (), None
+        if court_maps is not None:
+            # Validation reads two frame-only maps. Build them while the model runs.
+            jobs = court_maps.submit(line_distance, frame), court_maps.submit(frame_paint, frame)
+            maps = FrameMaps(jobs[0].result, jobs[1].result)
         coords, confidence = predict_keypoints(court_model, frame, device)
         fit = fit_keypoints(coords, confidence, (width, height))
-        return fit if fit is not None and validate_court(fit.calibration, frame).accepted else None
+        if fit is None:
+            for job in jobs:
+                job.cancel()
+            return None
+        return fit if validate_court(fit.calibration, frame, maps).accepted else None
 
     def finish_scene(last: int) -> None:
         nonlocal court_sampler
