@@ -1,7 +1,7 @@
 """Robust metric flight fitting from time-indexed monocular ball observations."""
 
 from dataclasses import dataclass, replace
-from math import ceil
+from math import ceil, sqrt
 
 import numpy as np
 from scipy.optimize import brentq, least_squares
@@ -82,7 +82,14 @@ def integrate(position: np.ndarray, velocity: np.ndarray, times: np.ndarray, *,
               steps: int, drag: float | np.ndarray = DRAG_PER_M,
               omega_rad_s: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Fourth-order Runge–Kutta with fixed, observation-aligned substeps."""
-    dt = np.asarray(times)[..., None] / steps
+    times = np.asarray(times)
+    if (omega_rad_s is None and np.ndim(drag) == 0 and times.size == 1 == position.size // 3 == velocity.size // 3
+            and times.dtype == position.dtype == velocity.dtype == np.float64):
+        shape = np.broadcast_shapes(position.shape[:-1], velocity.shape[:-1], times.shape)
+        p, v = _integrate_single(*position.ravel().tolist(), *velocity.ravel().tolist(),
+                                 float(times.ravel()[0]) / steps, steps, float(drag))
+        return np.reshape(p, (*shape, 3)), np.reshape(v, (*shape, 3))
+    dt = times[..., None] / steps
     shape = np.broadcast_shapes(position.shape[:-1], velocity.shape[:-1], dt.shape[:-1])
     p = np.broadcast_to(position, (*shape, 3))
     v = np.broadcast_to(velocity, p.shape)
@@ -110,6 +117,41 @@ def integrate(position: np.ndarray, velocity: np.ndarray, times: np.ndarray, *,
         p = p + dt / 6 * (v + 2*v2 + 2*v3 + v4)
         v = v + dt / 6 * (a + 2*b + 2*c + acceleration(v4))
     return p, v
+
+
+def _integrate_single(px: float, py: float, pz: float, vx: float, vy: float, vz: float,
+                      dt: float, steps: int, drag: float) -> tuple[list[float], list[float]]:
+    """The array integrator for one state, in plain floats.
+
+    Root finding and finite differences integrate one time at a time, where
+    NumPy call overhead dominates. Every operation keeps the array path's order,
+    so both paths return the same bits (see tests/test_flight.py).
+    """
+    gx, gy, gz = (float(value) for value in GRAVITY)
+
+    def acceleration(x: float, y: float, z: float) -> tuple[float, float, float]:
+        speed = sqrt((x * x + y * y) + z * z)
+        if speed > 100.:
+            speed = 100.
+        k = drag * speed
+        return gx - k * x, gy - k * y, gz - k * z
+
+    half, sixth = .5 * dt, dt / 6
+    for _ in range(steps):
+        ax, ay, az = acceleration(vx, vy, vz)
+        v2x, v2y, v2z = vx + half * ax, vy + half * ay, vz + half * az
+        bx, by, bz = acceleration(v2x, v2y, v2z)
+        v3x, v3y, v3z = vx + half * bx, vy + half * by, vz + half * bz
+        cx, cy, cz = acceleration(v3x, v3y, v3z)
+        v4x, v4y, v4z = vx + dt * cx, vy + dt * cy, vz + dt * cz
+        px = px + sixth * (vx + 2 * v2x + 2 * v3x + v4x)
+        py = py + sixth * (vy + 2 * v2y + 2 * v3y + v4y)
+        pz = pz + sixth * (vz + 2 * v2z + 2 * v3z + v4z)
+        dx, dy, dz = acceleration(v4x, v4y, v4z)
+        vx = vx + sixth * (ax + 2 * bx + 2 * cx + dx)
+        vy = vy + sixth * (ay + 2 * by + 2 * cy + dy)
+        vz = vz + sixth * (az + 2 * bz + 2 * cz + dz)
+    return [px, py, pz], [vx, vy, vz]
 
 
 def project(projection: np.ndarray, xyz: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
