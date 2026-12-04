@@ -1,9 +1,12 @@
 """Court-relative singles player selection and short-term IoU tracking."""
 
+import json
 import threading
+from collections import OrderedDict
 from collections.abc import Callable, Iterable, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
+from hashlib import file_digest
 from itertools import islice
 from math import dist
 from pathlib import Path
@@ -79,6 +82,60 @@ def ensure_detector_weights() -> Path:
     return ensure_weights([detector_url()])[0]
 
 
+def detector_weights_cache() -> Path:
+    """Where TorchVision keeps the official COCO person detector weights."""
+    from torchvision.models.detection import FasterRCNN_MobileNet_V3_Large_FPN_Weights
+
+    name = Path(urlparse(FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1.url).path).name
+    return Path(torch.hub.get_dir()) / "checkpoints" / name
+
+
+class _CoreMLBackbone(torch.nn.Module):
+    """Run the detector's MobileNetV3-FPN features through Core ML in float32.
+
+    Inputs outside the exported shape range use the original Torch backbone.
+    """
+
+    def __init__(self, package: Path, weights_path: Path, fallback: torch.nn.Module) -> None:
+        super().__init__()
+        import coremltools as ct
+
+        from .coreml import PLAYER_BATCH_RANGE, PLAYER_FEATURES, PLAYER_INPUT_RANGE
+
+        model = ct.models.MLModel(str(package), compute_units=ct.ComputeUnit.CPU_AND_GPU)
+        metadata = model.user_defined_metadata
+        if (metadata.get("tennis_engine_model") != "players" or metadata.get("compute_precision") != "float32"
+                or json.loads(metadata.get("features", "[]")) != list(PLAYER_FEATURES)):
+            raise ValueError("Expected a tennis-engine player detector Core ML export")
+        with weights_path.open("rb") as checkpoint:
+            if file_digest(checkpoint, "sha256").hexdigest() != metadata.get("checkpoint_sha256"):
+                raise ValueError("Core ML package was exported from different detector weights")
+        self.coreml = model
+        self.fallback = fallback
+        self.out_channels = fallback.out_channels
+        self._features = PLAYER_FEATURES
+        self._batch = PLAYER_BATCH_RANGE
+        self._size = PLAYER_INPUT_RANGE
+        # Calls arrive from several detector threads. One at a time keeps
+        # the Core ML proxy single-threaded; the GPU serializes them anyway.
+        self._lock = threading.Lock()
+
+    def forward(self, images: torch.Tensor) -> OrderedDict[str, torch.Tensor]:
+        batch, _, height, width = images.shape
+        low, high = self._size
+        if not (self._batch[0] <= batch <= self._batch[1] and low <= height <= high and low <= width <= high):
+            return self.fallback(images)
+        inputs = {"images": np.ascontiguousarray(images.numpy(), dtype=np.float32)}
+        with self._lock:
+            outputs = self.coreml.predict(inputs)
+        return OrderedDict((name, torch.from_numpy(np.asarray(outputs[f"features_{name}"], dtype=np.float32)))
+                           for name in self._features)
+
+    def __deepcopy__(self, memo: dict) -> "_CoreMLBackbone":
+        # Thread copies of the detector share one Core ML model.
+        return self
+
+
 class PersonDetector:
     """Load official COCO weights from the Torch cache or an explicit local path."""
 
@@ -95,8 +152,7 @@ class PersonDetector:
         self.device = torch.device("cpu") if device.type == "mps" else device
         weights = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1
         if weights_path is None and not download:
-            name = Path(urlparse(weights.url).path).name
-            weights_path = Path(torch.hub.get_dir()) / "checkpoints" / name
+            weights_path = detector_weights_cache()
             if not weights_path.is_file():
                 raise FileNotFoundError("COCO detector weights absent from the Torch cache")
         if weights_path is not None:
@@ -104,6 +160,9 @@ class PersonDetector:
             model.load_state_dict(torch.load(weights_path, map_location="cpu", weights_only=True))
         else:
             model = fasterrcnn_mobilenet_v3_large_fpn(weights=weights, weights_backbone=None)
+            weights_path = detector_weights_cache()
+        self.weights_path = weights_path
+        self.backend = "torchvision"
         self.model = model.to(self.device).eval()
         # Each call sets the input size on the model. Threads other than the
         # first caller run their own copy so concurrent calls cannot interfere.
@@ -115,6 +174,13 @@ class PersonDetector:
         self.rpn_proposals = model.rpn._post_nms_top_n["testing"]
         self.short_side = short_side
         self.person_class = weights.meta["categories"].index("person")
+
+    def use_coreml_backbone(self, package: Path) -> None:
+        """Replace the CPU backbone before any detection runs."""
+        if self.device.type != "cpu" or self._owner is not None:
+            raise ValueError("The Core ML player backbone replaces an unused CPU detector")
+        self.model.backbone = _CoreMLBackbone(package, self.weights_path, self.model.backbone)
+        self.backend = "coreml"
 
     def _thread_model(self) -> torch.nn.Module:
         model = getattr(self._copies, "model", None)

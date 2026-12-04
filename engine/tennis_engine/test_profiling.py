@@ -73,6 +73,7 @@ def test_optimized_clip_matches_reference(tmp_path, monkeypatch, device):
     monkeypatch.setattr(analysis, "detect_court", lambda _: court)
     monkeypatch.setattr(analysis, "validate_court", lambda *_: SimpleNamespace(accepted=True))
     monkeypatch.setattr(analysis, "_detector", lambda *_: SimpleNamespace(
+        backend="torchvision",
         detect=lambda _, minimum_score=None, **kwargs: (
             [Detection((64., 23., 94., 48.), .9)] if minimum_score is None else []
         ),
@@ -346,7 +347,7 @@ def test_concurrent_stages_overlap_and_match_sequential_report(tmp_path, monkeyp
     monkeypatch.setattr(analysis, "load_court_model", lambda *_: (object(), {}))
     monkeypatch.setattr(analysis, "predict_keypoints", predict_court)
     monkeypatch.setattr(analysis, "fit_keypoints", lambda *_: CourtFit(calibration, 12, 12, 0.))
-    monkeypatch.setattr(analysis, "_detector", lambda *_: SimpleNamespace(detect=detect_player))
+    monkeypatch.setattr(analysis, "_detector", lambda *_: SimpleNamespace(backend="torchvision", detect=detect_player))
     config = AnalysisConfig(video, tmp_path / "serial", court_weights=weights, device="cpu")
     serial = analyze(replace(config, sequential=True))
     concurrent = True
