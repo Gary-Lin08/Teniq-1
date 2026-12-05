@@ -1,0 +1,92 @@
+{
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-400/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800/eval-test"
+ ],
+ "reference": "/root/autodl-tmp/align/aligned-test.recall.json.gz",
+ "rule": "nms1",
+ "reference_rule": "nms1",
+ "units": "fraction",
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 1000,
+  "seed": 20261202
+ },
+ "tolerances": {
+  "mAP@0": {
+   "ours": 0.5945031787708707,
+   "ours_ci95": [
+    0.5833740835632012,
+    0.6092730140749975
+   ],
+   "reference": 0.5521840485719735,
+   "reference_ci95": [
+    0.5405228903943736,
+    0.5657424927743626
+   ],
+   "difference": 0.042319130198897215,
+   "difference_ci95": [
+    0.03456087619009662,
+    0.05175519140265583
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@1": {
+   "ours": 0.9637222998329483,
+   "ours_ci95": [
+    0.9603045017631012,
+    0.9678308042705761
+   ],
+   "reference": 0.94643997224604,
+   "reference_ci95": [
+    0.9422951251598294,
+    0.951267640938451
+   ],
+   "difference": 0.017282327586908286,
+   "difference_ci95": [
+    0.01444050900920324,
+    0.020112836651256072
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@2": {
+   "ours": 0.9781523442090295,
+   "ours_ci95": [
+    0.9753063753907928,
+    0.9812393054334541
+   ],
+   "reference": 0.9725432206373589,
+   "reference_ci95": [
+    0.9694094793799369,
+    0.9761195999410236
+   ],
+   "difference": 0.005609123571670649,
+   "difference_ci95": [
+    0.0041546583323343045,
+    0.0071627646917459264
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@4": {
+   "ours": 0.9812833693454684,
+   "ours_ci95": [
+    0.9786610879462269,
+    0.9843099244525609
+   ],
+   "reference": 0.978009273782773,
+   "reference_ci95": [
+    0.974995026083175,
+    0.9812515110047703
+   ],
+   "difference": 0.0032740955626954227,
+   "difference_ci95": [
+    0.0020732825586441406,
+    0.0044785800132221
+   ],
+   "share_of_replicates_above_zero": 1.0
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "name": "Tennis_small",
+ "checkpoint": "/root/autodl-tmp/tdeed/weights/Tennis_small.pt",
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "their_scorer": {
+  "raw": {
+   "mAP@1": 0.9349572140476381,
+   "mAP@2": 0.9481333155060918,
+   "mAP@4": 0.9510005313836997
+  },
+  "nms1": {
+   "mAP@1": 0.9538077409865952,
+   "mAP@2": 0.9689347207389608,
+   "mAP@4": 0.972364214669787
+  },
+  "snms3": {
+   "mAP@1": 0.9610838100980917,
+   "mAP@2": 0.9778692804419323,
+   "mAP@4": 0.9815193697757046
+  }
+ }
+}

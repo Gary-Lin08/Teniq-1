@@ -1,0 +1,95 @@
+{
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-800/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-400/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s1/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s2/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800-s3/eval-test"
+ ],
+ "reference": "/root/autodl-tmp/runs/tdeed/Tennis_small-test.recall.json.gz",
+ "rule": "nms1",
+ "reference_rule": "nms1",
+ "units": "fraction",
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 10000,
+  "seed": 20261203
+ },
+ "tolerances": {
+  "mAP@0": {
+   "ours": 0.6011333286513322,
+   "ours_ci95": [
+    0.5904447114386033,
+    0.6147509888309998
+   ],
+   "reference": 0.525625367598964,
+   "reference_ci95": [
+    0.5145696388517272,
+    0.5401403400785493
+   ],
+   "difference": 0.07550796105236812,
+   "difference_ci95": [
+    0.06520933040842447,
+    0.08524923069942436
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@1": {
+   "ours": 0.9650788751821953,
+   "ours_ci95": [
+    0.9614272576507439,
+    0.9690279756261894
+   ],
+   "reference": 0.9418955512382764,
+   "reference_ci95": [
+    0.9375845202126819,
+    0.9463222387755267
+   ],
+   "difference": 0.023183323943918865,
+   "difference_ci95": [
+    0.020161283013449216,
+    0.026321625117909475
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@2": {
+   "ours": 0.9786518279685188,
+   "ours_ci95": [
+    0.9757780442127699,
+    0.9816591169790984
+   ],
+   "reference": 0.9689458713081418,
+   "reference_ci95": [
+    0.965955053535807,
+    0.9719448279885795
+   ],
+   "difference": 0.009705956660376991,
+   "difference_ci95": [
+    0.0080190817731296,
+    0.011600771667479415
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@4": {
+   "ours": 0.9815486800994817,
+   "ours_ci95": [
+    0.9788116448803666,
+    0.9844433732031658
+   ],
+   "reference": 0.9760394531526951,
+   "reference_ci95": [
+    0.9732850262861806,
+    0.9787354473726707
+   ],
+   "difference": 0.005509226946786572,
+   "difference_ci95": [
+    0.0041737682575501145,
+    0.007044726905316545
+   ],
+   "share_of_replicates_above_zero": 1.0
+  }
+ }
+}

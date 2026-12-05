@@ -1,0 +1,49 @@
+{
+  "input_hashes": {
+    "a": "34021e436e0f50cda21321a5b8bfe5798cf6a14efbb075507b1a1e6e55cc8471",
+    "b": "64c22eb936f9251e6ab0b7f3f712e4215340a907bbc5f294e9afd4f257f36e9d"
+  },
+  "adjudicator": "synthetic-third-person",
+  "decisions": [
+    {
+      "id": "pair:0:0",
+      "choose": "a"
+    },
+    {
+      "id": "pair:1:1",
+      "choose": "a"
+    },
+    {
+      "id": "pair:2:2",
+      "choose": "a"
+    },
+    {
+      "id": "pair:4:4",
+      "choose": "a"
+    },
+    {
+      "id": "pair:6:5",
+      "choose": "a"
+    },
+    {
+      "id": "pair:7:6",
+      "choose": "a"
+    },
+    {
+      "id": "pair:8:7",
+      "choose": "a"
+    },
+    {
+      "id": "pair:10:9",
+      "choose": "a"
+    },
+    {
+      "id": "a:5",
+      "choose": "a"
+    },
+    {
+      "id": "b:10",
+      "choose": "delete"
+    }
+  ]
+}

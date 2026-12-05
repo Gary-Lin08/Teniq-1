@@ -1,0 +1,23 @@
+{
+ "name": "Tennis_big",
+ "checkpoint": "/root/autodl-tmp/tdeed/weights/Tennis_big.pt",
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "their_scorer": {
+  "raw": {
+   "mAP@1": 0.9493237142739165,
+   "mAP@2": 0.9574559978304255,
+   "mAP@4": 0.959459830977513
+  },
+  "nms1": {
+   "mAP@1": 0.9634770350889116,
+   "mAP@2": 0.9726094203316976,
+   "mAP@4": 0.9751071938965703
+  },
+  "snms3": {
+   "mAP@1": 0.9687176433572614,
+   "mAP@2": 0.9789123946548893,
+   "mAP@4": 0.9815548993615911
+  }
+ }
+}

@@ -1,0 +1,167 @@
+{
+  "video": "synthetic.mp4",
+  "fps": 60,
+  "events": [
+    {
+      "frame": 100,
+      "label": "H",
+      "rally_id": "r1",
+      "stroke": "FH",
+      "player": "near",
+      "speed_kmh": 100,
+      "id": "adjudicated-0"
+    },
+    {
+      "frame": 150,
+      "label": "B",
+      "rally_id": "r1",
+      "call": "in",
+      "distance_band": "0-10 cm",
+      "line": "baseline",
+      "call_source": "line_camera",
+      "id": "adjudicated-1"
+    },
+    {
+      "frame": 300,
+      "label": "H",
+      "rally_id": "r2",
+      "stroke": "BH",
+      "player": "near",
+      "speed_kmh": 100,
+      "id": "adjudicated-2"
+    },
+    {
+      "frame": 350,
+      "label": "B",
+      "rally_id": "r2",
+      "call": "out",
+      "distance_band": "0-10 cm",
+      "line": "baseline",
+      "call_source": "line_camera",
+      "id": "adjudicated-3"
+    },
+    {
+      "frame": 500,
+      "label": "H",
+      "rally_id": "r1",
+      "stroke": "volley",
+      "player": "near",
+      "speed_kmh": 100,
+      "id": "adjudicated-4"
+    },
+    {
+      "frame": 550,
+      "label": "B",
+      "rally_id": "r1",
+      "call": "in",
+      "distance_band": "10-30 cm",
+      "line": "baseline",
+      "call_source": "line_camera",
+      "id": "adjudicated-5"
+    },
+    {
+      "frame": 700,
+      "label": "H",
+      "rally_id": "r2",
+      "stroke": "smash",
+      "player": "near",
+      "speed_kmh": 100,
+      "id": "adjudicated-6"
+    },
+    {
+      "frame": 750,
+      "label": "B",
+      "rally_id": "r2",
+      "call": "out",
+      "distance_band": "10-30 cm",
+      "line": "baseline",
+      "call_source": "line_camera",
+      "id": "adjudicated-7"
+    },
+    {
+      "frame": 900,
+      "label": "H",
+      "rally_id": "r1",
+      "stroke": "serve",
+      "player": "near",
+      "speed_kmh": 100,
+      "tags": [
+        "serve"
+      ],
+      "id": "adjudicated-8"
+    },
+    {
+      "frame": 950,
+      "label": "B",
+      "rally_id": "r1",
+      "call": "cannot tell",
+      "distance_band": "10-30 cm",
+      "line": "baseline",
+      "call_source": "line_camera",
+      "id": "adjudicated-9"
+    },
+    {
+      "frame": 1100,
+      "label": "H",
+      "rally_id": "r2",
+      "stroke": null,
+      "player": "near",
+      "speed_kmh": 100,
+      "id": "adjudicated-10"
+    }
+  ],
+  "notes": "Synthetic test fixture; not measured commercial performance",
+  "annotator": "synthetic-third-person",
+  "adjudication": {
+    "input_hashes": {
+      "a": "34021e436e0f50cda21321a5b8bfe5798cf6a14efbb075507b1a1e6e55cc8471",
+      "b": "64c22eb936f9251e6ab0b7f3f712e4215340a907bbc5f294e9afd4f257f36e9d"
+    },
+    "decisions": [
+      {
+        "id": "pair:0:0",
+        "choose": "a"
+      },
+      {
+        "id": "pair:1:1",
+        "choose": "a"
+      },
+      {
+        "id": "pair:2:2",
+        "choose": "a"
+      },
+      {
+        "id": "pair:4:4",
+        "choose": "a"
+      },
+      {
+        "id": "pair:6:5",
+        "choose": "a"
+      },
+      {
+        "id": "pair:7:6",
+        "choose": "a"
+      },
+      {
+        "id": "pair:8:7",
+        "choose": "a"
+      },
+      {
+        "id": "pair:10:9",
+        "choose": "a"
+      },
+      {
+        "id": "a:5",
+        "choose": "a"
+      },
+      {
+        "id": "b:10",
+        "choose": "delete"
+      }
+    ],
+    "annotators": [
+      "",
+      ""
+    ]
+  }
+}

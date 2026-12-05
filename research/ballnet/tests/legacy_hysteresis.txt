@@ -1,0 +1,89 @@
+"""Hysteresis tracking on exported ball candidates, scored under the WASB tennis protocol.
+
+Strong detections (score >= HIGH) are anchors.  A weak candidate (LOW <= score < HIGH) is
+accepted only where the anchors around it predict the ball: within GATE of the position
+interpolated (or extrapolated at constant velocity) from anchors at most REACH frames away.
+All constants below were fixed before the first run on the test games and are not tuned on them.
+"""
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bench"))
+from ball_wasb import PUBLISHED, count, interval, labels, pooled  # noqa: E402
+
+HIGH, LOW, REACH = .5, .3, 3
+GATE_BASE, GATE_PER_SPEED = 30., .5  # pixels at 1280x720, and pixels per (pixel/frame)
+
+
+def expected(anchors, frame):
+    """Position predicted at `frame` from nearby anchors, with the local speed in px/frame."""
+    before = [f for f in range(frame - 1, frame - REACH - 1, -1) if f in anchors]
+    after = [f for f in range(frame + 1, frame + REACH + 1) if f in anchors]
+    if before and after:
+        a, b = before[0], after[0]
+        pa, pb = anchors[a], anchors[b]
+        t = (frame - a) / (b - a)
+        speed = math.dist(pa, pb) / (b - a)
+        return (pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t), speed
+    for side in (before, after):
+        if len(side) >= 2:
+            a, b = side[0], side[1]  # nearest, then next nearest on the same side
+            pa, pb = anchors[a], anchors[b]
+            vx, vy = (pa[0] - pb[0]) / (a - b), (pa[1] - pb[1]) / (a - b)
+            return (pa[0] + vx * (frame - a), pa[1] + vy * (frame - a)), math.hypot(vx, vy)
+    return None
+
+
+def track(rows):
+    anchors = {i: (row[0][0], row[0][1]) for i, row in enumerate(rows) if row and row[0][2] >= HIGH}
+    result = [SimpleNamespace(xy=anchors[i]) if i in anchors else None for i in range(len(rows))]
+    for i, row in enumerate(rows):
+        if i in anchors or not row:
+            continue
+        guess = expected(anchors, i)
+        if guess is None:
+            continue
+        (x, y), speed = guess
+        gate = GATE_BASE + GATE_PER_SPEED * speed
+        best = min((c for c in row if c[2] >= LOW), key=lambda c: math.hypot(c[0] - x, c[1] - y), default=None)
+        if best is not None and math.hypot(best[0] - x, best[1] - y) <= gate:
+            result[i] = SimpleNamespace(xy=(best[0], best[1]))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--peaks", type=Path, required=True)
+    parser.add_argument("--data", type=Path, default=ROOT / "data" / "Dataset")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    document = json.loads(args.peaks.read_text())
+    report = {}
+    for name, games in (("games 8-10 (WASB test)", (8, 9, 10)), ("games 9-10", (9, 10)), ("games 1-7 (train)", tuple(range(1, 8)))):
+        clips = {k: c for k, c in document["clips"].items() if c["game"] in games}
+        truths = {k: labels(args.data, k) for k in clips}
+        print(f"\n{name}: {len(clips)} clips")
+        for label, decode in (("top-1 >= 0.5", lambda rows: [SimpleNamespace(xy=(r[0][0], r[0][1])) if r and r[0][2] >= HIGH else None for r in rows]),
+                              ("hysteresis tracking", track)):
+            per_clip = [count(truths[k], decode(c["peaks"]), c["frames"], 4.) for k, c in clips.items()]
+            row = pooled(per_clip)
+            row["f1_ci95"] = interval(per_clip, "f1")
+            report[f"{name} / {label}"] = row
+            print(f"  {label:22} P {row['precision']*100:5.1f}  R {row['recall']*100:5.1f}  F1 {row['f1']*100:5.1f} "
+                  f"[{row['f1_ci95'][0]*100:.1f}, {row['f1_ci95'][1]*100:.1f}]  Acc {row['accuracy']*100:5.1f}  "
+                  f"tp/fp1/fp2/fn/tn {row['tp']}/{row['fp1']}/{row['fp2']}/{row['fn']}/{row['tn']}")
+    print("\nPublished at 4 px on games 8-10 (F1 / Acc / AP):")
+    for method, values in PUBLISHED.items():
+        print(f"  {method:16} {values[0]:5.1f} / {values[1]:5.1f} / {values[2]:5.1f}")
+    if args.out:
+        args.out.write_text(json.dumps(report, indent=1))
+
+
+if __name__ == "__main__":
+    main()

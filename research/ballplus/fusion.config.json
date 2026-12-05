@@ -1,0 +1,19 @@
+{
+  "method": "peaks complete-link, at most one candidate/run",
+  "radius_source_px": 4.0,
+  "score": "sum / total runs; missing=0",
+  "position": "score weighted",
+  "area_px": "0: unavailable",
+  "runs": 2,
+  "selection": "a priori; no label use",
+  "inputs": [
+    {
+      "path": "runs/wasb512/peaks.json",
+      "sha256": "d58e5b5598ba91113866da32933dd151a4ec9d61a059906b3059e818aa073cf8"
+    },
+    {
+      "path": "runs/hr768/peaks.json",
+      "sha256": "a9993c4fd0469fb75e2a74c0dbdbf33293dc4715a067df67fe632c7dc0a19500"
+    }
+  ]
+}

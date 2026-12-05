@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ball position review</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14161a; color: #e8e8e8; font: 14px/1.5 -apple-system, "PingFang SC", sans-serif; }
+  header { display: flex; gap: 16px; align-items: center; padding: 8px 14px; background: #1d2026; flex-wrap: wrap; }
+  header b { font-size: 15px; }
+  #bar { flex: 1; min-width: 160px; height: 8px; background: #333; border-radius: 4px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: #4ea1ff; }
+  main { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+  #stage { position: relative; flex: 1; min-width: 0; }
+  #view { width: 100%; display: block; cursor: crosshair; background: #000; border-radius: 4px; }
+  aside { width: 300px; flex: none; }
+  #zoom { width: 300px; height: 300px; image-rendering: pixelated; background: #000; border-radius: 4px; display: block; }
+  .card { background: #1d2026; border-radius: 6px; padding: 10px 12px; margin-top: 10px; }
+  .big { font-size: 17px; font-weight: 600; }
+  .blind { color: #ffcf5c; } .ok { color: #6fdc8c; } .bad { color: #ff7b72; } .dim { color: #9aa0a6; }
+  button { font: inherit; padding: 6px 10px; margin: 3px 3px 3px 0; border: 1px solid #444; border-radius: 5px; background: #2a2e36; color: inherit; cursor: pointer; }
+  button:hover { background: #343944; }
+  kbd { background: #333; border-radius: 3px; padding: 0 5px; font: 12px ui-monospace, monospace; }
+  table { border-collapse: collapse; } td { padding: 1px 8px 1px 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<header>
+  <b>Ball position review</b>
+  <span id="count"></span>
+  <div id="bar"><div id="fill"></div></div>
+  <span id="where" class="dim"></span>
+  <button id="export">Export labels</button>
+  <label><button id="importBtn">Import and continue</button><input id="import" type="file" accept=".json" hidden></label>
+</header>
+<main>
+  <div id="stage"><canvas id="view"></canvas></div>
+  <aside>
+    <canvas id="zoom" width="300" height="300"></canvas>
+    <div class="card">
+      <div id="mode" class="big"></div>
+      <div id="model"></div>
+      <div id="answer"></div>
+    </div>
+    <div class="card">
+      <table>
+        <tr><td><kbd>Space</kbd></td><td><b>Correct</b>: the model is right (position correct, or there really is no ball)</td></tr>
+        <tr><td>Click the frame</td><td><b>Move</b>: the ball is actually here</td></tr>
+        <tr><td><kbd>X</kbd></td><td><b>No ball</b>: no ball visible in the frame</td></tr>
+        <tr><td><kbd>U</kbd></td><td>Unclear, cannot decide (not scored, but counted)</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next frame (labels unchanged)</td></tr>
+        <tr><td><kbd>W A S D</kbd></td><td>Nudge the last click by 1 pixel</td></tr>
+        <tr><td><kbd>Z</kbd></td><td>Toggle magnifier 4× / 8×</td></tr>
+      </table>
+      <div class="dim" style="margin-top:6px">Yellow "blind" frames hide the model's result: click the ball directly, or press <kbd>X</kbd>. If the ball is hidden but its position is certain, click where it is.</div>
+    </div>
+  </aside>
+</main>
+<script src="set/manifest.js"></script>
+<script>
+const items = MANIFEST.items, KEY = 'ballreview-v1-' + MANIFEST.seed;
+let labels = {}; try { labels = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+let at = 0, img = new Image(), mouse = null, factor = 4;
+const view = document.getElementById('view'), zoom = document.getElementById('zoom');
+const vx = view.getContext('2d'), zx = zoom.getContext('2d');
+const $ = id => document.getElementById(id);
+
+function firstOpen() { const i = items.findIndex(it => !labels[it.id]); return i < 0 ? items.length - 1 : i; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(labels)); } catch (e) {} }
+function shownPrediction(it) { return it.mode === 'prelabel' ? it.pred : null; }
+
+function load(i) {
+  at = Math.max(0, Math.min(items.length - 1, i));
+  const it = items[at]; mouse = null;
+  img = new Image(); img.onload = draw; img.src = 'set/' + it.image;
+  [1, 2].forEach(k => { if (items[at + k]) new Image().src = 'set/' + items[at + k].image; });
+}
+
+function mark(ctx, sx, sy, scale, colour, r) {
+  // source pixel index (centre of pixel = integer) -> canvas
+  const x = (sx + .5) * scale, y = (sy + .5) * scale;
+  ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - r - 6, y); ctx.lineTo(x - r, y); ctx.moveTo(x + r, y); ctx.lineTo(x + r + 6, y);
+  ctx.moveTo(x, y - r - 6); ctx.lineTo(x, y - r); ctx.moveTo(x, y + r); ctx.lineTo(x, y + r + 6); ctx.stroke();
+}
+
+function draw() {
+  const it = items[at], lab = labels[it.id], [W, H] = it.size;
+  const maxH = window.innerHeight - 80, cw = view.parentElement.clientWidth;
+  const s = Math.min(cw / W, maxH / H);
+  view.style.width = Math.round(W * s) + 'px';
+  view.width = Math.round(W * s * devicePixelRatio); view.height = Math.round(H * s * devicePixelRatio);
+  const scale = view.width / W;
+  vx.drawImage(img, 0, 0, view.width, view.height);
+  const pred = shownPrediction(it);
+  if (pred) mark(vx, pred[0], pred[1], scale, '#4ea1ff', 12 * devicePixelRatio);
+  if (lab && lab.xy) mark(vx, lab.xy[0], lab.xy[1], scale, '#6fdc8c', 8 * devicePixelRatio);
+  // magnifier: around the mouse, else the answer, else the prediction
+  const focus = mouse || (lab && lab.xy) || pred;
+  zx.fillStyle = '#000'; zx.fillRect(0, 0, 300, 300);
+  if (focus) {
+    const k = img.naturalWidth / W, span = 300 / factor;           // span in source pixels
+    zx.imageSmoothingEnabled = false;
+    zx.drawImage(img, (focus[0] + .5 - span / 2) * k, (focus[1] + .5 - span / 2) * k, span * k, span * k, 0, 0, 300, 300);
+    const local = p => [(p[0] - focus[0]) * factor + 150, (p[1] - focus[1]) * factor + 150];
+    if (pred) { const [x, y] = local(pred); zx.strokeStyle = '#4ea1ff'; zx.lineWidth = 2; zx.beginPath(); zx.arc(x, y, 5 * factor, 0, 7); zx.stroke(); }
+    if (lab && lab.xy) { const [x, y] = local(lab.xy); zx.strokeStyle = '#6fdc8c'; zx.beginPath(); zx.arc(x, y, 3 * factor, 0, 7); zx.stroke(); }
+    if (mouse) { zx.strokeStyle = '#fff'; zx.lineWidth = 1; zx.beginPath(); zx.moveTo(150, 140); zx.lineTo(150, 160); zx.moveTo(140, 150); zx.lineTo(160, 150); zx.stroke(); }
+  }
+  const done = items.filter(x => labels[x.id]).length;
+  $('count').textContent = `${done} / ${items.length} labelled`;
+  $('fill').style.width = (100 * done / items.length) + '%';
+  $('where').textContent = `Item ${at + 1} · video ${it.video} · frame ${it.frame}`;
+  $('mode').innerHTML = it.mode === 'blind' ? '<span class="blind">Blind frame (model result hidden)</span>' : 'Pre-labelled frame';
+  $('model').innerHTML = it.mode === 'blind' ? '' : (pred ? 'Model: ball at the <span style="color:#4ea1ff">blue circle</span>' : 'Model: <b>no ball</b>');
+  const text = { agree: '<span class="ok">Correct</span>', moved: '<span class="ok">Moved</span> (green circle)', absent: '<span class="bad">No ball</span>', unsure: 'Unclear' };
+  $('answer').innerHTML = 'Your label: ' + (lab ? text[lab.answer] : '<span class="dim">not labelled</span>');
+}
+
+function answer(kind, xy) {
+  const it = items[at];
+  if (kind === 'agree') {
+    if (it.mode === 'blind') return;                          // blind frames need a click or X
+    labels[it.id] = it.pred ? { answer: 'agree', xy: it.pred } : { answer: 'agree', xy: null };
+  } else if (kind === 'moved') labels[it.id] = { answer: 'moved', xy: xy };
+  else labels[it.id] = { answer: kind, xy: null };
+  labels[it.id].t = Date.now(); save();
+  if (kind === 'moved') draw(); else load(at + 1);
+}
+
+function toSource(e) {
+  const r = view.getBoundingClientRect(), [W, H] = items[at].size;
+  return [(e.clientX - r.left) / r.width * W - .5, (e.clientY - r.top) / r.height * H - .5];
+}
+view.addEventListener('mousemove', e => { mouse = toSource(e); draw(); });
+view.addEventListener('mouseleave', () => { mouse = null; draw(); });
+view.addEventListener('click', e => { const p = toSource(e); answer('moved', [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); });
+window.addEventListener('resize', draw);
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), lab = labels[items[at].id];
+  if (k === ' ') { e.preventDefault(); if (lab && lab.answer === 'moved') load(at + 1); else answer('agree'); }
+  else if (k === 'enter') load(at + 1);
+  else if (k === 'x') answer('absent');
+  else if (k === 'u') answer('unsure');
+  else if (k === 'arrowleft') load(at - 1);
+  else if (k === 'arrowright') load(at + 1);
+  else if (k === 'z') { factor = factor === 4 ? 8 : 4; draw(); }
+  else if ('wasd'.includes(k) && k.length === 1 && lab && lab.xy && lab.answer === 'moved') {
+    const d = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[k];
+    lab.xy = [lab.xy[0] + d[0], lab.xy[1] + d[1]]; save(); mouse = null; draw();
+  }
+});
+$('export').onclick = () => {
+  const out = { tool: 'ballreview-v1', seed: MANIFEST.seed, exported: new Date().toISOString(), total: items.length,
+                done: items.filter(x => labels[x.id]).length, labels: labels };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+  a.download = 'amateur-ball-labels.json'; a.click();
+};
+$('importBtn').onclick = e => { e.preventDefault(); $('import').click(); };
+$('import').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const data = JSON.parse(await file.text());
+  if (data.seed !== MANIFEST.seed) { alert('These labels belong to a different frame set'); return; }
+  labels = Object.assign({}, data.labels, labels); save(); load(firstOpen());
+};
+load(firstOpen());
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{
+ "labels": "/root/autodl-tmp/tspot-labels-28/test.json",
+ "clips": 1622,
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-400/eval-test",
+  "/root/autodl-tmp/runs/tspot-final-800/eval-test"
+ ],
+ "reference": "/root/autodl-tmp/align/aligned-test.recall.json.gz",
+ "rule": "snms1",
+ "reference_rule": "snms2",
+ "units": "fraction",
+ "bootstrap": {
+  "unit": "clip",
+  "paired": true,
+  "replicates": 1000,
+  "seed": 20261202
+ },
+ "tolerances": {
+  "mAP@0": {
+   "ours": 0.6933033913389569,
+   "ours_ci95": [
+    0.6832236128695265,
+    0.7071361889663961
+   ],
+   "reference": 0.6340828971955216,
+   "reference_ci95": [
+    0.6233382078684864,
+    0.6472031111691933
+   ],
+   "difference": 0.05922049414343533,
+   "difference_ci95": [
+    0.051900206602684684,
+    0.06699563233400396
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@1": {
+   "ours": 0.9704785432104973,
+   "ours_ci95": [
+    0.9672958514605833,
+    0.9740837241274609
+   ],
+   "reference": 0.9601851391655719,
+   "reference_ci95": [
+    0.9563218224695026,
+    0.9642910065989563
+   ],
+   "difference": 0.010293404044925403,
+   "difference_ci95": [
+    0.008295708899142551,
+    0.012357451140677655
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@2": {
+   "ours": 0.9780408579048467,
+   "ours_ci95": [
+    0.9751740926878564,
+    0.9811637135163863
+   ],
+   "reference": 0.9750972497744855,
+   "reference_ci95": [
+    0.971921784303505,
+    0.9784313216430681
+   ],
+   "difference": 0.0029436081303612083,
+   "difference_ci95": [
+    0.0016569894598145174,
+    0.004196971103009095
+   ],
+   "share_of_replicates_above_zero": 1.0
+  },
+  "mAP@4": {
+   "ours": 0.979958490604328,
+   "ours_ci95": [
+    0.9772811162055682,
+    0.9829293139925649
+   ],
+   "reference": 0.9780933382331112,
+   "reference_ci95": [
+    0.9752054717696481,
+    0.9812948783337133
+   ],
+   "difference": 0.0018651523712168716,
+   "difference_ci95": [
+    0.0006428087193394161,
+    0.0030664951950396535
+   ],
+   "share_of_replicates_above_zero": 1.0
+  }
+ }
+}

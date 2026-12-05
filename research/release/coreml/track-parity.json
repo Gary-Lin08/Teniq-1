@@ -1,0 +1,15 @@
+{
+ "video": "208196aa.mp4",
+ "frames": 748,
+ "coreml_ne_found": 587,
+ "pytorch_found": 587,
+ "frames_same_found_state": 748,
+ "frames_both_found": 587,
+ "distance_px": {
+  "median": 0.0007030910330238522,
+  "p95": 0.09775008218071046,
+  "max": 379.50934276532035
+ },
+ "share_within_1px": 0.9965928449744463,
+ "note": "end-to-end tracks, same pipeline and constants, PyTorch (no flip) vs Core ML FP16 on the Neural Engine"
+}

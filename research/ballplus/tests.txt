@@ -1,0 +1,17 @@
+test_cross_run_complete_link_and_order (ballplus.test_ballplus.FusionTests.test_cross_run_complete_link_and_order) ... ok
+test_format_and_mismatch (ballplus.test_ballplus.FusionTests.test_format_and_mismatch) ... ok
+test_pixel_centres (ballplus.test_ballplus.FusionTests.test_pixel_centres) ... ok
+test_radius_boundary (ballplus.test_ballplus.FusionTests.test_radius_boundary) ... ok
+test_weighted_position_mean_score_missing_support (ballplus.test_ballplus.FusionTests.test_weighted_position_mean_score_missing_support) ... ok
+test_ap_hand_cases (ballplus.test_ballplus.MetricTests.test_ap_hand_cases) ... ok
+test_ap_reference_rank_integration_and_ties (ballplus.test_ballplus.MetricTests.test_ap_reference_rank_integration_and_ties) ... ok
+test_bootstrap_hand_counts_and_seed (ballplus.test_ballplus.MetricTests.test_bootstrap_hand_counts_and_seed) ... ok
+test_intervals_all_metrics_and_pooled_rmse (ballplus.test_ballplus.MetricTests.test_intervals_all_metrics_and_pooled_rmse) ... ok
+test_protocol_fp1_rmse_strict_threshold (ballplus.test_ballplus.MetricTests.test_protocol_fp1_rmse_strict_threshold) ... ok
+test_tracked_own_score_and_no_synthetic_points (ballplus.test_ballplus.MetricTests.test_tracked_own_score_and_no_synthetic_points) ... ok
+test_undefined (ballplus.test_ballplus.MetricTests.test_undefined) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.061s
+
+OK

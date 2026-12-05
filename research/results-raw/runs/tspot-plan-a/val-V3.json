@@ -1,0 +1,50 @@
+{
+ "runs": [
+  "/root/autodl-tmp/runs/tspot-final-800/eval-val-s25flip",
+  "/root/autodl-tmp/runs/tspot-final-400/eval-val-s25flip",
+  "/root/autodl-tmp/runs/tspot-final-800-s1/eval-val-s25flip",
+  "/root/autodl-tmp/runs/tspot-final-800-s2/eval-val-s25flip",
+  "/root/autodl-tmp/runs/tspot-final-800-s3/eval-val-s25flip"
+ ],
+ "labels": "/root/autodl-tmp/tspot-labels-28/val.json",
+ "videos": 455,
+ "units": "fraction",
+ "rules": {
+  "raw": {
+   "mAP@0": 0.8640898570173189,
+   "mAP@1": 0.9826839517906313,
+   "mAP@2": 0.9849600898515605,
+   "mAP@4": 0.9854628429199211
+  },
+  "nms1": {
+   "mAP@0": 0.7581125076304631,
+   "mAP@1": 0.9856748466787474,
+   "mAP@2": 0.9923712816868049,
+   "mAP@4": 0.9937922776225573
+  },
+  "nms2": {
+   "mAP@0": 0.7574202512548781,
+   "mAP@1": 0.9841212729711762,
+   "mAP@2": 0.9916113573315903,
+   "mAP@4": 0.9936789128646422
+  },
+  "snms1": {
+   "mAP@0": 0.8537953726095152,
+   "mAP@1": 0.9900104319574797,
+   "mAP@2": 0.9927121941308545,
+   "mAP@4": 0.9933330620601507
+  },
+  "snms2": {
+   "mAP@0": 0.8422497289417524,
+   "mAP@1": 0.9904499047478196,
+   "mAP@2": 0.9932595255036176,
+   "mAP@4": 0.9939261391047568
+  },
+  "snms3": {
+   "mAP@0": 0.8304429861568567,
+   "mAP@1": 0.98979054365604,
+   "mAP@2": 0.993395089382024,
+   "mAP@4": 0.9940408639632663
+  }
+ }
+}

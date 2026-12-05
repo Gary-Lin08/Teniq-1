@@ -1,0 +1,520 @@
+{
+  "usopen_2015_mens_final_federer_djokovic": [
+    {
+      "from_start": 0,
+      "to_start": 145226,
+      "offset": 0,
+      "clips": 105,
+      "support": {
+        "events": 1214,
+        "informative_clips": 105,
+        "supporting_clips": 104,
+        "log_likelihood": -1088.0359460361929,
+        "gain_over_next_offset": 1539.1962153187978,
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "from_start": 145226,
+      "to_start": null,
+      "offset": -1,
+      "clips": 96,
+      "support": {
+        "events": 1175,
+        "informative_clips": 96,
+        "supporting_clips": 91,
+        "log_likelihood": -1116.915480940279,
+        "gain_over_next_offset": 1396.5622346871137,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2017_mens_round2_federer_youzhny": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 59,
+      "support": {
+        "events": 363,
+        "informative_clips": 59,
+        "supporting_clips": 56,
+        "log_likelihood": -280.4138172014608,
+        "gain_over_next_offset": 383.412663767444,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2019_mens_final_medvedev_nadal": [
+    {
+      "from_start": 0,
+      "to_start": 259908,
+      "offset": 0,
+      "clips": 145,
+      "support": {
+        "events": 1809,
+        "informative_clips": 145,
+        "supporting_clips": 139,
+        "log_likelihood": -1934.5399769851585,
+        "gain_over_next_offset": 1879.10517549277,
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "from_start": 259908,
+      "to_start": null,
+      "offset": -1,
+      "clips": 122,
+      "support": {
+        "events": 1639,
+        "informative_clips": 122,
+        "supporting_clips": 116,
+        "log_likelihood": -1784.8818475713442,
+        "gain_over_next_offset": 1850.296301031689,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2019_mens_round3_monfils_shapovalov": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 91,
+      "support": {
+        "events": 634,
+        "informative_clips": 91,
+        "supporting_clips": 86,
+        "log_likelihood": -576.0895459012659,
+        "gain_over_next_offset": 609.4404326250974,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2019_womens_final_andreescu_williams": [
+    {
+      "from_start": 0,
+      "to_start": 91881,
+      "offset": 0,
+      "clips": 56,
+      "support": {
+        "events": 483,
+        "informative_clips": 56,
+        "supporting_clips": 55,
+        "log_likelihood": -458.808477047653,
+        "gain_over_next_offset": 529.6460847948354,
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "from_start": 91881,
+      "to_start": null,
+      "offset": -1,
+      "clips": 35,
+      "support": {
+        "events": 348,
+        "informative_clips": 35,
+        "supporting_clips": 33,
+        "log_likelihood": -377.2546097237289,
+        "gain_over_next_offset": 403.79065107407746,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2019_womens_osaka_gauff": [
+    {
+      "from_start": 0,
+      "to_start": 60165,
+      "offset": 0,
+      "clips": 37,
+      "support": {
+        "events": 395,
+        "informative_clips": 37,
+        "supporting_clips": 35,
+        "log_likelihood": -422.22089652894573,
+        "gain_over_next_offset": 448.0567835135176,
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "from_start": 60165,
+      "to_start": null,
+      "offset": -1,
+      "clips": 33,
+      "support": {
+        "events": 295,
+        "informative_clips": 33,
+        "supporting_clips": 31,
+        "log_likelihood": -327.4957610985865,
+        "gain_over_next_offset": 329.35328525497073,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2019_womens_round1_williams_sharapova": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 97,
+      "support": {
+        "events": 659,
+        "informative_clips": 97,
+        "supporting_clips": 90,
+        "log_likelihood": -569.6935923416387,
+        "gain_over_next_offset": 702.7412338252985,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2020_mens_final_zverev_thiem": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 38,
+      "support": {
+        "events": 255,
+        "informative_clips": 38,
+        "supporting_clips": 34,
+        "log_likelihood": -204.73942028348463,
+        "gain_over_next_offset": 205.25282215852408,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2020_womens_final_osaka_azarenka": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 176,
+      "support": {
+        "events": 1458,
+        "informative_clips": 176,
+        "supporting_clips": 169,
+        "log_likelihood": -1027.7323479404765,
+        "gain_over_next_offset": 1573.0001883922175,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2020_womens_quarterfinal_osaka_rogers": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 1,
+      "clips": 128,
+      "support": {
+        "events": 898,
+        "informative_clips": 128,
+        "supporting_clips": 125,
+        "log_likelihood": -665.0783677400354,
+        "gain_over_next_offset": 956.3806322735777,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_mens_final_medvedev_djokovic": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 60,
+      "support": {
+        "events": 424,
+        "informative_clips": 60,
+        "supporting_clips": 59,
+        "log_likelihood": -286.20583916482695,
+        "gain_over_next_offset": 417.54300877173563,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_mens_round1_murray_tsitsipas": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 62,
+      "support": {
+        "events": 526,
+        "informative_clips": 62,
+        "supporting_clips": 59,
+        "log_likelihood": -406.15990931997334,
+        "gain_over_next_offset": 512.7921444190586,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_mens_semifinal_djokovic_zverev": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 64,
+      "support": {
+        "events": 583,
+        "informative_clips": 64,
+        "supporting_clips": 64,
+        "log_likelihood": -410.2090092442532,
+        "gain_over_next_offset": 638.551402505914,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_womens_final_raducanu_fernandez": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 104,
+      "support": {
+        "events": 861,
+        "informative_clips": 103,
+        "supporting_clips": 102,
+        "log_likelihood": -642.594210098259,
+        "gain_over_next_offset": 860.1973153204483,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_womens_round4_sakkari_andreescu": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 110,
+      "support": {
+        "events": 709,
+        "informative_clips": 110,
+        "supporting_clips": 103,
+        "log_likelihood": -479.64230155329494,
+        "gain_over_next_offset": 797.7466158058995,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "usopen_2021_womens_semifinal_raducanu_sakkari": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 140,
+      "support": {
+        "events": 1107,
+        "informative_clips": 140,
+        "supporting_clips": 130,
+        "log_likelihood": -904.4781422943531,
+        "gain_over_next_offset": 1140.5798408573703,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2015_womens_quarterfinal_williams_azarenka": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 65,
+      "support": {
+        "events": 412,
+        "informative_clips": 65,
+        "supporting_clips": 63,
+        "log_likelihood": -223.8839640488203,
+        "gain_over_next_offset": 488.9188412617508,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2017_womens_round2_konta_vekic": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 118,
+      "support": {
+        "events": 787,
+        "informative_clips": 117,
+        "supporting_clips": 109,
+        "log_likelihood": -505.8433340302455,
+        "gain_over_next_offset": 902.6177965664139,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2018_mens_quarterfinal_delpotro_nadal": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 90,
+      "support": {
+        "events": 754,
+        "informative_clips": 90,
+        "supporting_clips": 88,
+        "log_likelihood": -464.8245192521913,
+        "gain_over_next_offset": 826.0501222807502,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2018_mens_semifinal_djokovic_nadal": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 341,
+      "support": {
+        "events": 3823,
+        "informative_clips": 341,
+        "supporting_clips": 328,
+        "log_likelihood": -3406.6661551707543,
+        "gain_over_next_offset": 5026.542114908496,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2018_womens_quarterfinal_kerber_kasatkina": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 169,
+      "support": {
+        "events": 1981,
+        "informative_clips": 169,
+        "supporting_clips": 163,
+        "log_likelihood": -1344.8008969379625,
+        "gain_over_next_offset": 2094.9691128992813,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2018_womens_quarterfinal_williams_giorgi": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 78,
+      "support": {
+        "events": 749,
+        "informative_clips": 78,
+        "supporting_clips": 76,
+        "log_likelihood": -657.5426193570754,
+        "gain_over_next_offset": 870.9929925993965,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_mens_final_djokovic_federer": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 363,
+      "support": {
+        "events": 3835,
+        "informative_clips": 363,
+        "supporting_clips": 352,
+        "log_likelihood": -3471.5214138339834,
+        "gain_over_next_offset": 4725.8995374951155,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_mens_round2_nadal_kyrgios": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 47,
+      "support": {
+        "events": 313,
+        "informative_clips": 47,
+        "supporting_clips": 43,
+        "log_likelihood": -177.32765784849852,
+        "gain_over_next_offset": 354.2759860599385,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_mens_semifinal_federer_nadal": [
+    {
+      "from_start": 0,
+      "to_start": 141873,
+      "offset": 0,
+      "clips": 75,
+      "support": {
+        "events": 791,
+        "informative_clips": 75,
+        "supporting_clips": 74,
+        "log_likelihood": -748.7651264991993,
+        "gain_over_next_offset": 999.8486694507584,
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "from_start": 141873,
+      "to_start": null,
+      "offset": -1,
+      "clips": 72,
+      "support": {
+        "events": 883,
+        "informative_clips": 72,
+        "supporting_clips": 67,
+        "log_likelihood": -930.5616603310607,
+        "gain_over_next_offset": 1047.2614231353643,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_womens_final_halep_williams": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 64,
+      "support": {
+        "events": 664,
+        "informative_clips": 64,
+        "supporting_clips": 62,
+        "log_likelihood": -598.0476548617216,
+        "gain_over_next_offset": 801.820458073649,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_womens_gauff_hercog": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 63,
+      "support": {
+        "events": 576,
+        "informative_clips": 63,
+        "supporting_clips": 61,
+        "log_likelihood": -365.92836132304683,
+        "gain_over_next_offset": 613.9234053937664,
+        "insufficient_evidence": false
+      }
+    }
+  ],
+  "wimbledon_2019_womens_round1_gauff_williams": [
+    {
+      "from_start": 0,
+      "to_start": null,
+      "offset": 0,
+      "clips": 142,
+      "support": {
+        "events": 1060,
+        "informative_clips": 141,
+        "supporting_clips": 138,
+        "log_likelihood": -621.0685908304109,
+        "gain_over_next_offset": 1125.4885761186601,
+        "insufficient_evidence": false
+      }
+    }
+  ]
+}
