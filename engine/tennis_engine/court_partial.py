@@ -310,29 +310,42 @@ def partial_alignment(fit: Calibration, paint: PaintDistance) -> tuple[Calibrati
     mesh = _net_mesh(fit, paint)
     if not junctions and mesh is None:
         return failure
-    stripes = {i: _stripe(paint, segments[i], mesh) for i in indices}
-    matched = {i for i, s in stripes.items() if s.matched and s.clean.sum() >= 10}
-    service_t = [half for half in junctions if 6 + half in matched and 8 + 5 * half in matched]
+    # Most proposals fail on the service and side stripes below. Sample a
+    # stripe only when a decision needs it; the others follow on success.
+    measured = {}
+
+    def stripe_matched(index: int) -> bool:
+        if index not in indices:
+            return False
+        if index not in measured:
+            measured[index] = _stripe(paint, segments[index], mesh)
+        found = measured[index]
+        return found.matched and found.clean.sum() >= 10
+
+    service_t = [half for half in junctions if stripe_matched(6 + half) and stripe_matched(8 + 5 * half)]
 
     # A service line ends at a singles stripe. When its centre T is cropped
     # out, a verified net and the termination at a painted alley fix the
     # longitudinal and lateral labels independently.
     service_sides = []
     for half in (0, 1):
-        if 6 + half not in matched or (half not in service_t and (singles or mesh is None)):
+        if not stripe_matched(6 + half) or (half not in service_t and (singles or mesh is None)):
             continue
         if half not in service_t and centre_visible[half]:
             continue
         for side in (0, 1):
             outer, inner = 2 + side + 7 * half, 4 + side + 7 * half
-            if inner not in matched or (not singles and outer not in matched):
+            if not stripe_matched(inner) or (not singles and not stripe_matched(outer)):
                 continue
             if ((half, side) in cropped_ends
                     or (junctions and service_end(half, side, with_net=mesh is not None))):
                 service_sides.append(half)
                 break
-    if not service_sides or (singles and not ({4, 11} & matched and {5, 12} & matched)):
+    if not service_sides or (singles and not ((stripe_matched(4) or stripe_matched(11))
+                                              and (stripe_matched(5) or stripe_matched(12)))):
         return failure
+    stripes = {i: measured[i] if i in measured else _stripe(paint, segments[i], mesh) for i in indices}
+    matched = {i for i, s in stripes.items() if s.matched and s.clean.sum() >= 10}
     if singles and any(_stripe(paint, segments[i], mesh).matched for i in (2, 3, 9, 10)):
         return failure
 
