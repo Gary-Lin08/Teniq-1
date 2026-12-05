@@ -184,38 +184,105 @@ def _net_mesh(fit: Calibration, paint: PaintDistance) -> np.ndarray | None:
 
 def _arm(paint: PaintDistance, origin: np.ndarray, toward: np.ndarray, *,
          painted: bool, service_end: bool = False) -> bool:
-    length = np.linalg.norm(toward - origin)
-    if length < 22.:
-        return False
+    return bool(_arms(paint, origin[None], toward[None], painted=painted, service_end=service_end)[0])
+
+
+def _arms(paint: PaintDistance, origins: np.ndarray, towards: np.ndarray, *,
+          painted: bool, service_end: bool = False) -> np.ndarray:
+    """Probe paint along many arms at once. Each row matches one scalar arm check exactly."""
+    vectors = towards - origins
+    length = np.linalg.norm(vectors, axis=-1)
     step = np.clip(max(paint.width, paint.height) / 960, .75, 2.)
     extent = (5., 25.) if painted else (20., 42.) if service_end else (15., 36.)
-    points = origin + np.linspace(*extent, 11)[:, None] * step / length * (toward - origin)
-    visible = paint.visible(points)
-    if visible.sum() < (3 if service_end else 7):
-        return False
+    with np.errstate(divide="ignore", invalid="ignore"):
+        points = origins[:, None] + np.linspace(*extent, 11)[None, :, None] * step / length[:, None, None] * vectors[:, None]
+    long_enough = length >= 22.
+    points[~long_enough] = np.nan
+    flat = points.reshape(-1, 2)
+    visible = paint.visible(flat)
+    counts = visible.reshape(len(origins), -1).sum(axis=1)
     # Past a service endpoint the adjacent sideline can be close to the
     # probe, especially from a low oblique camera. Check for a continuation
     # on the axis of the service stripe itself.
     tolerance = max(2.5, .0025 * max(paint.width, paint.height)) if service_end else max(
         3.2, .0037 * max(paint.width, paint.height))
-    hits = paint.sample(points[visible])[0] <= tolerance
-    return bool(hits.mean() >= .73 if painted else hits.mean() <= .22)
+    hits = np.zeros(len(flat), dtype=bool)
+    hits[visible] = paint.sample(flat[visible])[0] <= tolerance
+    hit_counts = hits.reshape(len(origins), -1).sum(axis=1)
+    enough = long_enough & (counts >= (3 if service_end else 7))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        share = hit_counts / counts
+    return enough & ((share >= .73) if painted else (share <= .22))
+
+
+def _gate_segments(fit: Calibration, paint: PaintDistance) -> np.ndarray | None:
+    """Project the stripe guides once the plane and corners are plausible for a crop."""
+    guides = _SINGLES if fit.corner_lines == "singles" else _GUIDES
+    homography = fit.court_to_image
+    depth = (_CORNERS @ homography[2, :2] + homography[2, 2])
+    bounds = np.array([paint.width, paint.height])
+    corners = np.asarray(fit.corners_px)
+    if (depth.min() * depth.max() <= 0 or np.max(np.abs(depth)) >= 18 * np.min(np.abs(depth))
+            or np.any(np.abs(corners - bounds / 2) >= 8 * bounds)):
+        return None
+    return project_points(guides.reshape(-1, 2), homography).reshape(-1, 2, 2)
+
+
+def partial_gate(fits: list[Calibration], paint: PaintDistance) -> np.ndarray:
+    """Return False for fits that partial_alignment rejects before checking stripes.
+
+    The rejection needs a service T junction or, for a doubles fit with a
+    cropped centre, a verified service-line end. Checking every arm of many
+    fits together avoids refining proposals that cannot pass.
+    """
+    passed = np.zeros(len(fits), dtype=bool)
+    rows, stacked = [], []
+    for i, fit in enumerate(fits):
+        segments = _gate_segments(fit, paint)
+        if segments is not None:
+            rows.append(i)
+            stacked.append(segments)
+    if not rows:
+        return passed
+    rows = np.asarray(rows)
+    segments = np.stack(stacked)
+    singles = np.array([fits[i].corner_lines == "singles" for i in rows])
+    centre = segments[:, [8, 13], [0, 1]]
+    junction = np.zeros((len(rows), 2), dtype=bool)
+    for half in (0, 1):
+        origin = centre[:, half]
+        junction[:, half] = (_arms(paint, origin, segments[:, 6 + half, 0], painted=True)
+                             & _arms(paint, origin, segments[:, 6 + half, 1], painted=True)
+                             & _arms(paint, origin, centre[:, 1 - half], painted=True)
+                             & _arms(paint, origin, 2 * origin - centre[:, 1 - half], painted=False))
+    passed[rows] = junction.any(axis=1)
+    pending = ~junction.any(axis=1) & ~singles
+    if pending.any():
+        hidden = ~paint.visible(centre[pending].reshape(-1, 2)).reshape(-1, 2)
+        cropped = np.zeros(pending.sum(), dtype=bool)
+        for half in (0, 1):
+            for side in (0, 1):
+                cross = segments[pending, 6 + half]
+                origin, inside = cross[:, side], cross[:, 1 - side]
+                inner = segments[pending, 4 + side + 7 * half]
+                cropped |= (hidden[:, half]
+                            & _arms(paint, origin, inside, painted=True)
+                            & _arms(paint, origin, 2 * origin - inside, painted=False, service_end=True)
+                            & _arms(paint, origin, inner[:, 1 - half], painted=True))
+        passed[rows[pending]] = cropped
+    return passed
 
 
 def partial_alignment(fit: Calibration, paint: PaintDistance) -> tuple[Calibration, CourtAlignment]:
     """Check line identity and missing paint before establishing a support polygon."""
     singles = fit.corner_lines == "singles"
-    guides = _SINGLES if singles else _GUIDES
     indices = _SINGLE_INDICES if singles else _FULL_INDICES
     homography = fit.court_to_image
-    depth = (_CORNERS @ homography[2, :2] + homography[2, 2])
     bounds = np.array([paint.width, paint.height])
-    corners = np.asarray(fit.corners_px)
     failure = replace(fit, support_polygon_px=()), CourtAlignment(None, 0., 0, False)
-    if (depth.min() * depth.max() <= 0 or np.max(np.abs(depth)) >= 18 * np.min(np.abs(depth))
-            or np.any(np.abs(corners - bounds / 2) >= 8 * bounds)):
+    segments = _gate_segments(fit, paint)
+    if segments is None:
         return failure
-    segments = project_points(guides.reshape(-1, 2), homography).reshape(-1, 2, 2)
     centre = segments[[8, 13], [0, 1]]
     junctions = [
         half for half in (0, 1)

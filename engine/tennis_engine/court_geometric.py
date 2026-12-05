@@ -1,7 +1,7 @@
 """Fit the painted tennis court as two projective pencils of image lines."""
 
 from dataclasses import dataclass, replace
-from itertools import combinations
+from itertools import combinations, compress
 
 import cv2
 import numpy as np
@@ -11,7 +11,7 @@ from .court import DOUBLES_WIDTH_M, LENGTH_M, Calibration, calibrate, court_line
 from .court_alignment import (CourtAlignment, PaintDistance, center_singles_alignment, center_supported_alignment,
                               estimate_reprojection, paint_contrast, refine_alignment)
 
-from .court_partial import partial_alignment, partial_masks, partial_seeds
+from .court_partial import partial_alignment, partial_gate, partial_masks, partial_seeds
 
 _LINES = court_lines() / np.array([DOUBLES_WIDTH_M, LENGTH_M], dtype=np.float32)
 _CORNERS = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
@@ -524,6 +524,7 @@ def _fit_partial(ranked, paint: PaintDistance, size: np.ndarray) -> GeometricCou
     best_centered = None
     best_support = -np.inf
     seen = set()
+    seeds = []
     for _, corners, kind in sorted(ranked, key=lambda item: item[0], reverse=True):
         corners = _oriented(corners) * (np.array([width, height]) / size)
         # Quantization combines sub-stripe jitter. Distinct court assignments
@@ -536,7 +537,14 @@ def _fit_partial(ranked, paint: PaintDistance, size: np.ndarray) -> GeometricCou
             if kind == "singles":
                 transform = cv2.getPerspectiveTransform(_CORNERS, corners.astype(np.float32))
                 corners = project_points(_SINGLES, transform)
-            seed = replace(calibrate(corners, kind, source="geometric"), support_polygon_px=())
+            seeds.append(replace(calibrate(corners, kind, source="geometric"), support_polygon_px=()))
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+    # Refinement starts by rejecting seeds without a service junction or a
+    # cropped service end. Checking those arms for all seeds at once skips
+    # the same seeds without one validation pass each.
+    for seed in compress(seeds, partial_gate(seeds, paint)):
+        try:
             # Refinement uses the same painted-line distance objective as the
             # full court, then repeats the finite-stripe checks.
             updated, quality = refine_alignment(seed, paint, max_update_px=8.)
