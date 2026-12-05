@@ -9,7 +9,9 @@ from tennis_engine.ball import BallPoint
 from tennis_engine.camera import CourtCameras
 from tennis_engine.court import DOUBLES_WIDTH_M, LENGTH_M, NET_Y_M, court_lines, project_points
 from tennis_engine.court_alignment import PaintDistance, estimate_reprojection, paint_mask
+import tennis_engine.court_geometric as court_geometric
 from tennis_engine.court_geometric import fit_geometric
+from tennis_engine.court_partial import partial_alignment, partial_gate
 from tennis_engine.court_propagation import (
     CourtObstacles, _Motion, _MotionEstimate, _publishable_keys, propagate_court,
 )
@@ -139,6 +141,25 @@ def test_partial_court_refuses_ambiguous_markings(markings):
     frame, _ = render_partial(markings)
     mask = paint_mask(frame)
     assert fit_geometric(frame, mask, PaintDistance(mask)) is None
+
+
+def test_partial_gate_only_skips_seeds_that_partial_alignment_rejects(monkeypatch):
+    seen = []
+
+    def recording_gate(fits, paint):
+        passed = partial_gate(fits, paint)
+        seen.extend((fit, paint, keep) for fit, keep in zip(fits, passed, strict=True))
+        return passed
+
+    monkeypatch.setattr(court_geometric, "partial_gate", recording_gate)
+    frame, _ = render_partial()
+    mask = paint_mask(frame)
+    assert fit_geometric(frame, mask, PaintDistance(mask)) is not None
+    skipped = [(fit, paint) for fit, paint, keep in seen if not keep]
+    assert skipped and len(skipped) < len(seen)
+    # Skipping avoids refinement, so it is only safe when validation of the
+    # unrefined seed would have failed anyway.
+    assert not any(partial_alignment(fit, paint)[1].automatic for fit, paint in skipped)
 
 
 def test_sparse_partial_track_limits_motion_span_and_keeps_occlusion_lost(monkeypatch):
