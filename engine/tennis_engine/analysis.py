@@ -31,7 +31,7 @@ from .court_track import COURT_STRIDE, BackgroundMotion, CameraCuts, CourtKeyfra
 from .court_visibility import MIN_CALIBRATED_FRACTION, FrameMaps, court_verdict, frame_paint, line_distance, validate_court
 from .events import EVENT_FORMAT, load_event_model, predict_events
 from .far_players import merge_far_players, recover_far_players
-from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, Stroke, decode_strokes
+from .hit_decoding import HIT_THRESHOLD, OVERHEAD_HIT_THRESHOLD, RECOVERY_THRESHOLD, Stroke, decode_strokes
 from .players import (
     PLAYER_SHORT_SIDE, PLAYER_STRIDE, RALLY_CROP_STRIDE, Detection, PersonDetector, Player,
     detector_url, detector_weights_cache,
@@ -111,6 +111,7 @@ class AnalysisConfig:
     landmark_fit: CourtLandmarkFit | None = None
     cached_analysis: Analysis | None = None
     frame_progress: Callable[[float, int, int | None], None] | None = None
+    recover_hits: bool = False
 
 
 def _court_info(court: Calibration) -> CourtInfo:
@@ -269,6 +270,7 @@ class _SceneEvents:
     track: list[BallPoint | None]
     hits: list[Shot]
     bounces: list[tuple[int, float | None]]
+    proposal_threshold: float = HIT_THRESHOLD
 
 
 @torch.inference_mode()
@@ -1028,6 +1030,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                 clean.extend(track)
                 if reference_court is None:
                     continue
+                threshold = HIT_THRESHOLD
                 hits: list[Shot] = []
                 landings: list[tuple[int, float | None]]
                 if event_model is not None:
@@ -1037,7 +1040,8 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                                              (width, height), device, fps=fps, fill_gaps=not config.trajectory_cleaning,
                                              homography_at=lambda i: court_track.homography_at(start + i),
                                              eligible=[point is not None for point in track],
-                                             hit_threshold=threshold)
+                                             hit_threshold=min(threshold, RECOVERY_THRESHOLD)
+                                             if config.recover_hits else threshold)
                     landings = [(event.frame, event.confidence) for event in learned if event.kind == "bounce"]
                     for event in learned:
                         point = track[event.frame]
@@ -1048,7 +1052,7 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                     hits = shot_candidates(track, frame_width=width, fps=fps) if config.track_players else []
                     landings = [(event.frame, None) for event in detect_bounces(track, frame_height=height, fps=fps)]
                 hits = [hit for hit in hits if court_track.calibration_at(start + hit.frame) is not None]
-                scenes.append(_SceneEvents(start, track, hits, landings))
+                scenes.append(_SceneEvents(start, track, hits, landings, threshold))
 
     def build_player_tracks() -> list[list[Player]]:
         with timings.measure("players"):
@@ -1174,7 +1178,12 @@ def _analyze(config: AnalysisConfig, timings: StageTimings, reference: bool, wor
                             calibration_at=lambda i: court_track.calibration_at(start + i),
                             camera_at=lambda i: cameras.at(start + i),
                             near_rule=config.hit_decoding_round2,
-                            untracked_proposals=[s for s in scene.hits if s.confidence < HIT_THRESHOLD],
+                            untracked_proposals=[s for s in scene.hits
+                                                 if scene.proposal_threshold <= s.confidence < HIT_THRESHOLD],
+                            recover_hits=config.recover_hits,
+                            recovery_proposals=[s for s in scene.hits if s.confidence < HIT_THRESHOLD]
+                            if config.recover_hits else (),
+                            bounce_frames=[i for i, _ in scene.bounces] if config.recover_hits else (),
                         )
                         strokes = [stroke for stroke in strokes
                                    if court_track.calibration_at(start + stroke.shot.frame) is not None]

@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--event-weights", type=Path, help="Native event detector checkpoint")
     analyze.add_argument("--ball-sigma", type=Path, help="Validation ball sigma calibration JSON")
     analyze.add_argument("--device", choices=DEVICES, default="auto")
+    analyze.add_argument("--recover-hits", action="store_true",
+                         help="Experimental second pass for missed learned hits with measured ball turns")
     analyze.add_argument("--overlay", action="store_true", help="Write overlay.mp4")
     analyze.add_argument("--fps", type=float, help="Override nominal source frame rate")
     manual = analyze.add_mutually_exclusive_group()
@@ -337,7 +339,7 @@ def _run_analysis(args: argparse.Namespace, bars, started: float) -> None:
         court_weights=args.court_weights, event_weights=args.event_weights, ball_sigma=args.ball_sigma,
         court=court, landmark_fit=landmark_fit,
         court_kind=args.court_kind, line_uncertainty_m=args.line_uncertainty_m,
-        fps_override=args.fps, overlay=args.overlay, track_players=not args.no_players,
+        fps_override=args.fps, overlay=args.overlay, recover_hits=args.recover_hits, track_players=not args.no_players,
         player_weights=args.player_weights, download_detector=args.download_detector,
         line_sigma_multiplier=args.line_k, rally_gap_s=args.rally_gap_s, placement_bins=tuple(args.placement_bins),
         default_hand=args.default_hand, player_hands=hands, trail_frames=args.trail_frames,

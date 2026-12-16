@@ -18,6 +18,7 @@ from .schema import Evidence, Shot
 # Games 1–7, fifth percentile of 18.25 frames after grouping annotations within three frames.
 HIT_GAP_S = 18 / 30.
 HIT_THRESHOLD = .22
+RECOVERY_THRESHOLD = .15
 OVERHEAD_HIT_THRESHOLD = .055
 DEPTH_WINDOW = 3
 MIN_DEPTH_SPEED = .25  # Pixels per frame at 1280x720 and 30 Hz.
@@ -336,6 +337,84 @@ def _metric_turn(frame, first, stop, points, player, camera_at, fps, image_size)
     return rms if rms <= MAX_RMS_PX else None
 
 
+def _recover_hits(decoded, proposals, points, players, camera_at, reversals, spans, starts,
+                  fps, image_size, separation, near_rule, bounce_frames, calibration_at):
+    """Recover measured turns without replacing existing strokes or nearby bounces."""
+    rate = fps or 30.
+    radius = max(1, round(rate / 15))
+    scale = image_size[1] / 720 * 30 / rate
+    blocked = {i for frame in bounce_frames for i in range(frame - radius, frame + radius + 1)}
+    anchors = [s.shot.frame for s in decoded]
+    gaps = {}
+    for proposal in proposals:
+        centre = proposal.frame
+        score = proposal.confidence or 0.
+        if proposal.method != "learned" or score < RECOVERY_THRESHOLD or centre in blocked:
+            continue
+        index = bisect_right(starts, centre) - 1
+        if index < 0 or centre >= spans[index][1]:
+            continue
+        first, stop = spans[index]
+        turns = [(speed, -abs(i - centre), i, side)
+                 for i in range(max(first, centre - radius), min(stop, centre + radius + 1))
+                 if i in reversals and points[i] is not None and not points[i].interpolated
+                 for side, speed in [reversals[i]] if speed >= scale]
+        if not turns:
+            continue
+        _, _, frame, side = max(turns)
+        if frame != centre and calibration_at(centre) is not None and calibration_at(frame) is None:
+            continue
+        pos = bisect_right(anchors, frame)
+        if frame in blocked or any(abs(i - frame) < separation for i in anchors[max(0, pos - 1):pos + 1]):
+            continue
+        roster = players[frame] if players is not None else ()
+        camera = camera_at(frame) if roster and camera_at else None
+        reach = [row for row in _reach(points[frame].xy, roster, camera, near_rule=near_rule)
+                 if (row[1].foot_m[1] >= NET_Y_M) == (side == 1)]
+        if roster and not reach:
+            continue
+        _, player, method, metres = min(reach, key=lambda row: row[0]) if reach else (0, None, None, None)
+        confidence = score if player else min(.25, .65 * score)
+        shot = proposal.model_copy(update={
+            "frame": frame, "time_s": frame / rate if fps else None, "position_px": points[frame].xy,
+            "confidence": confidence, "player_id": player.track_id if player else None,
+            "event_evidence": Evidence(method="learned", confidence=confidence, reason="recovered_turn"),
+        })
+        gaps.setdefault((index, pos), []).append((score, Stroke(shot, side, method, metres)))
+
+    added = []
+    for (index, pos), candidates in gaps.items():
+        first, stop = spans[index]
+        left = decoded[pos - 1] if pos and anchors[pos - 1] >= first else None
+        right = decoded[pos] if pos < len(decoded) and anchors[pos] < stop else None
+        if left and right and left.side != right.side:
+            # A weak peak can unlock a strong return skipped by the alternation pass.
+            candidates.sort(key=lambda item: item[1].shot.frame)
+            frames = [s.shot.frame for _, s in candidates]
+            best = None
+            for a, x in candidates:
+                if x.side == left.side:
+                    continue
+                start = bisect_right(frames, x.shot.frame + separation - 1)
+                end = bisect_right(frames, x.shot.frame + 2 * rate)
+                for b, y in candidates[start:end]:
+                    if y.side == right.side or max(a, b) < .65:
+                        continue
+                    if best is None or a + b > best[0]:
+                        best = (a + b, x, y)
+            if best:
+                added.extend(best[1:])
+                continue
+        # A missed opponent contact needs room for two flights. Never infer its frame.
+        strong = [(score, s) for score, s in candidates if score >= .85 and s.side == 1
+                  and all(not other or other.side != s.side
+                          or abs(s.shot.frame - other.shot.frame) >= 2 * separation
+                          for other in (left, right))]
+        if strong:
+            added.append(max(strong, key=lambda row: row[0])[1])
+    return sorted([*decoded, *added], key=lambda s: s.shot.frame)
+
+
 def decode_strokes(
     proposals: Sequence[Shot], points: Sequence[BallPoint | None], players: Sequence[Sequence[Player]] | None,
     *, fps: float | None, image_size: tuple[int, int], calibration_at: Callable[[int], Calibration | None],
@@ -346,8 +425,10 @@ def decode_strokes(
     reversals: dict[int, tuple[int, float]] | None = None,
     near_rule: bool = False, near_reversals: dict[int, tuple[Player, str, float]] | None = None,
     untracked_proposals: Sequence[Shot] = (),
+    recover_hits: bool = False, recovery_proposals: Sequence[Shot] = (),
+    bounce_frames: Sequence[int] = (),
 ) -> list[Stroke]:
-    """Keep the strongest eligible contact in each suppression interval and enforce side alternation."""
+    """Select alternating contacts, then optionally recover evidence of missed returns."""
     rate = fps or 30.
     if reversal_radius is None:
         # Training games 1–7 favored the closer proposal/turn agreement.
@@ -490,5 +571,10 @@ def decode_strokes(
                     updated[stroke.side] = score, (*sequence, stroke)
             paths = updated
         decoded.extend(max(paths.values(), key=lambda path: path[0])[1])
-    return _untracked_strokes([*proposals, *untracked_proposals], points, players, calibration_at, rate,
-                              separation, decoded)
+    decoded = _untracked_strokes([*proposals, *untracked_proposals], points, players, calibration_at, rate,
+                                 separation, decoded)
+    if recover_hits:
+        return _recover_hits(decoded, [*proposals, *recovery_proposals], points, players, camera_at,
+                             reversals, spans, starts, fps, image_size, separation, near_rule,
+                             bounce_frames, calibration_at)
+    return decoded
