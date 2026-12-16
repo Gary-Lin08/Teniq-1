@@ -86,6 +86,30 @@ class Candidate:
     anchor: int
 
 
+def context(x):
+    """Local level, prominence, temporal direction, continuity and narrow peak shape.
+
+    Use 12 frames (400 ms) of look-ahead, independently in each shot.
+    """
+    # Fixed blind padding, contrast against preceding/following evidence.
+    stack=np.pad(x,((12,12),(0,0)),mode='edge')
+    def mean(a,b):
+        return np.mean([stack[12+k:12+k+len(x)]for k in range(a,b)],axis=0)
+    a,b=mean(-12,-5),mean(6,13)
+    return np.hstack([x,x-.5*(a+b),b-a,np.minimum(a,b),mean(-2,3)-x])
+
+
+def context_scores(x, model, cuts):
+    n=len(x)
+    if not n:
+        return np.empty(0)
+    boundaries=[0,*sorted(set(cuts)),n]
+    if any(a>=b for a,b in zip(boundaries,boundaries[1:])):
+        raise ValueError('Cut outside the sampled clip')
+    z=np.vstack([context(x[a:b]) for a,b in zip(boundaries,boundaries[1:])])
+    return expit(z @ np.asarray(model['coef']) + model['bias'])
+
+
 def candidates(features, model, *, cuts=(), omit=()):
     if list(FEATURES)!=model['features'] or features.ndim!=2 or features.shape[1]!=len(FEATURES):
         raise ValueError('Feature order mismatch')
@@ -93,7 +117,16 @@ def candidates(features, model, *, cuts=(), omit=()):
         raise ValueError('Nonfinite features')
     mask=np.array([group not in omit for group in GROUPS])
     x=features*mask
-    scores=expit(x @ np.asarray(model['coef']) + model['bias'])
+    contextual=model.get('mode')=='context'
+    if contextual:
+        # This head was trained without a learned audio detector. It uses
+        # acoustic transients and RMS, including on hosts without PyTorch.
+        x[:,1]=0
+        if not np.any(x[:,[0,2,3]]):
+            return []
+        scores=context_scores(x,model,cuts)
+    else:
+        scores=expit(x @ np.asarray(model['coef']) + model['bias'])
     kept=[]
     # Very sparse racket observations need not be predictive of event
     # frequency. Use them to align a supported peak to the swing instead.
@@ -112,7 +145,7 @@ def candidates(features, model, *, cuts=(), omit=()):
         local=np.arange(max(0,anchor-3),min(len(x),anchor+4))
         cue=x[local,5]**2
         possible=(cue>=.15)&(x[local,6]>=.25)&(scores[local]>=scores[f]-.12)
-        if possible.any():
+        if not contextual and possible.any():
             proposal=int(local[np.argmax(np.where(possible,cue-.025*np.abs(local-f),-1.))])
             if (all(abs(proposal-j)>=6 for j in cuts)
                     and all(abs(proposal-q.frame)>=model['separation'] for q in kept)):
@@ -144,15 +177,22 @@ def main():
     parser.add_argument('--audio-model', type=Path, help='Optional pinned LogMelImpact checkpoint')
     parser.add_argument('--offset',type=float,default=0.,help='First audio PTS minus first video PTS in seconds')
     parser.add_argument('--cut',type=int,action='append',default=[])
-    parser.add_argument('--model',type=Path,default=Path(__file__).with_name('contact_fusion.json'))
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--model',type=Path)
+    group.add_argument('--context',action='store_true',help='Use local contrast and standard WAV analysis without the impact network')
     args=parser.parse_args()
-    if args.audio_model and not args.audio:
-        parser.error('--audio-model requires --audio')
+    if args.context and args.audio_model:
+        parser.error('--context does not use a learned audio model')
+    if not args.audio:
+        parser.error('No synchronized audio provided. Keep the original visual results.')
+    if args.model is None:
+        args.model=Path(__file__).with_name('contact_context.json' if args.context else 'contact_fusion.json')
     net=LogMelImpact(args.audio_model) if args.audio_model else None
     features=load_features(args.csv,args.swing,args.width,args.height,
                            audio=args.audio,net=net,offset_s=args.offset,cuts=args.cut)
     out=candidates(features,json.loads(args.model.read_text()),cuts=args.cut)
-    print(json.dumps(dict(fps=30,review=[asdict(r) for r in out]),allow_nan=False))
+    status='review' if np.any(features[:,[0,2,3]]) else 'no_audio_keep_visual'
+    print(json.dumps(dict(status=status,fps=30,review=[asdict(r) for r in out]),allow_nan=False))
 
 
 if __name__=='__main__':

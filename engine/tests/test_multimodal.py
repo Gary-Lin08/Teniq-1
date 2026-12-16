@@ -46,3 +46,29 @@ def test_racket_corrects_peak_time_but_cannot_duplicate_or_label():
     result=candidates(x,model())
     assert [(r.anchor,r.frame)for r in result]==[(10,12),(35,35)]
     assert [r.frame for r in candidates(x,model(),omit=['racket'])]==[10,35]
+
+
+def test_context_stays_on_one_side_of_cut():
+    from tennis_engine.multimodal import context_scores
+    head=json.loads((Path(__file__).parents[1]/'tennis_engine/contact_context.json').read_text())
+    x=np.random.default_rng(42).random((81,len(FEATURES)))
+    y=context_scores(x,head,[43])
+    np.testing.assert_allclose(y[:43],context_scores(x[:43],head,[]))
+    np.testing.assert_allclose(y[43:],context_scores(x[43:],head,[]))
+    with pytest.raises(ValueError):
+        context_scores(x,head,[81])
+    assert not candidates(x,head,omit=['sound'])
+    kept=candidates(x,head,cuts=[43])
+    x[:,1]=0
+    assert kept==candidates(x,head,cuts=[43])
+    assert all(abs(r.frame-43)>=6 for r in kept)
+    assert all(b.frame-a.frame>=16 for a,b in zip(kept,kept[1:]))
+
+
+def test_no_wav_requires_preserving_original_visual_results(monkeypatch,capsys):
+    import sys
+    from tennis_engine.multimodal import main
+    monkeypatch.setattr(sys,'argv',['prog','blind.csv','640','360','--context'])
+    with pytest.raises(SystemExit):
+        main()
+    assert 'Keep the original visual results' in capsys.readouterr().err

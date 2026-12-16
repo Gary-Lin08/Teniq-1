@@ -28,7 +28,7 @@ teniq = "tennis_engine.cli:main"
 include = ["tennis_engine*"]
 
 [tool.setuptools.package-data]
-tennis_engine = ["tracknet_quality_sigma.json", "line_call_limits.json", "contact_fusion.json"]
+tennis_engine = ["tracknet_quality_sigma.json", "line_call_limits.json", "contact_fusion.json", "contact_context.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
