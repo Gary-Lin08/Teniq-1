@@ -1,0 +1,226 @@
+{
+  "weights_sha256": "4ef67ff9b3019c263f33bae05d15de378d893cedebf20af29567c1d9b93564b6",
+  "amateur": {
+    "pooled": {
+      "baseline": {
+        "tp": 16,
+        "fp": 23,
+        "fn": 67,
+        "precision": 0.41025641025641024,
+        "recall": 0.1927710843373494
+      },
+      "recovery": {
+        "tp": 21,
+        "fp": 23,
+        "fn": 62,
+        "precision": 0.4772727272727273,
+        "recall": 0.25301204819277107
+      }
+    },
+    "clips": {
+      "clay_am_40s": {
+        "baseline": {
+          "tp": 8,
+          "fp": 12,
+          "fn": 10
+        },
+        "recovery": {
+          "tp": 10,
+          "fp": 12,
+          "fn": 8
+        },
+        "added": [
+          1514,
+          1596
+        ]
+      },
+      "felix": {
+        "baseline": {
+          "tp": 3,
+          "fp": 4,
+          "fn": 19
+        },
+        "recovery": {
+          "tp": 4,
+          "fp": 4,
+          "fn": 18
+        },
+        "added": [
+          1300
+        ]
+      },
+      "hard_pro_40s": {
+        "baseline": {
+          "tp": 2,
+          "fp": 5,
+          "fn": 32
+        },
+        "recovery": {
+          "tp": 3,
+          "fp": 5,
+          "fn": 31
+        },
+        "added": [
+          857
+        ]
+      },
+      "tennis_demo3": {
+        "baseline": {
+          "tp": 3,
+          "fp": 2,
+          "fn": 6
+        },
+        "recovery": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 5
+        },
+        "added": [
+          332
+        ]
+      }
+    }
+  },
+  "validation": {
+    "pooled": {
+      "baseline": {
+        "tp": 39,
+        "fp": 5,
+        "fn": 10,
+        "precision": 0.8863636363636364,
+        "recall": 0.7959183673469388
+      },
+      "recovery": {
+        "tp": 42,
+        "fp": 5,
+        "fn": 7,
+        "precision": 0.8936170212765957,
+        "recall": 0.8571428571428571
+      }
+    },
+    "clips": {
+      "game8/Clip1": {
+        "baseline": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2
+        },
+        "recovery": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2
+        },
+        "added": []
+      },
+      "game8/Clip2": {
+        "baseline": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "recovery": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "added": []
+      },
+      "game8/Clip3": {
+        "baseline": {
+          "tp": 8,
+          "fp": 1,
+          "fn": 3
+        },
+        "recovery": {
+          "tp": 10,
+          "fp": 1,
+          "fn": 1
+        },
+        "added": [
+          143,
+          176
+        ]
+      },
+      "game8/Clip4": {
+        "baseline": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "recovery": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "added": []
+      },
+      "game8/Clip5": {
+        "baseline": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "recovery": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "added": []
+      },
+      "game8/Clip6": {
+        "baseline": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "recovery": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "added": []
+      },
+      "game8/Clip7": {
+        "baseline": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 4
+        },
+        "recovery": {
+          "tp": 7,
+          "fp": 3,
+          "fn": 3
+        },
+        "added": [
+          55
+        ]
+      },
+      "game8/Clip8": {
+        "baseline": {
+          "tp": 9,
+          "fp": 1,
+          "fn": 0
+        },
+        "recovery": {
+          "tp": 9,
+          "fp": 1,
+          "fn": 0
+        },
+        "added": []
+      },
+      "game8/Clip9": {
+        "baseline": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 1
+        },
+        "recovery": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 1
+        },
+        "added": []
+      }
+    }
+  }
+}

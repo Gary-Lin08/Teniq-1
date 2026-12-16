@@ -143,6 +143,30 @@ Games 9–10 cached labels give 69/69 signed line-distance intervals covering th
 
 ## 4. Development results
 
+### Experimental hit recovery
+
+We tuned the optional second pass on the two coordinate replays below. The input contains no court projection or players. Game 8 uses annotated ball positions, which bypass tracker errors. The amateur clips use a different tracker. These measurements cannot update the release estimates above.
+
+| Development replay | Mode | TP | FP | FN | Precision | Recall |
+|---|---|---:|---:|---:|---:|---:|
+| Game 8, nine clips | Default | 39 | 5 | 10 | 88.6% | 79.6% |
+| Game 8, nine clips | Recovery | 42 | 5 | 7 | 89.4% | 85.7% |
+| Amateur, four clips | Default | 16 | 23 | 67 | 41.0% | 19.3% |
+| Amateur, four clips | Recovery | 21 | 23 | 62 | 47.7% | 25.3% |
+
+The [per-clip report](benchmarks/hit-recovery-dev.json) includes the event checkpoint SHA-256 and added frame indices. The decoder uses the same local peaks for both modes. Only recovery considers extra peaks down to 0.15. We match hits one-to-one within four frames on Game 8 and round(0.15 × fps) frames on the [amateur fixtures](https://github.com/David-dsv/tennis-bounce-hit-benchmark). This hit-only comparison includes every H label regardless of tags and uses Kalman centres with predicted samples marked interpolated. It differs from the upstream joint hit/bounce scorer.
+
+Run from `engine/` with local copies of the inputs. The script selects only Game 8 and the four development clips listed in its source.
+
+```sh
+PYTHONPATH=. python scripts/replay_hit_recovery.py --weights /path/to/events.pt \
+  --tracknet-data /path/to/Dataset --amateur-data /path/to/amateur-bench/data
+```
+
+For a separate blind check we froze the decoder before replaying seven 30 Hz video excerpts. The two modes produced the same 50 hit frames. Recovery did not improve coverage on that sample. This count alone cannot establish accuracy.
+
+Use `PYTHONPATH=. python scripts/replay_hit_csv.py input.csv WIDTH HEIGHT` for one 30 Hz scene. Supply one row per frame with header `frame,x,y,confidence,hit,bounce`. Start at zero, use source pixels, leave both coordinates empty when missing, and supply hit and bounce probabilities. To supply raw logits instead, include a `none` column and provide all three logits. The output lists baseline hits, hits with recovery enabled, and raw bounce proposals before downstream filtering.
+
 ### Far-side player detection (amateur footage, small self-labelled set)
 
 40 uniformly spaced frames per clip on four amateur clips, far player labelled from source-resolution crops
