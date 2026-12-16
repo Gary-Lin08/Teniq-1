@@ -1,0 +1,33 @@
+{
+  "features": [
+    "flux",
+    "pop",
+    "level",
+    "onset",
+    "body",
+    "racket",
+    "reach",
+    "turn",
+    "seen",
+    "hit",
+    "bounce",
+    "travel"
+  ],
+  "coef": [
+    2.673346,
+    1.666577,
+    1.000881,
+    0.461102,
+    0.586642,
+    0.0,
+    1.939876,
+    0.926057,
+    0.0,
+    0.843642,
+    0.0,
+    0.0
+  ],
+  "bias": -3.941584,
+  "separation": 16,
+  "threshold": 0.65
+}
