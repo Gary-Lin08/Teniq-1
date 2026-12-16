@@ -8,8 +8,10 @@ def test_replay_probabilities_and_logits(tmp_path):
     path.write_text("frame,x,y,confidence,hit,bounce\n0,,,0,0,.9\n1,10,20,.8,.1,.8\n")
     expected = {"baseline": [], "recovered": [], "bounces": [1]}
     assert replay(path, (640, 360)) == expected
+    assert replay(path, (640, 360), review=True) == {**expected, "review": []}
     path.write_text("frame,x,y,confidence,none,hit,bounce\n0,,,0,0,0,4\n1,10,20,.8,0,0,3\n")
     assert replay(path, (640, 360)) == expected
+    assert replay(path, (640, 360), review=True) == {**expected, "review": []}
 
 
 @pytest.mark.parametrize("row", ["1,10,20,.8,.2,.7", "0,10,20,.8,.7,.8", "0,10,20,.8,nan,.8"])

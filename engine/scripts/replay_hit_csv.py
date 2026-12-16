@@ -45,7 +45,7 @@ def replay(path: Path, size: tuple[int, int], *, review=False, cuts=()) -> dict:
     result = {"baseline": frames(False), "recovered": frames(True), "bounces": bounces}
     if review:
         from tennis_engine.contact_review import review_contacts
-        extra = review_contacts([p.xy if p else None for p in points], scores[1], scores[2],
+        extra = review_contacts([p.xy if p else None for p in points], scores[:, 1], scores[:, 2],
                                 size, occupied=result["recovered"], cuts=cuts)
         result["review"] = [asdict(p) for p in extra]
     return result
