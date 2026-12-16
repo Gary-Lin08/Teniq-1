@@ -1,6 +1,7 @@
 """Compare hit decoding from a 30 Hz sequence of ball centres and event scores."""
 
 import argparse
+from dataclasses import asdict
 import csv
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from tennis_engine.hit_decoding import HIT_THRESHOLD, RECOVERY_THRESHOLD, decode
 from tennis_engine.schema import Shot
 
 
-def replay(path: Path, size: tuple[int, int]) -> dict[str, list[int]]:
+def replay(path: Path, size: tuple[int, int], *, review=False, cuts=()) -> dict:
     with path.open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     if not rows or any(int(row["frame"]) != i for i, row in enumerate(rows)):
@@ -41,7 +42,13 @@ def replay(path: Path, size: tuple[int, int]) -> dict[str, list[int]]:
         )
         return [s.shot.frame for s in strokes]
 
-    return {"baseline": frames(False), "recovered": frames(True), "bounces": bounces}
+    result = {"baseline": frames(False), "recovered": frames(True), "bounces": bounces}
+    if review:
+        from tennis_engine.contact_review import review_contacts
+        extra = review_contacts([p.xy if p else None for p in points], scores[1], scores[2],
+                                size, occupied=result["recovered"], cuts=cuts)
+        result["review"] = [asdict(p) for p in extra]
+    return result
 
 
 if __name__ == "__main__":
@@ -49,5 +56,7 @@ if __name__ == "__main__":
     parser.add_argument("csv", type=Path)
     parser.add_argument("width", type=int)
     parser.add_argument("height", type=int)
+    parser.add_argument("--review", action="store_true", help="Return manual-review suggestions separately")
+    parser.add_argument("--cut", type=int, default=[], action="append", help="Cut frame (repeatable)")
     args = parser.parse_args()
-    print(json.dumps(replay(args.csv, (args.width, args.height))))
+    print(json.dumps(replay(args.csv, (args.width, args.height), review=args.review, cuts=args.cut)))
